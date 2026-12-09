@@ -126,20 +126,18 @@ const PRODUCTS: CatalogProductItem[] = [
   },
 ];
 
-// Product Card Component with Built-in Interactive Review Carousel & Borderless Specimen Display
-function ProductCard({ 
-  item, 
-  isFlipped, 
-  onSelectProduct 
-}: { 
-  item: CatalogProductItem; 
-  isFlipped: boolean; 
+function ProductCard({
+  item,
+  isFlipped,
+  onSelectProduct,
+}: {
+  item: CatalogProductItem;
+  isFlipped: boolean;
   onSelectProduct: (product: CatalogProductItem) => void;
 }) {
   const Icon = item.icon || Compass;
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
 
-  // Auto-rotate reviews every 6 seconds
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentReviewIndex((prev) => (prev + 1) % item.reviews.length);
@@ -161,7 +159,6 @@ function ProductCard({
 
   return (
     <div className="flex flex-col md:flex-row items-center gap-8 lg:gap-12">
-      {/* Detached Image Container with Fade Effect (Borderless) */}
       <div
         className={`w-full md:w-5/12 h-80 sm:h-96 relative flex flex-col items-center justify-center p-2 text-center overflow-hidden transition-all duration-300 ${
           isFlipped ? 'md:order-2' : 'md:order-1'
@@ -194,7 +191,6 @@ function ProductCard({
         </div>
       </div>
 
-      {/* Main Product Card */}
       <div
         onClick={() => onSelectProduct(item)}
         className={`w-full md:w-7/12 group relative rounded-3xl border border-white/[0.08] bg-slate-900/50 hover:bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 transition-all duration-300 cursor-pointer group-hover:border-champagne-400/50 group-hover:shadow-[0_0_50px_rgba(196,163,116,0.15)] shadow-xl ${
@@ -205,7 +201,7 @@ function ProductCard({
           <span className="text-[10px] font-mono tracking-widest uppercase px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-champagne-200">
             {item.badge}
           </span>
-          <div 
+          <div
             className="w-8 h-8 rounded-xl border flex items-center justify-center shadow-inner"
             style={{ borderColor: `${item.accentColor}40`, background: `${item.accentColor}15` }}
           >
@@ -220,7 +216,6 @@ function ProductCard({
           {item.tagline}
         </p>
 
-        {/* Features list */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
           {item.features.map((feat, idx) => (
             <div key={idx} className="flex items-center gap-1.5 text-xs text-slate-300">
@@ -230,7 +225,6 @@ function ProductCard({
           ))}
         </div>
 
-        {/* Interactive Reviews Carousel Container */}
         <div className="bg-black/40 border border-white/[0.05] rounded-xl p-3.5 mb-4 group-hover:border-champagne-400/25 transition-colors relative">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1">
@@ -242,7 +236,6 @@ function ProductCard({
               </span>
             </div>
 
-            {/* Carousel Controls */}
             {item.reviews.length > 1 && (
               <div className="flex items-center gap-1">
                 <button
@@ -265,7 +258,6 @@ function ProductCard({
             &quot;{activeReview.text}&quot;
           </p>
 
-          {/* Dots Indicator */}
           {item.reviews.length > 1 && (
             <div className="flex justify-center gap-1 mt-2.5">
               {item.reviews.map((_, idx) => (
@@ -280,7 +272,6 @@ function ProductCard({
           )}
         </div>
 
-        {/* CTA Footer */}
         <div className="flex items-center justify-between pt-3 border-t border-white/[0.06] text-xs font-mono">
           <span className="text-slate-400 group-hover:text-champagne-300 transition-colors flex items-center gap-1.5">
             <Eye className="w-3.5 h-3.5" /> Initialize Calibration
@@ -302,14 +293,12 @@ export function Catalog({ onNavigateHome, onNavigateDashboard }: CatalogProps) {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-indigo-950/30 via-champagne-400/[0.02] to-transparent rounded-full blur-3xl pointer-events-none" />
       <StarryBackground />
 
-      <CosmicIntakeModal 
-        product={selectedProduct} 
-        onClose={() => setSelectedProduct(null)} 
+      <CosmicIntakeModal
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
       />
 
       <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 pb-48">
-        
-        {/* Navigation Header */}
         <div className="flex items-center justify-between mb-16 border-b border-white/[0.08] pb-6">
           <button
             onClick={onNavigateHome}
@@ -327,7 +316,6 @@ export function Catalog({ onNavigateHome, onNavigateDashboard }: CatalogProps) {
           </button>
         </div>
 
-        {/* Observatory Header */}
         <div className="text-center max-w-2xl mx-auto mb-20">
           <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-champagne-400/[0.06] border border-champagne-400/25 backdrop-blur-md mb-6 shadow-[0_0_25px_rgba(196,163,116,0.1)]">
             <Orbit className="w-3.5 h-3.5 text-champagne-300 animate-spin" style={{ animationDuration: '12s' }} />
@@ -345,7 +333,6 @@ export function Catalog({ onNavigateHome, onNavigateDashboard }: CatalogProps) {
           </p>
         </div>
 
-        {/* Product Cards Grid with Carousel */}
         <div className="space-y-24">
           {PRODUCTS.map((item, index) => (
             <ProductCard
@@ -357,7 +344,6 @@ export function Catalog({ onNavigateHome, onNavigateDashboard }: CatalogProps) {
           ))}
         </div>
 
-        {/* Footer */}
         <footer className="relative max-w-xl mx-auto text-center pt-28 pb-16 mt-20 border-t border-white/[0.06] flex flex-col items-center justify-center gap-3 text-xs font-mono text-slate-400">
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#04060b] via-[#04060b]/80 to-transparent pointer-events-none" />
           <div className="relative z-10 flex items-center gap-2">
@@ -369,3 +355,6 @@ export function Catalog({ onNavigateHome, onNavigateDashboard }: CatalogProps) {
     </div>
   );
 }
+
+export const Discount = Catalog;
+export default Discount;
