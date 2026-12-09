@@ -5,7 +5,7 @@ import { CosmicIntakeModal, ProductItem } from '@/components/CosmicIntakeModal';
 
 interface CatalogProps {
   onNavigateHome: () => void;
-  onNavigateDashboard: () => void;
+  onNavigateDashboard?: () => void;
 }
 
 export interface ProductReview {
@@ -287,6 +287,7 @@ function ProductCard({
 
 export function Catalog({ onNavigateHome, onNavigateDashboard }: CatalogProps) {
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
+  const handleDashboardClick = onNavigateDashboard ?? onNavigateHome;
 
   return (
     <div className="relative min-h-screen text-slate-100 selection:bg-champagne-400/20 bg-[#04060b] overflow-hidden">
@@ -308,7 +309,7 @@ export function Catalog({ onNavigateHome, onNavigateDashboard }: CatalogProps) {
             [ Return to Observatory ]
           </button>
           <button
-            onClick={onNavigateDashboard}
+            onClick={handleDashboardClick}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-slate-300 hover:bg-white/[0.06] hover:border-champagne-400/30 transition-all shadow-sm"
           >
             <Compass className="w-3.5 h-3.5 text-champagne-300" />
