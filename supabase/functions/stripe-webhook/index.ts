@@ -11,11 +11,13 @@ const stripe = new Stripe(stripeSecret, {
   },
 });
 
-const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+const supabase = createClient(
+  Deno.env.get('SUPABASE_URL')!,
+  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+);
 
 Deno.serve(async (req) => {
   try {
-    // Handle OPTIONS request for CORS preflight
     if (req.method === 'OPTIONS') {
       return new Response(null, { status: 204 });
     }
@@ -24,24 +26,23 @@ Deno.serve(async (req) => {
       return new Response('Method not allowed', { status: 405 });
     }
 
-    // get the signature from the header
     const signature = req.headers.get('stripe-signature');
 
     if (!signature) {
       return new Response('No signature found', { status: 400 });
     }
 
-    // get the raw body
     const body = await req.text();
 
-    // verify the webhook signature
     let event: Stripe.Event;
 
     try {
       event = await stripe.webhooks.constructEventAsync(body, signature, stripeWebhookSecret);
     } catch (error: any) {
       console.error(`Webhook signature verification failed: ${error.message}`);
-      return new Response(`Webhook signature verification failed: ${error.message}`, { status: 400 });
+      return new Response(`Webhook signature verification failed: ${error.message}`, {
+        status: 400,
+      });
     }
 
     EdgeRuntime.waitUntil(handleEvent(event));
@@ -55,7 +56,6 @@ Deno.serve(async (req) => {
 
 async function handleEvent(event: Stripe.Event) {
   const stripeData = event?.data?.object ?? {};
-
   if (!stripeData) {
     return;
   }
@@ -64,8 +64,7 @@ async function handleEvent(event: Stripe.Event) {
     return;
   }
 
-  // for one time payments, we only listen for the checkout.session.completed event
-  if (event.type === 'payment_intent.succeeded' && event.data.object.invoice === null) {
+  if (event.type === 'payment_intent.succeeded' && (stripeData as any).invoice === null) {
     return;
   }
 
@@ -73,108 +72,105 @@ async function handleEvent(event: Stripe.Event) {
 
   if (!customerId || typeof customerId !== 'string') {
     console.error(`No customer received on event: ${JSON.stringify(event)}`);
-  } else {
-    let isSubscription = true;
+    return;
+  }
 
-    if (event.type === 'checkout.session.completed') {
-      const { mode } = stripeData as Stripe.Checkout.Session;
+  let isSubscription = true;
 
-      isSubscription = mode === 'subscription';
+  if (event.type === 'checkout.session.completed') {
+    const { mode } = stripeData as Stripe.Checkout.Session;
+    isSubscription = mode === 'subscription';
+    console.info(
+      `Processing ${isSubscription ? 'subscription' : 'one-time payment'} checkout session`,
+    );
+  }
 
-      console.info(`Processing ${isSubscription ? 'subscription' : 'one-time payment'} checkout session`);
-    }
+  const { mode, payment_status } = stripeData as Stripe.Checkout.Session;
 
-    const { mode, payment_status } = stripeData as Stripe.Checkout.Session;
+  if (isSubscription) {
+    console.info(`Starting subscription sync for customer: ${customerId}`);
+    await syncCustomerFromStripe(customerId);
+  } else if (mode === 'payment' && payment_status === 'paid') {
+    try {
+      const session = stripeData as Stripe.Checkout.Session;
+      const {
+        id: checkout_session_id,
+        payment_intent,
+        amount_subtotal,
+        amount_total,
+        currency,
+      } = session;
 
-    if (isSubscription) {
-      console.info(`Starting subscription sync for customer: ${customerId}`);
-      await syncCustomerFromStripe(customerId);
-    } else if (mode === 'payment' && payment_status === 'paid') {
-      try {
-        // Extract the necessary information from the session
-        const session = stripeData as Stripe.Checkout.Session;
-        const {
-          id: checkout_session_id,
-          payment_intent,
-          amount_subtotal,
-          amount_total,
-          currency,
-        } = session;
+      const userEmail =
+        session.customer_details?.email || session.customer_email || 'unknown@example.com';
 
-        const userEmail = session.customer_details?.email || session.customer_email || 'unknown@example.com';
+      const lineItems = await stripe.checkout.sessions.listLineItems(checkout_session_id);
+      const productName = lineItems.data[0]?.description || 'Astrologlimpse Reading';
 
-        // Retrieve product line items for product name
-        const lineItems = await stripe.checkout.sessions.listLineItems(checkout_session_id);
-        const productName = lineItems.data[0]?.description || 'Astrologlimpse Reading';
+      const userQuery = session.metadata?.user_query || session.client_reference_id || null;
 
-        // Extract user query/intake details from metadata or client reference
-        const userQuery = session.metadata?.user_query || session.client_reference_id || null;
+      const { error: orderError } = await supabase.from('stripe_orders').insert({
+        checkout_session_id,
+        payment_intent_id: payment_intent,
+        customer_id: customerId,
+        amount_subtotal,
+        amount_total,
+        currency,
+        payment_status,
+        status: 'completed',
+      });
 
-        // Insert the order into the stripe_orders table
-        const { error: orderError } = await supabase.from('stripe_orders').insert({
-          checkout_session_id,
-          payment_intent_id: payment_intent,
-          customer_id: customerId,
-          amount_subtotal,
-          amount_total,
-          currency,
-          payment_status,
-          status: 'completed',
-        });
-
-        if (orderError) {
-          console.error('Error inserting order:', orderError);
-          return;
-        }
-
-        // Insert into the new dedicated purchases table
-        const { error: purchaseError } = await supabase.from('purchases').insert({
-          user_email: userEmail,
-          stripe_session_id: checkout_session_id,
-          product_name: productName,
-          user_query: userQuery,
-          amount_paid: amount_total ? amount_total / 100 : 0,
-          currency: currency || 'usd',
-          status: payment_status,
-        });
-
-        if (purchaseError) {
-          console.error('Error inserting purchase record:', purchaseError);
-        } else {
-          console.info(`Successfully logged purchase for session: ${checkout_session_id}`);
-        }
-
-        console.info(`Successfully processed one-time payment for session: ${checkout_session_id}`);
-
-        // Grant weekly unlock on the user's profile
-        const { data: customerRow } = await supabase
-          .from('stripe_customers')
-          .select('user_id')
-          .eq('customer_id', customerId)
-          .maybeSingle();
-
-        if (customerRow?.user_id) {
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .update({ weekly_unlocked_until: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() })
-            .eq('id', customerRow.user_id);
-          if (profileError) {
-            console.error('Error updating profile weekly unlock:', profileError);
-          } else {
-            console.info(`Granted weekly unlock for user ${customerRow.user_id}`);
-          }
-        }
-      } catch (error) {
-        console.error('Error processing one-time payment:', error);
+      if (orderError) {
+        console.error('Error inserting order:', orderError);
+        return;
       }
+
+      const { error: purchaseError } = await supabase.from('purchases').insert({
+        user_email: userEmail,
+        stripe_session_id: checkout_session_id,
+        product_name: productName,
+        user_query: userQuery,
+        amount_paid: amount_total ? amount_total / 100 : 0,
+        currency: currency || 'usd',
+        status: payment_status,
+      });
+
+      if (purchaseError) {
+        console.error('Error inserting purchase record:', purchaseError);
+      } else {
+        console.info(`Successfully logged purchase for session: ${checkout_session_id}`);
+      }
+
+      console.info(`Successfully processed one-time payment for session: ${checkout_session_id}`);
+
+      const { data: customerRow } = await supabase
+        .from('stripe_customers')
+        .select('user_id')
+        .eq('customer_id', customerId)
+        .maybeSingle();
+
+      if (customerRow?.user_id) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({
+            weekly_unlocked_until: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          })
+          .eq('id', customerRow.user_id);
+
+        if (profileError) {
+          console.error('Error updating profile weekly unlock:', profileError);
+        } else {
+          console.info(`Granted weekly unlock for user ${customerRow.user_id}`);
+        }
+      }
+    } catch (error) {
+      console.error('Error processing one-time payment:', error);
     }
   }
 }
 
-// based on the excellent https://github.com/t3dotgg/stripe-recommendations
 async function syncCustomerFromStripe(customerId: string) {
   try {
-    // fetch latest subscription data from Stripe
     const subscriptions = await stripe.subscriptions.list({
       customer: customerId,
       limit: 1,
@@ -182,13 +178,12 @@ async function syncCustomerFromStripe(customerId: string) {
       expand: ['data.default_payment_method'],
     });
 
-    // TODO verify if needed
     if (subscriptions.data.length === 0) {
       console.info(`No active subscriptions found for customer: ${customerId}`);
       const { error: noSubError } = await supabase.from('stripe_subscriptions').upsert(
         {
           customer_id: customerId,
-          subscription_status: 'not_started',
+          status: 'not_started',
         },
         {
           onConflict: 'customer_id',
@@ -199,12 +194,11 @@ async function syncCustomerFromStripe(customerId: string) {
         console.error('Error updating subscription status:', noSubError);
         throw new Error('Failed to update subscription status in database');
       }
+      return;
     }
 
-    // assumes that a customer can only have a single subscription
     const subscription = subscriptions.data[0];
 
-    // store subscription state
     const { error: subError } = await supabase.from('stripe_subscriptions').upsert(
       {
         customer_id: customerId,
@@ -213,7 +207,8 @@ async function syncCustomerFromStripe(customerId: string) {
         current_period_start: subscription.current_period_start,
         current_period_end: subscription.current_period_end,
         cancel_at_period_end: subscription.cancel_at_period_end,
-        ...(subscription.default_payment_method && typeof subscription.default_payment_method !== 'string'
+        ...(subscription.default_payment_method &&
+        typeof subscription.default_payment_method !== 'string'
           ? {
               payment_method_brand: subscription.default_payment_method.card?.brand ?? null,
               payment_method_last4: subscription.default_payment_method.card?.last4 ?? null,
@@ -231,7 +226,6 @@ async function syncCustomerFromStripe(customerId: string) {
       throw new Error('Failed to sync subscription in database');
     }
 
-    // Sync subscription status to the user's profile
     const isMonthly = subscription.status === 'active' || subscription.status === 'trialing';
     const { data: customerRow } = await supabase
       .from('stripe_customers')
@@ -240,10 +234,18 @@ async function syncCustomerFromStripe(customerId: string) {
       .maybeSingle();
 
     if (customerRow?.user_id) {
+      const periodEndIso = subscription.current_period_end
+        ? new Date(subscription.current_period_end * 1000).toISOString()
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
       const { error: profileError } = await supabase
         .from('profiles')
-        .update({ subscription_status: isMonthly ? 'monthly' : 'none' })
-        .eq('id', customerRow.id);
+        .update({
+          subscription_status: isMonthly ? 'monthly' : 'none',
+          ...(isMonthly ? { weekly_unlocked_until: periodEndIso } : {}),
+        })
+        .eq('id', customerRow.user_id);
+
       if (profileError) {
         console.error('Error updating profile subscription status:', profileError);
       } else {
