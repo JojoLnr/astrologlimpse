@@ -64,3 +64,34 @@ export async function createCheckoutSession(
 
   return data.url as string;
 }
+
+export async function createPortalSession(returnUrl?: string): Promise<string> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) {
+    throw new Error(sessionError.message);
+  }
+
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) {
+    throw new Error('Not authenticated');
+  }
+
+  const { data, error } = await supabase.functions.invoke('stripe-portal', {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: {
+      return_url: returnUrl ?? `${window.location.origin}/dashboard`,
+    },
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Failed to open billing portal');
+  }
+
+  if (!data?.url) {
+    throw new Error('No portal URL returned from server');
+  }
+
+  return data.url as string;
+}
