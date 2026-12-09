@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Compass,
@@ -40,11 +40,11 @@ interface GetReadingByTokenResponse {
   core: CorePayload | null;
 }
 
-const PLANET_PACE_BARS = [
-  { body: 'Moon', detail: '13.2 deg/day, emotional shift', pct: 92 },
-  { body: 'Mercury', detail: '1.4 deg/day, decisions and talk', pct: 74 },
-  { body: 'Venus', detail: '0.7 deg/day, attraction and value', pct: 56 },
-  { body: 'Saturn', detail: '0.1 deg/day, structure and limits', pct: 34 },
+const PLANET_PACE_METRICS = [
+  { body: 'Moon', rate: '13.2 deg/day', angleDeg: 148 },
+  { body: 'Mercury', rate: '1.4 deg/day', angleDeg: 112 },
+  { body: 'Venus', rate: '0.7 deg/day', angleDeg: 82 },
+  { body: 'Saturn', rate: '0.1 deg/day', angleDeg: 44 },
 ];
 
 const LUNAR_PHASE_STOPS = [
@@ -54,10 +54,10 @@ const LUNAR_PHASE_STOPS = [
   { label: 'Waning', illum: 0.58 },
 ];
 
-const HOUSE_INFLUENCE_ZONES = [
-  { zone: 'Self & Direction', house: '1st / 10th', weight: 82 },
-  { zone: 'Value & Resources', house: '2nd / 8th', weight: 67 },
-  { zone: 'Bonds & Timing', house: '7th / 4th', weight: 75 },
+const HOUSE_RADAR_POINTS = [
+  { label: '1st/10th', value: 0.82 },
+  { label: '2nd/8th', value: 0.67 },
+  { label: '7th/4th', value: 0.75 },
 ];
 
 function formatValue(val: unknown): string {
@@ -135,6 +135,9 @@ export function TokenReadingPage({
   const [checkoutError, setCheckoutError] = useState('');
   const [isSubscriber, setIsSubscriber] = useState(false);
   const [showFloatingCta, setShowFloatingCta] = useState(false);
+  const [pastFirstSection, setPastFirstSection] = useState(false);
+
+  const firstSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -143,6 +146,11 @@ export function TokenReadingPage({
       const winHeight = window.innerHeight;
       const nearBottom = scrollY + winHeight > docHeight - 360;
       setShowFloatingCta(scrollY > 240 && !nearBottom);
+
+      if (firstSectionRef.current) {
+        const rect = firstSectionRef.current.getBoundingClientRect();
+        setPastFirstSection(rect.bottom < window.innerHeight * 0.45);
+      }
     };
 
     handleScroll();
@@ -281,6 +289,27 @@ export function TokenReadingPage({
     }
   };
 
+  const primaryCtaLabel = pastFirstSection
+    ? 'Subscribe to my daily horoscope'
+    : 'Get a daily horoscope too';
+
+  // Compute triangle polygon points for Figure 3 (3 house axes)
+  const radarOuterCoords = HOUSE_RADAR_POINTS.map((_, idx) => {
+    const angle = (-90 + idx * 120) * (Math.PI / 180);
+    return {
+      x: 70 + 46 * Math.cos(angle),
+      y: 70 + 46 * Math.sin(angle),
+      lx: 70 + 58 * Math.cos(angle),
+      ly: 70 + 58 * Math.sin(angle),
+    };
+  });
+
+  const radarDataPolygon = HOUSE_RADAR_POINTS.map((pt, idx) => {
+    const angle = (-90 + idx * 120) * (Math.PI / 180);
+    const r = 46 * pt.value;
+    return `${(70 + r * Math.cos(angle)).toFixed(1)},${(70 + r * Math.sin(angle)).toFixed(1)}`;
+  }).join(' ');
+
   return (
     <div className="relative min-h-screen text-slate-100 bg-[#04060b] selection:bg-champagne-400/20 overflow-hidden">
       <StarryBackground />
@@ -344,8 +373,11 @@ export function TokenReadingPage({
 
         {!loading && !error && reading && (
           <div className="space-y-8">
-            {/* 1. Descriptive Reading Request & 10-Page Report Preparation Section */}
-            <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/70 backdrop-blur-xl p-6 sm:p-10 space-y-6">
+            {/* 1. First Section: 10-Page Analytical Report Is on the Way + 3 to 5 Days */}
+            <section
+              ref={firstSectionRef}
+              className="rounded-3xl border border-champagne-400/30 bg-slate-900/70 backdrop-blur-xl p-6 sm:p-10 space-y-6"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -361,15 +393,16 @@ export function TokenReadingPage({
 
               <div className="space-y-2.5">
                 <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
-                  Your {reading.zodiac_sign} reading is {isReadingAvailable ? 'ready' : 'on the way'}
+                  Your {reading.zodiac_sign} 10-page analytical report is{' '}
+                  {isReadingAvailable ? 'ready' : 'on the way'}
                 </h1>
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                  To give a thorough answer to what you asked, your report is being built as a full ten-page reading. Our astrologers and analysts are looking into the stars, checking planetary positions and house alignments, and putting together a clear breakdown for you.
+                  Our analysts and astrologers are examining your request against active planetary positions, solar house sectors, and transit timing so your 10-page analytical report gives you a clear, grounded answer. Reports usually take between 3 and 5 days to complete.
                 </p>
                 <p className="text-sm text-champagne-200/90 leading-relaxed">
                   {isReadingAvailable
-                    ? 'Your completed reading is available below and ready for download.'
-                    : 'We are actively working on it right now. Make sure to check your email inbox so you do not miss it once it is delivered.'}
+                    ? 'Your completed analytical report is available below and ready to download.'
+                    : 'We are actively working on your report right now. Watch your email inbox so you catch it as soon as it is delivered.'}
                 </p>
               </div>
 
@@ -382,32 +415,41 @@ export function TokenReadingPage({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1.5">
                   <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-                    Report Length
+                    How We Prepare Your Analysis
                   </p>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Ten detailed pages covering sign dynamics, planetary transits, and timing windows.
+                    We review sign-level celestial alignments, house emphasis, and multi-day planetary motion, then connect those findings directly to what you asked.
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1">
+                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1.5">
                   <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-                    Sky Review
+                    Turnaround Window
                   </p>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Careful examination of active celestial placements and how they connect to your question.
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-                    Delivery
-                  </p>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Sent straight to your email as soon as your reading is finalized.
+                    Because each report is carefully put together, completion normally takes between 3 and 5 days, and your link delivers straight to your inbox.
                   </p>
                 </div>
               </div>
+
+              {!isSubscriber && (
+                <div className="pt-3 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+                  <p className="text-sm font-serif text-slate-200">
+                    Want <span className="text-champagne-300 font-medium">daily sky guidance</span> while you wait?
+                  </p>
+
+                  <button
+                    onClick={handleUpgrade}
+                    disabled={checkoutLoading}
+                    className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-all disabled:opacity-50"
+                  >
+                    {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {primaryCtaLabel}
+                  </button>
+                </div>
+              )}
             </section>
 
             {/* Ready Reading Sections (only when ready & present) */}
@@ -437,10 +479,10 @@ export function TokenReadingPage({
                     Additional Offer
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
-                    A new query every week, a daily horoscope, and one ten-page report per week
+                    A new query every week, a daily horoscope, and one 10-page report per week
                   </h2>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    Beyond your initial reading, this separate membership lets you submit a fresh personal question every week, receive a daily horoscope for your sign, and get one full ten-page report each week. Here is what your daily horoscope would look like:
+                    As a separate additional offer, you can submit a new personal query every week, receive a daily horoscope for your sign, and get one 10-page report every week. Here is what your daily horoscope would look like:
                   </p>
                 </div>
 
@@ -459,13 +501,13 @@ export function TokenReadingPage({
                   </span>
                 </div>
 
-                {/* Three Figures Inside the Daily Reading Example */}
+                {/* Three Distinct Figures Inside the Daily Reading Example */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Figure 1: Lunar Illumination Arc */}
+                  {/* Figure 1: Lunar Phase Progression (Phase Icons) */}
                   <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
                       <span>Lunar Phase</span>
-                      <span className="text-champagne-200">Moon Cycle</span>
+                      <span className="text-champagne-200">Illumination</span>
                     </div>
 
                     <div className="grid grid-cols-4 gap-1.5 py-1">
@@ -506,82 +548,116 @@ export function TokenReadingPage({
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Shows how lunar brightness progresses across phases to track daily mood shifts.
+                      Tracks lunar illumination from 14% New to 92% Full to frame daily emotional shifts.
                     </p>
                   </div>
 
-                  {/* Figure 2: Daily Planetary Pace */}
+                  {/* Figure 2: Angular Motion Arc Gauge (Not a bar chart) */}
                   <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Orbital Speed</span>
-                      <span className="text-champagne-200">Daily Pace</span>
+                      <span>Orbital Arc</span>
+                      <span className="text-champagne-200">Deg / Day</span>
                     </div>
 
-                    <div className="space-y-2.5">
-                      {PLANET_PACE_BARS.map((item) => (
-                        <div key={item.body} className="space-y-1">
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-mono text-champagne-200 font-medium">
-                              {item.body}
+                    <div className="grid grid-cols-2 gap-2 py-0.5">
+                      {PLANET_PACE_METRICS.map((m) => {
+                        const rad = (m.angleDeg - 180) * (Math.PI / 180);
+                        const nx = 34 + 21 * Math.cos(rad);
+                        const ny = 34 + 21 * Math.sin(rad);
+                        return (
+                          <div
+                            key={m.body}
+                            className="rounded-lg bg-white/[0.02] border border-white/[0.06] p-2 flex flex-col items-center"
+                          >
+                            <svg viewBox="0 0 68 38" className="w-16 h-9 overflow-visible">
+                              <path
+                                d="M 13 34 A 21 21 0 0 1 55 34"
+                                fill="none"
+                                stroke="rgba(226, 194, 138, 0.25)"
+                                strokeWidth="3"
+                                strokeLinecap="round"
+                              />
+                              <circle cx={nx} cy={ny} r="3.2" fill="#f7e2b8" />
+                            </svg>
+                            <span className="text-[10px] font-mono text-champagne-200">
+                              {m.body}
                             </span>
-                            <span className="text-[10px] text-slate-400 truncate">
-                              {item.detail}
+                            <span className="text-[9px] font-mono text-slate-400">
+                              {m.rate}
                             </span>
                           </div>
-                          <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-champagne-400/60 to-champagne-200"
-                              style={{ width: `${item.pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Compares fast daily movers like the Moon and Mercury against steadier planets like Venus and Saturn.
+                      Shows daily angular speed for Moon, Mercury, Venus, and Saturn from fast to steady.
                     </p>
                   </div>
 
-                  {/* Figure 3: House Sector Focus */}
+                  {/* Figure 3: House Sector Polar Web / Triangle (Not a bar chart) */}
                   <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>House Weight</span>
-                      <span className="text-champagne-200">Active Sectors</span>
+                      <span>Sector Web</span>
+                      <span className="text-champagne-200">House Axes</span>
                     </div>
 
-                    <div className="space-y-2.5">
-                      {HOUSE_INFLUENCE_ZONES.map((z) => (
-                        <div key={z.zone} className="space-y-1">
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-mono text-champagne-200 font-medium">
-                              {z.zone}
-                            </span>
-                            <span className="text-[10px] text-slate-400">{z.house}</span>
-                          </div>
-                          <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-indigo-400/70 to-champagne-300"
-                              style={{ width: `${z.weight}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
+                    <div className="flex items-center justify-center py-0.5">
+                      <svg viewBox="0 0 140 132" className="w-32 h-30 overflow-visible">
+                        <polygon
+                          points={radarOuterCoords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')}
+                          fill="none"
+                          stroke="rgba(226, 194, 138, 0.22)"
+                          strokeWidth="1"
+                        />
+                        {radarOuterCoords.map((c) => (
+                          <line
+                            key={c.lx}
+                            x1="70"
+                            y1="70"
+                            x2={c.x}
+                            y2={c.y}
+                            stroke="rgba(148, 163, 184, 0.2)"
+                            strokeWidth="0.9"
+                          />
+                        ))}
+                        <polygon
+                          points={radarDataPolygon}
+                          fill="rgba(229, 190, 123, 0.28)"
+                          stroke="#e5be7b"
+                          strokeWidth="1.6"
+                        />
+                        {HOUSE_RADAR_POINTS.map((pt, idx) => {
+                          const c = radarOuterCoords[idx];
+                          return (
+                            <text
+                              key={pt.label}
+                              x={c.lx}
+                              y={c.ly}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              className="fill-champagne-200 text-[8.5px] font-mono"
+                            >
+                              {pt.label} {Math.round(pt.value * 100)}%
+                            </text>
+                          );
+                        })}
+                      </svg>
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Highlights which life areas carry stronger emphasis during the day's sky alignment.
+                      Maps relative emphasis across 1st/10th, 2nd/8th, and 7th/4th house axes.
                     </p>
                   </div>
                 </div>
 
-                {/* Longer, More Descriptive Conclusion */}
+                {/* Metric-Rich, Descriptive Conclusion */}
                 <div className="space-y-2.5 rounded-2xl bg-black/45 border border-white/[0.08] p-5 sm:p-6">
                   <h4 className="text-xl font-serif text-champagne-100">
                     Steady Ground Before You Push Forward
                   </h4>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    Looking at the lunar phase progression, the daily pace of the Moon, Mercury, Venus, and Saturn, and the active house weights shown in the figures, we know that today you may experience a mix of shifting emotional cues and a need for deliberate pacing. When faster bodies move ahead while steadier planets hold a firmer line, taking one practical step at a time helps you keep your focus clear, avoid rushed decisions, and make steady progress that lasts.
+                    Looking at the lunar phase progression across 14% to 92% illumination, the daily angular speeds of the Moon at 13.2 deg/day, Mercury at 1.4 deg/day, Venus at 0.7 deg/day, and Saturn at 0.1 deg/day, and the house sector balance across 1st/10th (82%), 7th/4th (75%), and 2nd/8th (67%), we know that today you may experience a noticeable shift in day-to-day mood paired with a strong call for structured follow-through. When faster movers like the Moon and Mercury set quick daily cues while steadier planets like Venus and Saturn anchor longer-term direction, pacing your decisions around active house priorities helps you stay composed, protect your energy, and build steady momentum.
                   </p>
                 </div>
 
@@ -592,9 +668,9 @@ export function TokenReadingPage({
                 {/* Subscribe CTA with Highlighted Keywords */}
                 <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <p className="text-sm font-serif text-slate-200">
-                    Get <span className="text-champagne-300 font-medium">a new weekly query</span>,{' '}
-                    <span className="text-champagne-300 font-medium">your daily horoscope</span>, and{' '}
-                    <span className="text-champagne-300 font-medium">one 10-page report every week</span>.
+                    Get <span className="text-champagne-300 font-medium">a new query every week</span>,{' '}
+                    <span className="text-champagne-300 font-medium">a daily horoscope</span>, and{' '}
+                    <span className="text-champagne-300 font-medium">one 10-page report per week</span>.
                   </p>
 
                   <button
