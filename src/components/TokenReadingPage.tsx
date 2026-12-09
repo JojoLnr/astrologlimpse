@@ -40,12 +40,6 @@ interface GetReadingByTokenResponse {
   core: CorePayload | null;
 }
 
-interface DailyTemplateRow {
-  title?: string | null;
-  sky_strip_json?: unknown;
-  payload_json?: unknown;
-}
-
 const PLANET_PACE_BARS = [
   { body: 'Moon', detail: '13.2 deg/day, emotional shift', pct: 92 },
   { body: 'Mercury', detail: '1.4 deg/day, decisions and talk', pct: 74 },
@@ -58,6 +52,12 @@ const LUNAR_PHASE_STOPS = [
   { label: 'Waxing', illum: 0.45 },
   { label: 'Full', illum: 0.92 },
   { label: 'Waning', illum: 0.58 },
+];
+
+const HOUSE_INFLUENCE_ZONES = [
+  { zone: 'Self & Direction', house: '1st / 10th', weight: 82 },
+  { zone: 'Value & Resources', house: '2nd / 8th', weight: 67 },
+  { zone: 'Bonds & Timing', house: '7th / 4th', weight: 75 },
 ];
 
 function formatValue(val: unknown): string {
@@ -116,30 +116,6 @@ function normalizeSections(value: unknown): Array<{ title: string; body: string 
   return [];
 }
 
-function extractTemplateText(row: DailyTemplateRow | null): { title: string; body: string } | null {
-  if (!row) return null;
-  const fallbackTitle = row.title?.trim() || 'Daily Horoscope';
-
-  if (row.payload_json && typeof row.payload_json === 'object' && !Array.isArray(row.payload_json)) {
-    const payload = row.payload_json as Record<string, unknown>;
-    const body =
-      formatValue(payload.body) ||
-      formatValue(payload.horoscope) ||
-      formatValue(payload.text) ||
-      formatValue(payload.summary) ||
-      formatValue(payload);
-    if (body) {
-      return { title: fallbackTitle, body };
-    }
-  }
-
-  if (typeof row.payload_json === 'string' && row.payload_json.trim()) {
-    return { title: fallbackTitle, body: row.payload_json };
-  }
-
-  return null;
-}
-
 const INTRO_SUBSCRIPTION_PRICE_ID: string = String(
   import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
     import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
@@ -157,9 +133,6 @@ export function TokenReadingPage({
   const [pdfMarking, setPdfMarking] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
-
-  const [isSubscriber, setIsSubscriber] = useState(false);
-  const [memberHoroscope, setMemberHoroscope] = useState<{ title: string; body: string } | null>(null);
   const [showFloatingCta, setShowFloatingCta] = useState(false);
 
   useEffect(() => {
@@ -168,7 +141,7 @@ export function TokenReadingPage({
       const docHeight = document.documentElement.scrollHeight;
       const winHeight = window.innerHeight;
       const nearBottom = scrollY + winHeight > docHeight - 360;
-      setShowFloatingCta(scrollY > 260 && !nearBottom);
+      setShowFloatingCta(scrollY > 240 && !nearBottom);
     };
 
     handleScroll();
@@ -179,7 +152,7 @@ export function TokenReadingPage({
   useEffect(() => {
     let active = true;
 
-    async function loadReadingAndMembership() {
+    async function loadReading() {
       setLoading(true);
       setError('');
 
@@ -212,52 +185,10 @@ export function TokenReadingPage({
       }
 
       setPayload(parsed);
-
-      let activeSub = false;
-      const { data: userData } = await supabase.auth.getUser();
-      const authUser = userData?.user;
-
-      if (authUser && active) {
-        const { data: profileRow } = await supabase
-          .from('profiles')
-          .select('subscription_status, weekly_unlocked_until')
-          .eq('id', authUser.id)
-          .maybeSingle();
-
-        const hasMonthly = profileRow?.subscription_status === 'monthly';
-        const hasWeekly =
-          Boolean(profileRow?.weekly_unlocked_until) &&
-          new Date(String(profileRow?.weekly_unlocked_until)) > new Date();
-
-        activeSub = Boolean(hasMonthly || hasWeekly);
-        setIsSubscriber(activeSub);
-      }
-
-      if (activeSub && parsed.reading.zodiac_sign && active) {
-        const dayOfYear = Math.floor(
-          (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000,
-        );
-        const slotIndex = (dayOfYear % 10) + 1;
-
-        const { data: templateRow } = await supabase
-          .from('horoscope_templates')
-          .select('title, sky_strip_json, payload_json')
-          .eq('zodiac_sign', parsed.reading.zodiac_sign)
-          .eq('cadence', 'daily')
-          .eq('slot_index', slotIndex)
-          .maybeSingle();
-
-        if (active) {
-          setMemberHoroscope(extractTemplateText(templateRow as DailyTemplateRow | null));
-        }
-      }
-
-      if (active) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
 
-    loadReadingAndMembership();
+    loadReading();
     return () => {
       active = false;
     };
@@ -389,63 +320,8 @@ export function TokenReadingPage({
 
         {!loading && !error && reading && (
           <div className="space-y-8">
-            {/* 1. What the Daily Horoscope Includes + Primary Subscribe CTA */}
-            <section className="rounded-3xl border border-champagne-400/45 bg-gradient-to-br from-slate-900/95 via-indigo-950/50 to-slate-900/95 p-6 sm:p-8 shadow-[0_0_45px_rgba(196,163,116,0.14)] print:hidden">
-              {!isSubscriber ? (
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div className="space-y-2.5 max-w-2xl">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Daily Horoscope
-                    </span>
-                    <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
-                      Daily guidance for {reading.zodiac_sign} shaped by the sky
-                    </h2>
-                    <p className="text-sm text-slate-300 leading-relaxed">
-                      Each day brings updates on the Moon, Sun, Mercury, Venus, and Saturn, showing which themes are active for you and when to move forward or take a steady pace.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={handleUpgrade}
-                    disabled={checkoutLoading}
-                    className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-all disabled:opacity-50"
-                  >
-                    {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Subscribe to my daily horoscope
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-champagne-300">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Daily Horoscope - {reading.zodiac_sign}
-                    </span>
-                    {reading.edition_date && (
-                      <span className="text-xs font-mono text-slate-400">
-                        {reading.edition_date}
-                      </span>
-                    )}
-                  </div>
-
-                  <h2 className="text-2xl font-serif text-champagne-50">
-                    {memberHoroscope?.title || `${reading.zodiac_sign} Daily Horoscope`}
-                  </h2>
-                  <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
-                    {memberHoroscope?.body ||
-                      `Your daily horoscope for ${reading.zodiac_sign} is active. Check back for today's sign update.`}
-                  </p>
-                </div>
-              )}
-
-              {checkoutError && (
-                <p className="mt-3 text-xs font-mono text-red-300">{checkoutError}</p>
-              )}
-            </section>
-
-            {/* 2. Reading Status + Personal Request */}
-            <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/70 backdrop-blur-xl p-6 sm:p-10 space-y-5">
+            {/* 1. Descriptive Reading Request & 10-Page Report Preparation Section */}
+            <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/70 backdrop-blur-xl p-6 sm:p-10 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -459,14 +335,17 @@ export function TokenReadingPage({
                 )}
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
                   Your {reading.zodiac_sign} reading is {isReadingAvailable ? 'ready' : 'on the way'}
                 </h1>
-                <p className="text-sm sm:text-base text-slate-300">
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                  To give a thorough answer to what you asked, your report is being built as a full ten-page reading. Our astrologers and analysts are looking into the stars, checking planetary positions and house alignments, and putting together a clear breakdown for you.
+                </p>
+                <p className="text-sm text-champagne-200/90 leading-relaxed">
                   {isReadingAvailable
-                    ? 'Your full reading is ready below and available to download.'
-                    : 'We are working on it right now. Keep an eye on your email inbox so you catch it as soon as it arrives.'}
+                    ? 'Your completed reading is available below and ready for download.'
+                    : 'We are actively working on it right now. Make sure to check your email inbox so you do not miss it once it is delivered.'}
                 </p>
               </div>
 
@@ -477,6 +356,33 @@ export function TokenReadingPage({
                 <p className="text-base sm:text-lg text-slate-100 font-serif leading-relaxed">
                   {focusText ? `"${focusText}"` : 'Your personal reading request'}
                 </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1">
+                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                    Report Length
+                  </p>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Ten detailed pages covering sign dynamics, planetary transits, and timing windows.
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1">
+                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                    Sky Review
+                  </p>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Careful examination of active celestial placements and how they connect to your question.
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1">
+                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                    Delivery
+                  </p>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Sent straight to your email as soon as your reading is finalized.
+                  </p>
+                </div>
               </div>
             </section>
 
@@ -497,39 +403,54 @@ export function TokenReadingPage({
               </section>
             )}
 
-            {/* 3. Unified "Example of a Daily Reading" Section (Date + Figures + Reading + Subscribe CTA) */}
+            {/* 2. Separate Additional Offer + Example of a Daily Reading */}
             {!isSubscriber && (
-              <section className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/95 via-indigo-950/45 to-slate-900/95 p-6 sm:p-8 space-y-6 print:hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
+              <section className="rounded-3xl border border-champagne-400/40 bg-gradient-to-br from-slate-900/95 via-indigo-950/50 to-slate-900/95 p-6 sm:p-8 space-y-7 print:hidden">
+                {/* Clear Additional Offer Banner */}
+                <div className="space-y-3 border-b border-white/[0.08] pb-6">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Additional Offer
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
+                    A new query every week, a daily horoscope, and one ten-page report per week
+                  </h2>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    Beyond your initial reading, this separate membership lets you submit a fresh personal question every week, receive a daily horoscope for your sign, and get one full ten-page report each week. Here is what your daily horoscope would look like:
+                  </p>
+                </div>
+
+                {/* Example of a Daily Reading Header + Date */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-1">
                     <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
                       Sample Dispatch
                     </span>
-                    <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50">
+                    <h3 className="text-2xl font-serif text-champagne-50">
                       Example of a Daily Reading
-                    </h2>
+                    </h3>
                   </div>
                   <span className="text-xs font-mono text-champagne-200">
                     Monday, November 12, 2024
                   </span>
                 </div>
 
-                {/* Figures Inside the Daily Reading Example */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                {/* Three Figures Inside the Daily Reading Example */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* Figure 1: Lunar Illumination Arc */}
-                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-5 space-y-4">
+                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Lunar Phase Progression</span>
+                      <span>Lunar Phase</span>
                       <span className="text-champagne-200">Moon Cycle</span>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-2 py-2">
+                    <div className="grid grid-cols-4 gap-1.5 py-1">
                       {LUNAR_PHASE_STOPS.map((stop) => (
                         <div
                           key={stop.label}
-                          className="flex flex-col items-center gap-2 rounded-xl bg-white/[0.02] border border-white/[0.06] py-3 px-1"
+                          className="flex flex-col items-center gap-1.5 rounded-lg bg-white/[0.02] border border-white/[0.06] py-2 px-1"
                         >
-                          <svg viewBox="0 0 44 44" className="w-10 h-10">
+                          <svg viewBox="0 0 44 44" className="w-8 h-8">
                             <circle
                               cx="22"
                               cy="22"
@@ -550,38 +471,40 @@ export function TokenReadingPage({
                               fill="#e5be7b"
                             />
                           </svg>
-                          <span className="text-[10px] font-mono text-champagne-200">
+                          <span className="text-[9px] font-mono text-champagne-200">
                             {stop.label}
                           </span>
-                          <span className="text-[10px] font-mono text-slate-400">
+                          <span className="text-[9px] font-mono text-slate-400">
                             {Math.round(stop.illum * 100)}%
                           </span>
                         </div>
                       ))}
                     </div>
 
-                    <p className="text-xs text-slate-300 leading-relaxed border-t border-white/[0.06] pt-3">
-                      This tracks how the Moon shifts in brightness across its cycle. Watching the Moon helps you gauge how quickly daily moods and emotional priorities move.
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Shows how lunar brightness progresses across phases to track daily mood shifts.
                     </p>
                   </div>
 
                   {/* Figure 2: Daily Planetary Pace */}
-                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-5 space-y-4">
+                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Daily Movement Speed</span>
-                      <span className="text-champagne-200">Sky Pace</span>
+                      <span>Orbital Speed</span>
+                      <span className="text-champagne-200">Daily Pace</span>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {PLANET_PACE_BARS.map((item) => (
                         <div key={item.body} className="space-y-1">
-                          <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
                             <span className="font-mono text-champagne-200 font-medium">
                               {item.body}
                             </span>
-                            <span className="text-[11px] text-slate-400">{item.detail}</span>
+                            <span className="text-[10px] text-slate-400 truncate">
+                              {item.detail}
+                            </span>
                           </div>
-                          <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                          <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
                             <div
                               className="h-full rounded-full bg-gradient-to-r from-champagne-400/60 to-champagne-200"
                               style={{ width: `${item.pct}%` }}
@@ -591,27 +514,63 @@ export function TokenReadingPage({
                       ))}
                     </div>
 
-                    <p className="text-xs text-slate-300 leading-relaxed border-t border-white/[0.06] pt-3">
-                      Comparing how fast the Moon moves against Mercury, Venus, and Saturn shows what changes day to day versus what holds steady over longer stretches.
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Compares fast daily movers like the Moon and Mercury against steadier planets like Venus and Saturn.
+                    </p>
+                  </div>
+
+                  {/* Figure 3: House Sector Focus */}
+                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                      <span>House Weight</span>
+                      <span className="text-champagne-200">Active Sectors</span>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {HOUSE_INFLUENCE_ZONES.map((z) => (
+                        <div key={z.zone} className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-mono text-champagne-200 font-medium">
+                              {z.zone}
+                            </span>
+                            <span className="text-[10px] text-slate-400">{z.house}</span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-indigo-400/70 to-champagne-300"
+                              style={{ width: `${z.weight}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Highlights which life areas carry stronger emphasis during the day's sky alignment.
                     </p>
                   </div>
                 </div>
 
-                {/* Daily Reading Text */}
-                <div className="space-y-2 rounded-2xl bg-black/40 border border-white/[0.06] p-5">
-                  <h3 className="text-xl font-serif text-champagne-100">
+                {/* Longer, More Descriptive Conclusion */}
+                <div className="space-y-2.5 rounded-2xl bg-black/45 border border-white/[0.08] p-5 sm:p-6">
+                  <h4 className="text-xl font-serif text-champagne-100">
                     Steady Ground Before You Push Forward
-                  </h3>
+                  </h4>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    On Monday, November 12, 2024, the sky favors a measured approach over rushing ahead. Taking one clear step at a time with conversations, commitments, and plans helps you build reliable progress without burning out.
+                    Looking at the lunar phase progression, the daily pace of the Moon, Mercury, Venus, and Saturn, and the active house weights shown in the figures, we know that today you may experience a mix of shifting emotional cues and a need for deliberate pacing. When faster bodies move ahead while steadier planets hold a firmer line, taking one practical step at a time helps you keep your focus clear, avoid rushed decisions, and make steady progress that lasts.
                   </p>
                 </div>
+
+                {checkoutError && (
+                  <p className="text-xs font-mono text-red-300">{checkoutError}</p>
+                )}
 
                 {/* Subscribe CTA with Highlighted Keywords */}
                 <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <p className="text-sm font-serif text-slate-200">
-                    Ready to get <span className="text-champagne-300 font-medium">your own daily horoscope</span> for{' '}
-                    <span className="text-champagne-300 font-medium">today's sky</span>?
+                    Get <span className="text-champagne-300 font-medium">a new weekly query</span>,{' '}
+                    <span className="text-champagne-300 font-medium">your daily horoscope</span>, and{' '}
+                    <span className="text-champagne-300 font-medium">one 10-page report every week</span>.
                   </p>
 
                   <button
@@ -630,7 +589,7 @@ export function TokenReadingPage({
       </main>
 
       {/* Follow-Along CTA Button While Scrolling */}
-      {!loading && !error && reading && !isSubscriber && showFloatingCta && (
+      {!loading && !error && reading && showFloatingCta && (
         <div className="fixed bottom-5 right-5 z-30 print:hidden">
           <button
             onClick={handleUpgrade}
