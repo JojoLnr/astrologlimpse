@@ -1,44 +1,66 @@
 import { supabase } from './supabase';
 
+export interface CheckoutSessionOptions {
+  mode?: 'payment' | 'subscription';
+  priceType?: 'single' | 'subscription' | 'intro_monthly';
+  isDiscountRoute?: boolean;
+  successUrl?: string;
+  cancelUrl?: string;
+  readingToken?: string;
+}
+
 export async function createCheckoutSession(
   priceIdOrUrl: string,
-  _mode: 'payment' | 'subscription'
+  modeOrOptions: 'payment' | 'subscription' | CheckoutSessionOptions = 'subscription',
 ): Promise<string> {
-  const { data: session } = await supabase.auth.getSession();
-  const user = session.session?.user;
-  if (!user) throw new Error('Not authenticated');
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) {
+    throw new Error(sessionError.message);
+  }
 
-  // Direct Stripe Payment Link return (must remain unmodified)
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) {
+    throw new Error('Not authenticated');
+  }
+
   if (priceIdOrUrl.startsWith('http')) {
     return priceIdOrUrl;
   }
 
-  // Direct payment link fallback
-  return `https://buy.stripe.com/${priceIdOrUrl}`;
-}
+  const options: CheckoutSessionOptions =
+    typeof modeOrOptions === 'string' ? { mode: modeOrOptions } : modeOrOptions;
 
-export async function createPortalSession(): Promise<string> {
-  const { data: session } = await supabase.auth.getSession();
-  const accessToken = session.session?.access_token;
-  if (!accessToken) throw new Error('Not authenticated');
+  const mode = options.mode ?? 'subscription';
+  const origin = window.location.origin;
+  const readingQuery = options.readingToken
+    ? `?reading_token=${encodeURIComponent(options.readingToken)}`
+    : '';
 
-  const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-portal`, {
-    method: 'POST',
+  const { data, error } = await supabase.functions.invoke('stripe-checkout', {
     headers: {
-      'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({
-      return_url: `${window.location.origin}/dashboard`,
-    }),
+    body: {
+      price_id: priceIdOrUrl,
+      mode,
+      priceType: options.priceType,
+      isDiscountRoute: options.isDiscountRoute ?? false,
+      success_url:
+        options.successUrl ??
+        `${origin}/dashboard${readingQuery ? `${readingQuery}&checkout=success` : '?checkout=success&session_id={CHECKOUT_SESSION_ID}'}`,
+      cancel_url:
+        options.cancelUrl ??
+        `${origin}/dashboard${readingQuery ? `${readingQuery}&checkout=cancelled` : '?checkout=cancelled'}`,
+    },
   });
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Portal failed' }));
-    throw new Error(error.error || 'Portal failed');
+  if (error) {
+    throw new Error(error.message || 'Failed to create checkout session');
   }
 
-  const data = await response.json();
-  if (!data.url) throw new Error('No portal URL returned');
+  if (!data?.url) {
+    throw new Error('No checkout URL returned from server');
+  }
+
   return data.url as string;
 }
