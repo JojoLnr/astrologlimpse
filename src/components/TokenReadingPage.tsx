@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  BookOpen,
   Compass,
   Download,
   Loader2,
@@ -47,14 +46,11 @@ interface DailyTemplateRow {
   payload_json?: unknown;
 }
 
-const FIXED_PREVIEW_METRICS = [
-  { label: 'Lunar Phase Arc', reading: '78% Waxing Gibbous', widthPct: 78 },
-  { label: 'Aspect Orb Precision', reading: '1.4° Exact Window', widthPct: 86 },
-  { label: 'Solar Sector Resonance', reading: 'House V / IX Axis', widthPct: 68 },
-  { label: 'Transit Velocity Index', reading: '0.94°/day Direct', widthPct: 74 },
-];
+const HOUSE_SECTORS = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10', 'H11', 'H12'];
+const HIGHLIGHTED_SECTORS = new Set([2, 3, 7]); // H3, H4, H8 active arc accents
 
-const ORBITAL_WAVE_POINTS = [28, 44, 62, 51, 79, 88, 66, 73, 58, 84, 91, 76];
+const ARC_WAVE_PATH =
+  'M 12 68 C 42 68, 52 22, 88 22 C 124 22, 134 62, 168 62 C 202 62, 214 18, 250 18 C 282 18, 296 54, 328 46';
 
 const SAMPLE_DAILY_HOROSCOPE_GLIMPSE = {
   headline: 'Measured Momentum & Clearer Timing',
@@ -265,7 +261,13 @@ export function TokenReadingPage({
     };
   }, [accessToken]);
 
-  const sections = useMemo(() => normalizeSections(payload?.core?.sections_json), [payload]);
+  const sections = useMemo(
+    () =>
+      normalizeSections(payload?.core?.sections_json).filter(
+        (sec) => sec.title.trim().toLowerCase() !== 'daily core overview',
+      ),
+    [payload],
+  );
   const reading = payload?.reading;
   const focusText = (reading?.personal_focus || reading?.user_query || '').trim();
 
@@ -385,7 +387,7 @@ export function TokenReadingPage({
 
         {!loading && !error && reading && (
           <div className="space-y-8">
-            {/* Top Primary CTA (Option A) + Subscriber Daily Horoscope */}
+            {/* Top Primary CTA + Subscriber Daily Horoscope */}
             <section className="rounded-3xl border border-champagne-400/45 bg-gradient-to-br from-slate-900/95 via-indigo-950/50 to-slate-900/95 p-6 sm:p-8 shadow-[0_0_45px_rgba(196,163,116,0.14)] print:hidden">
               {!isSubscriber ? (
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -437,12 +439,12 @@ export function TokenReadingPage({
               )}
             </section>
 
-            {/* Reading Header & Request Description */}
-            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-10">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            {/* Clear Request Card — Immediately Tells the User What Request They Made */}
+            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-10 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/10 border border-champagne-400/25 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
                   <Sparkles className="w-3.5 h-3.5" />
-                  {reading.zodiac_sign}
+                  {reading.zodiac_sign} Reading
                 </span>
 
                 {reading.edition_date && (
@@ -452,111 +454,187 @@ export function TokenReadingPage({
                 )}
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-serif font-light text-champagne-50 mb-4">
-                {reading.zodiac_sign} Reading
+              <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
+                Your Reading Request
               </h1>
 
-              <div className="rounded-2xl bg-black/40 border border-white/[0.06] p-4 sm:p-5 space-y-2">
-                <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-                  {focusText
-                    ? `This is the request you made: "${focusText}".`
-                    : 'This is the celestial reading request you submitted.'}{' '}
+              <div className="rounded-2xl bg-black/45 border border-champagne-400/20 p-5 space-y-2">
+                <p className="text-base sm:text-lg text-champagne-100 font-serif leading-relaxed">
+                  {focusText ? `“${focusText}”` : 'Your personal reading request'}
+                </p>
+                <p className="text-sm text-slate-300">
                   {isReadingAvailable
                     ? 'Your reading is ready below.'
-                    : 'It will be ready shortly.'}
+                    : "We're working on it — check your inbox for updates as soon as it's ready."}
                 </p>
               </div>
             </section>
 
-            {/* Analytical Celestial Matrix & Harmonic Curve (Adds depth & visual rhythm) */}
-            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/50 p-6 sm:p-8 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+            {/* Report-Matched Celestial Wheel & Transit Arc Figure */}
+            <section className="rounded-3xl border border-champagne-400/20 bg-slate-900/55 p-6 sm:p-8 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-champagne-400/20 pb-3">
                 <span className="text-xs font-mono uppercase tracking-widest text-champagne-200">
-                  Celestial Telemetry & Harmonic Curve • {reading.zodiac_sign}
+                  {reading.zodiac_sign} • House Wheel & Transit Arc Preview
                 </span>
-                <span className="text-[11px] font-mono text-slate-400">
-                  Sample Signal Matrix
+                <span className="text-[11px] font-mono text-champagne-300/80">
+                  Sample Ephemeris Visual
                 </span>
               </div>
 
-              <div className="rounded-2xl bg-black/45 border border-white/[0.06] p-4">
-                <div className="flex items-end justify-between gap-1.5 sm:gap-2.5 h-24 pt-2">
-                  {ORBITAL_WAVE_POINTS.map((val, idx) => (
-                    <div
-                      key={idx}
-                      className="flex-1 flex flex-col items-center justify-end h-full gap-1.5"
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+                {/* Circular 12-House Sector Wheel matching report diagrams */}
+                <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 flex flex-col items-center justify-center">
+                  <svg viewBox="0 0 220 220" className="w-48 h-48 overflow-visible">
+                    <circle
+                      cx="110"
+                      cy="110"
+                      r="86"
+                      fill="none"
+                      stroke="rgba(226, 194, 138, 0.25)"
+                      strokeWidth="1.2"
+                    />
+                    <circle
+                      cx="110"
+                      cy="110"
+                      r="56"
+                      fill="none"
+                      stroke="rgba(226, 194, 138, 0.2)"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                    />
+                    <circle
+                      cx="110"
+                      cy="110"
+                      r="24"
+                      fill="rgba(226, 194, 138, 0.08)"
+                      stroke="rgba(226, 194, 138, 0.45)"
+                      strokeWidth="1.2"
+                    />
+
+                    {HOUSE_SECTORS.map((label, i) => {
+                      const startAngle = (i * 30 - 90) * (Math.PI / 180);
+                      const endAngle = ((i + 1) * 30 - 90) * (Math.PI / 180);
+                      const midAngle = ((i + 0.5) * 30 - 90) * (Math.PI / 180);
+
+                      const rOuter = HIGHLIGHTED_SECTORS.has(i) ? 84 : 72;
+                      const rInner = 24;
+
+                      const x1 = 110 + rInner * Math.cos(startAngle);
+                      const y1 = 110 + rInner * Math.sin(startAngle);
+                      const x2 = 110 + rOuter * Math.cos(startAngle);
+                      const y2 = 110 + rOuter * Math.sin(startAngle);
+                      const x3 = 110 + rOuter * Math.cos(endAngle);
+                      const y3 = 110 + rOuter * Math.sin(endAngle);
+                      const x4 = 110 + rInner * Math.cos(endAngle);
+                      const y4 = 110 + rInner * Math.sin(endAngle);
+
+                      const lx = 110 + 99 * Math.cos(midAngle);
+                      const ly = 110 + 99 * Math.sin(midAngle);
+
+                      const isActive = HIGHLIGHTED_SECTORS.has(i);
+
+                      return (
+                        <g key={label}>
+                          <path
+                            d={`M ${x1} ${y1} L ${x2} ${y2} A ${rOuter} ${rOuter} 0 0 1 ${x3} ${y3} L ${x4} ${y4} A ${rInner} ${rInner} 0 0 0 ${x1} ${y1} Z`}
+                            fill={
+                              isActive
+                                ? 'rgba(212, 168, 106, 0.34)'
+                                : 'rgba(148, 163, 184, 0.09)'
+                            }
+                            stroke={
+                              isActive
+                                ? 'rgba(240, 208, 152, 0.85)'
+                                : 'rgba(148, 163, 184, 0.25)'
+                            }
+                            strokeWidth="0.9"
+                          />
+                          <text
+                            x={lx}
+                            y={ly}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            className="fill-slate-300 text-[8.5px] font-mono"
+                          >
+                            {label}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    <text
+                      x="110"
+                      y="110"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      className="fill-champagne-200 text-[9.5px] font-mono font-semibold"
                     >
-                      <div
-                        className="w-full rounded-t-md bg-gradient-to-t from-indigo-500/40 via-champagne-400/75 to-champagne-200/90"
-                        style={{ height: `${val}%` }}
-                      />
-                      <span className="text-[9px] font-mono text-slate-500 hidden sm:inline">
-                        D{idx + 1}
-                      </span>
-                    </div>
-                  ))}
+                      {reading.zodiac_sign.slice(0, 3).toUpperCase()}
+                    </text>
+                  </svg>
+                  <span className="mt-1 text-[11px] font-mono text-champagne-200/90">
+                    Solar House Wheel • Active Sectors Highlighted
+                  </span>
+                </div>
+
+                {/* Transit Phase Wave matching report curves */}
+                <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                    <span>Transit Amplitude Curve</span>
+                    <span className="text-champagne-200">Orb & Phase Window</span>
+                  </div>
+
+                  <svg viewBox="0 0 340 84" className="w-full h-24 overflow-visible">
+                    <defs>
+                      <linearGradient id="astroArcFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="rgba(212, 168, 106, 0.38)" />
+                        <stop offset="100%" stopColor="rgba(212, 168, 106, 0.02)" />
+                      </linearGradient>
+                    </defs>
+                    <line
+                      x1="10"
+                      y1="72"
+                      x2="330"
+                      y2="72"
+                      stroke="rgba(148, 163, 184, 0.22)"
+                      strokeWidth="1"
+                    />
+                    <path
+                      d={`${ARC_WAVE_PATH} L 328 72 L 12 72 Z`}
+                      fill="url(#astroArcFill)"
+                    />
+                    <path
+                      d={ARC_WAVE_PATH}
+                      fill="none"
+                      stroke="#e5be7b"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="88" cy="22" r="4" fill="#f7e2b8" />
+                    <circle cx="250" cy="18" r="4" fill="#f7e2b8" />
+                  </svg>
+
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Sample celestial chart preview—subscribe for full daily guidance tailored to your sign’s active transits.
+                  </p>
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {FIXED_PREVIEW_METRICS.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-xl bg-black/35 border border-white/[0.06] p-3.5 space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                      <span className="text-slate-300">{item.label}</span>
-                      <span className="text-champagne-200">{item.reading}</span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-champagne-400/80"
-                        style={{ width: `${item.widthPct}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <p className="text-xs text-slate-300 leading-relaxed">
-                These figures illustrate how planetary motion and house alignment are mapped—subscribe to unlock the full daily interpretation and timing breakdown for your sign.
-              </p>
             </section>
 
-            {/* Shared Sign Reading Sections */}
-            {isReadingAvailable ? (
+            {/* Ready Reading Sections (only when ready & present) */}
+            {isReadingAvailable && sections.length > 0 && (
               <section className="space-y-4">
-                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-champagne-300">
-                  <BookOpen className="w-4 h-4" />
-                  Your Reading
-                </div>
-
-                {sections.length > 0 ? (
-                  sections.map((sec, idx) => (
-                    <article
-                      key={`${sec.title}-${idx}`}
-                      className="rounded-2xl border border-white/[0.08] bg-slate-900/50 p-6"
-                    >
-                      <h3 className="text-xl font-serif text-champagne-100 mb-2.5">{sec.title}</h3>
-                      <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
-                        {sec.body}
-                      </p>
-                    </article>
-                  ))
-                ) : (
-                  <div className="rounded-2xl border border-white/[0.08] bg-slate-900/50 p-6 text-sm font-mono text-slate-400">
-                    Reading sections are available for download above.
-                  </div>
-                )}
-              </section>
-            ) : (
-              <section className="rounded-3xl border border-white/[0.08] bg-slate-900/45 p-6 sm:p-8 text-center">
-                <p className="text-base font-serif text-champagne-100 mb-1.5">
-                  Reading In Preparation
-                </p>
-                <p className="text-xs sm:text-sm font-mono text-slate-400">
-                  This is the request you made{focusText ? `: "${focusText}"` : ''}. It will be ready shortly.
-                </p>
+                {sections.map((sec, idx) => (
+                  <article
+                    key={`${sec.title}-${idx}`}
+                    className="rounded-2xl border border-white/[0.08] bg-slate-900/50 p-6"
+                  >
+                    <h2 className="text-xl font-serif text-champagne-100 mb-2.5">{sec.title}</h2>
+                    <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+                      {sec.body}
+                    </p>
+                  </article>
+                ))}
               </section>
             )}
 
