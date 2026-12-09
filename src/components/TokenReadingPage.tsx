@@ -49,21 +49,38 @@ interface GetReadingByTokenResponse {
   core: CorePayload | null;
 }
 
+function formatValue(val: unknown): string {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  try {
+    return JSON.stringify(val, null, 2) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 function normalizeJson(value: unknown): Record<string, unknown> | null {
   if (!value) return null;
   if (typeof value === 'string') {
     try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+      const parsed: unknown = JSON.parse(value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+      return { summary: value };
     } catch {
       return { summary: value };
     }
   }
-  return typeof value === 'object' ? (value as Record<string, unknown>) : null;
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return null;
 }
 
 function normalizeSections(value: unknown): Array<{ title: string; body: string }> {
-  let parsed = value;
+  let parsed: unknown = value;
   if (typeof parsed === 'string') {
     try {
       parsed = JSON.parse(parsed);
@@ -74,36 +91,43 @@ function normalizeSections(value: unknown): Array<{ title: string; body: string 
 
   if (Array.isArray(parsed)) {
     return parsed.map((item, idx) => {
+      const fallbackTitle = `Section ${idx + 1}`;
       if (typeof item === 'string') {
-        return { title: `Section ${idx + 1}`, body: item };
+        return { title: fallbackTitle, body: item };
       }
-      if (item && typeof item === 'object') {
+      if (item && typeof item === 'object' && !Array.isArray(item)) {
         const obj = item as Record<string, unknown>;
+        const rawTitle = formatValue(obj.title) || formatValue(obj.heading) || formatValue(obj.name);
+        const rawBody =
+          formatValue(obj.body) ||
+          formatValue(obj.content) ||
+          formatValue(obj.text) ||
+          formatValue(obj.summary) ||
+          formatValue(obj);
         return {
-          title: String(obj.title ?? obj.heading ?? obj.name ?? `Section ${idx + 1}`),
-          body: String(obj.body ?? obj.content ?? obj.text ?? obj.summary ?? JSON.stringify(obj)),
+          title: rawTitle || fallbackTitle,
+          body: rawBody,
         };
       }
-      return { title: `Section ${idx + 1}`, body: String(item ?? '') };
+      return { title: fallbackTitle, body: formatValue(item) };
     });
   }
 
   if (parsed && typeof parsed === 'object') {
     return Object.entries(parsed as Record<string, unknown>).map(([key, val]) => ({
       title: key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      body: typeof val === 'string' ? val : JSON.stringify(val, null, 2),
+      body: formatValue(val),
     }));
   }
 
   return [];
 }
 
-const INTRO_SUBSCRIPTION_PRICE_ID: string =
-  String(
-    import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
-      import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
-      'price_67890_sub_id',
-  );
+const INTRO_SUBSCRIPTION_PRICE_ID: string = String(
+  import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
+    import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
+    'price_67890_sub_id',
+);
 
 export function TokenReadingPage({
   accessToken,
@@ -316,7 +340,7 @@ export function TokenReadingPage({
                         {key.replace(/_/g, ' ')}
                       </p>
                       <p className="text-sm text-champagne-100 mt-1 break-words">
-                        {typeof val === 'string' ? val : JSON.stringify(val)}
+                        {formatValue(val)}
                       </p>
                     </div>
                   ))}
@@ -365,7 +389,7 @@ export function TokenReadingPage({
                         {key.replace(/_/g, ' ')}
                       </p>
                       <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
-                        {typeof val === 'string' ? val : JSON.stringify(val, null, 2)}
+                        {formatValue(val)}
                       </p>
                     </div>
                   ))}
