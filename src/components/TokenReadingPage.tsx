@@ -293,20 +293,24 @@ export function TokenReadingPage({
     ? 'Subscribe to my daily horoscope'
     : 'Get a daily horoscope too';
 
-  // Compute triangle polygon points for Figure 3 (3 house axes)
+  const ctaButtonClasses =
+    'shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50';
+
   const radarOuterCoords = HOUSE_RADAR_POINTS.map((_, idx) => {
     const angle = (-90 + idx * 120) * (Math.PI / 180);
     return {
-      x: 70 + 46 * Math.cos(angle),
-      y: 70 + 46 * Math.sin(angle),
-      lx: 70 + 58 * Math.cos(angle),
-      ly: 70 + 58 * Math.sin(angle),
+      x: 70 + 44 * Math.cos(angle),
+      y: 70 + 44 * Math.sin(angle),
+      midX: 70 + 22 * Math.cos(angle),
+      midY: 70 + 22 * Math.sin(angle),
+      lx: 70 + 57 * Math.cos(angle),
+      ly: 70 + 57 * Math.sin(angle),
     };
   });
 
   const radarDataPolygon = HOUSE_RADAR_POINTS.map((pt, idx) => {
     const angle = (-90 + idx * 120) * (Math.PI / 180);
-    const r = 46 * pt.value;
+    const r = 44 * pt.value;
     return `${(70 + r * Math.cos(angle)).toFixed(1)},${(70 + r * Math.sin(angle)).toFixed(1)}`;
   }).join(' ');
 
@@ -443,7 +447,7 @@ export function TokenReadingPage({
                   <button
                     onClick={handleUpgrade}
                     disabled={checkoutLoading}
-                    className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-all disabled:opacity-50"
+                    className={ctaButtonClasses}
                   >
                     {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                     {primaryCtaLabel}
@@ -501,10 +505,10 @@ export function TokenReadingPage({
                   </span>
                 </div>
 
-                {/* Three Distinct Figures Inside the Daily Reading Example */}
+                {/* Three Refined Figures Inside the Daily Reading Example */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Figure 1: Lunar Phase Progression (Phase Icons) */}
-                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
+                  {/* Figure 1: Lunar Phase Progression */}
+                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
                       <span>Lunar Phase</span>
                       <span className="text-champagne-200">Illumination</span>
@@ -514,33 +518,40 @@ export function TokenReadingPage({
                       {LUNAR_PHASE_STOPS.map((stop) => (
                         <div
                           key={stop.label}
-                          className="flex flex-col items-center gap-1.5 rounded-lg bg-white/[0.02] border border-white/[0.06] py-2 px-1"
+                          className="flex flex-col items-center gap-1.5 rounded-xl bg-white/[0.03] border border-champagne-400/15 py-2.5 px-1"
                         >
-                          <svg viewBox="0 0 44 44" className="w-8 h-8">
+                          <svg viewBox="0 0 44 44" className="w-9 h-9 overflow-visible">
+                            <defs>
+                              <radialGradient id={`moonGlow-${stop.label}`} cx="50%" cy="50%" r="55%">
+                                <stop offset="0%" stopColor="rgba(247, 226, 184, 0.28)" />
+                                <stop offset="100%" stopColor="rgba(247, 226, 184, 0)" />
+                              </radialGradient>
+                            </defs>
+                            <circle cx="22" cy="22" r="21" fill={`url(#moonGlow-${stop.label})`} />
                             <circle
                               cx="22"
                               cy="22"
-                              r="17"
-                              fill="rgba(15, 23, 42, 0.9)"
-                              stroke="rgba(229, 190, 123, 0.45)"
+                              r="15.5"
+                              fill="rgba(10, 15, 29, 0.95)"
+                              stroke="rgba(229, 190, 123, 0.55)"
                               strokeWidth="1.2"
                             />
                             <path
                               d={
                                 stop.illum > 0.75
-                                  ? 'M 22 5 A 17 17 0 1 1 21.9 5 Z'
-                                  : `M 22 5 A 17 17 0 0 1 22 39 A ${Math.max(
+                                  ? 'M 22 6.5 A 15.5 15.5 0 1 1 21.9 6.5 Z'
+                                  : `M 22 6.5 A 15.5 15.5 0 0 1 22 37.5 A ${Math.max(
                                       2,
-                                      Math.abs(stop.illum * 2 - 1) * 17,
-                                    )} 17 0 0 ${stop.illum >= 0.5 ? 1 : 0} 22 5 Z`
+                                      Math.abs(stop.illum * 2 - 1) * 15.5,
+                                    )} 15.5 0 0 ${stop.illum >= 0.5 ? 1 : 0} 22 6.5 Z`
                               }
-                              fill="#e5be7b"
+                              fill="#e8c37e"
                             />
                           </svg>
-                          <span className="text-[9px] font-mono text-champagne-200">
+                          <span className="text-[9px] font-mono tracking-wide text-champagne-100">
                             {stop.label}
                           </span>
-                          <span className="text-[9px] font-mono text-slate-400">
+                          <span className="text-[9px] font-mono text-champagne-300/80">
                             {Math.round(stop.illum * 100)}%
                           </span>
                         </div>
@@ -552,8 +563,8 @@ export function TokenReadingPage({
                     </p>
                   </div>
 
-                  {/* Figure 2: Angular Motion Arc Gauge (Not a bar chart) */}
-                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
+                  {/* Figure 2: Orbital Arc Gauges */}
+                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
                       <span>Orbital Arc</span>
                       <span className="text-champagne-200">Deg / Day</span>
@@ -567,22 +578,36 @@ export function TokenReadingPage({
                         return (
                           <div
                             key={m.body}
-                            className="rounded-lg bg-white/[0.02] border border-white/[0.06] p-2 flex flex-col items-center"
+                            className="rounded-xl bg-white/[0.03] border border-champagne-400/15 p-2 flex flex-col items-center"
                           >
                             <svg viewBox="0 0 68 38" className="w-16 h-9 overflow-visible">
                               <path
                                 d="M 13 34 A 21 21 0 0 1 55 34"
                                 fill="none"
-                                stroke="rgba(226, 194, 138, 0.25)"
-                                strokeWidth="3"
+                                stroke="rgba(226, 194, 138, 0.22)"
+                                strokeWidth="3.2"
                                 strokeLinecap="round"
                               />
-                              <circle cx={nx} cy={ny} r="3.2" fill="#f7e2b8" />
+                              <path
+                                d={`M 13 34 A 21 21 0 ${m.angleDeg > 90 ? 1 : 0} 1 ${nx.toFixed(1)} ${ny.toFixed(1)}`}
+                                fill="none"
+                                stroke="#e5be7b"
+                                strokeWidth="3.2"
+                                strokeLinecap="round"
+                              />
+                              <circle
+                                cx={nx}
+                                cy={ny}
+                                r="3.6"
+                                fill="#fff1d0"
+                                stroke="#e5be7b"
+                                strokeWidth="1.2"
+                              />
                             </svg>
-                            <span className="text-[10px] font-mono text-champagne-200">
+                            <span className="text-[10px] font-mono font-medium text-champagne-100">
                               {m.body}
                             </span>
-                            <span className="text-[9px] font-mono text-slate-400">
+                            <span className="text-[9px] font-mono text-champagne-300/80">
                               {m.rate}
                             </span>
                           </div>
@@ -595,20 +620,36 @@ export function TokenReadingPage({
                     </p>
                   </div>
 
-                  {/* Figure 3: House Sector Polar Web / Triangle (Not a bar chart) */}
-                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
+                  {/* Figure 3: House Sector Polar Web */}
+                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
                       <span>Sector Web</span>
                       <span className="text-champagne-200">House Axes</span>
                     </div>
 
                     <div className="flex items-center justify-center py-0.5">
-                      <svg viewBox="0 0 140 132" className="w-32 h-30 overflow-visible">
+                      <svg viewBox="0 0 140 132" className="w-36 h-32 overflow-visible">
+                        <defs>
+                          <radialGradient id="webCenterGlow" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stopColor="rgba(229, 190, 123, 0.24)" />
+                            <stop offset="100%" stopColor="rgba(229, 190, 123, 0)" />
+                          </radialGradient>
+                        </defs>
+                        <circle cx="70" cy="70" r="46" fill="url(#webCenterGlow)" />
                         <polygon
                           points={radarOuterCoords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')}
-                          fill="none"
-                          stroke="rgba(226, 194, 138, 0.22)"
+                          fill="rgba(15, 23, 42, 0.45)"
+                          stroke="rgba(226, 194, 138, 0.28)"
                           strokeWidth="1"
+                        />
+                        <polygon
+                          points={radarOuterCoords
+                            .map((c) => `${c.midX.toFixed(1)},${c.midY.toFixed(1)}`)
+                            .join(' ')}
+                          fill="none"
+                          stroke="rgba(226, 194, 138, 0.16)"
+                          strokeWidth="0.8"
+                          strokeDasharray="2 2"
                         />
                         {radarOuterCoords.map((c) => (
                           <line
@@ -617,29 +658,35 @@ export function TokenReadingPage({
                             y1="70"
                             x2={c.x}
                             y2={c.y}
-                            stroke="rgba(148, 163, 184, 0.2)"
+                            stroke="rgba(226, 194, 138, 0.22)"
                             strokeWidth="0.9"
                           />
                         ))}
                         <polygon
                           points={radarDataPolygon}
-                          fill="rgba(229, 190, 123, 0.28)"
-                          stroke="#e5be7b"
-                          strokeWidth="1.6"
+                          fill="rgba(229, 190, 123, 0.3)"
+                          stroke="#f0cb86"
+                          strokeWidth="1.7"
                         />
                         {HOUSE_RADAR_POINTS.map((pt, idx) => {
+                          const angle = (-90 + idx * 120) * (Math.PI / 180);
+                          const r = 44 * pt.value;
+                          const px = 70 + r * Math.cos(angle);
+                          const py = 70 + r * Math.sin(angle);
                           const c = radarOuterCoords[idx];
                           return (
-                            <text
-                              key={pt.label}
-                              x={c.lx}
-                              y={c.ly}
-                              textAnchor="middle"
-                              dominantBaseline="central"
-                              className="fill-champagne-200 text-[8.5px] font-mono"
-                            >
-                              {pt.label} {Math.round(pt.value * 100)}%
-                            </text>
+                            <g key={pt.label}>
+                              <circle cx={px} cy={py} r="2.8" fill="#fff1d0" />
+                              <text
+                                x={c.lx}
+                                y={c.ly}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                className="fill-champagne-200 text-[8.5px] font-mono"
+                              >
+                                {pt.label} {Math.round(pt.value * 100)}%
+                              </text>
+                            </g>
                           );
                         })}
                       </svg>
@@ -676,7 +723,7 @@ export function TokenReadingPage({
                   <button
                     onClick={handleUpgrade}
                     disabled={checkoutLoading}
-                    className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-all disabled:opacity-50"
+                    className={ctaButtonClasses}
                   >
                     {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                     Subscribe to my daily horoscope
@@ -694,7 +741,7 @@ export function TokenReadingPage({
           <button
             onClick={handleUpgrade}
             disabled={checkoutLoading}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider shadow-[0_10px_30px_rgba(0,0,0,0.65)] hover:bg-champagne-300 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider shadow-[0_10px_30px_rgba(0,0,0,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_14px_34px_rgba(229,190,123,0.32)] active:translate-y-0 disabled:opacity-50"
           >
             {checkoutLoading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
