@@ -82,10 +82,11 @@ function normalizeJson(value: unknown): Record<string, unknown> | null {
 function normalizeSections(value: unknown): Array<{ title: string; body: string }> {
   let parsed: unknown = value;
   if (typeof parsed === 'string') {
+    const rawString = parsed;
     try {
-      parsed = JSON.parse(parsed);
+      parsed = JSON.parse(rawString);
     } catch {
-      return parsed ? [{ title: 'Core Reading', body: parsed }] : [];
+      return rawString ? [{ title: 'Core Reading', body: rawString }] : [];
     }
   }
 
@@ -128,6 +129,7 @@ const INTRO_SUBSCRIPTION_PRICE_ID: string = String(
     import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
     'price_67890_sub_id',
 );
+
 
 export function TokenReadingPage({
   accessToken,
@@ -273,7 +275,8 @@ export function TokenReadingPage({
           </div>
         </div>
 
-        {loading && (
+
+                {loading && (
           <div className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-12 text-center">
             <Loader2 className="w-7 h-7 animate-spin text-champagne-300 mx-auto mb-3" />
             <p className="text-sm font-mono text-slate-300">Retrieving your celestial reading...</p>
