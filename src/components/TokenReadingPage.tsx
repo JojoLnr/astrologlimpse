@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   BookOpen,
   Compass,
-  Crown,
   Download,
   Loader2,
   Sparkles,
@@ -48,11 +47,19 @@ interface DailyTemplateRow {
   payload_json?: unknown;
 }
 
-const FIXED_EXAMPLE_DAILY_HOROSCOPE = {
-  sign: 'Aries',
-  headline: 'Steady Ground Before You Push Forward',
+const FIXED_PREVIEW_METRICS = [
+  { label: 'Lunar Phase Arc', reading: '78% Waxing Gibbous', widthPct: 78 },
+  { label: 'Aspect Orb Precision', reading: '1.4° Exact Window', widthPct: 86 },
+  { label: 'Solar Sector Resonance', reading: 'House V / IX Axis', widthPct: 68 },
+  { label: 'Transit Velocity Index', reading: '0.94°/day Direct', widthPct: 74 },
+];
+
+const ORBITAL_WAVE_POINTS = [28, 44, 62, 51, 79, 88, 66, 73, 58, 84, 91, 76];
+
+const SAMPLE_DAILY_HOROSCOPE_GLIMPSE = {
+  headline: 'Measured Momentum & Clearer Timing',
   skyLine: 'Moon in Taurus • Mercury Direct • What does that mean for you?',
-  body: 'This is a fixed sample daily horoscope preview. Instead of rushing a quick answer, focus on one practical step you can finish today and keep your commitments clear.',
+  body: 'A glimpse of how a daily dispatch reads: steady grounding favors practical follow-through over impulse. Full daily dispatches map each day’s primary sky shift to your sign’s active house rhythm.',
 };
 
 function formatValue(val: unknown): string {
@@ -155,6 +162,21 @@ export function TokenReadingPage({
 
   const [isSubscriber, setIsSubscriber] = useState(false);
   const [memberHoroscope, setMemberHoroscope] = useState<{ title: string; body: string } | null>(null);
+  const [showFloatingCta, setShowFloatingCta] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      const winHeight = window.innerHeight;
+      const nearBottom = scrollY + winHeight > docHeight - 360;
+      setShowFloatingCta(scrollY > 260 && !nearBottom);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -193,7 +215,6 @@ export function TokenReadingPage({
 
       setPayload(parsed);
 
-      // Check if logged-in user has an active subscription / weekly unlock
       let activeSub = false;
       const { data: userData } = await supabase.auth.getUser();
       const authUser = userData?.user;
@@ -214,7 +235,6 @@ export function TokenReadingPage({
         setIsSubscriber(activeSub);
       }
 
-      // If subscribed, load daily horoscope from pre-generated pool for the reading's sign
       if (activeSub && parsed.reading.zodiac_sign && active) {
         const dayOfYear = Math.floor(
           (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000,
@@ -306,7 +326,7 @@ export function TokenReadingPage({
     <div className="relative min-h-screen text-slate-100 bg-[#04060b] selection:bg-champagne-400/20 overflow-hidden">
       <StarryBackground />
 
-      <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-10 pb-24">
+      <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-10 pb-28">
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-8 border-b border-white/[0.08] pb-5 print:hidden">
           <button
@@ -365,55 +385,28 @@ export function TokenReadingPage({
 
         {!loading && !error && reading && (
           <div className="space-y-8">
-            {/* Prominent Offer + Coupled Daily Horoscope Section */}
+            {/* Top Primary CTA (Option A) + Subscriber Daily Horoscope */}
             <section className="rounded-3xl border border-champagne-400/45 bg-gradient-to-br from-slate-900/95 via-indigo-950/50 to-slate-900/95 p-6 sm:p-8 shadow-[0_0_45px_rgba(196,163,116,0.14)] print:hidden">
               {!isSubscriber ? (
-                <div className="space-y-6">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="space-y-2">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/30 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
-                        <Crown className="w-3.5 h-3.5 text-champagne-300" />
-                        Special Access
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
-                        $1 for 30 days, get your personalized daily horoscope
-                      </h2>
-                      <p className="text-[11px] font-mono text-slate-400">
-                        then $10/month, cancel anytime
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={handleUpgrade}
-                      disabled={checkoutLoading}
-                      className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-all disabled:opacity-50"
-                    >
-                      {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                      Get Started for $1
-                    </button>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Daily Dispatch
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
+                      Receive your own tailored horoscope every day
+                    </h2>
                   </div>
 
-                  {checkoutError && (
-                    <p className="text-xs font-mono text-red-300">{checkoutError}</p>
-                  )}
-
-                  {/* Fixed Non-Changing Example Daily Horoscope for Non-Subscribers */}
-                  <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-5 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                        Daily Horoscope Example • {FIXED_EXAMPLE_DAILY_HOROSCOPE.sign}
-                      </span>
-                      <span className="text-[11px] font-mono text-slate-400">
-                        {FIXED_EXAMPLE_DAILY_HOROSCOPE.skyLine}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-serif text-champagne-100">
-                      {FIXED_EXAMPLE_DAILY_HOROSCOPE.headline}
-                    </h3>
-                    <p className="text-sm text-slate-300 leading-relaxed">
-                      {FIXED_EXAMPLE_DAILY_HOROSCOPE.body}
-                    </p>
-                  </div>
+                  <button
+                    onClick={handleUpgrade}
+                    disabled={checkoutLoading}
+                    className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-all disabled:opacity-50"
+                  >
+                    {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Unlock Daily Horoscope
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -437,6 +430,10 @@ export function TokenReadingPage({
                       `Your daily horoscope for ${reading.zodiac_sign} is active. Check back for today's sign update.`}
                   </p>
                 </div>
+              )}
+
+              {checkoutError && (
+                <p className="mt-3 text-xs font-mono text-red-300">{checkoutError}</p>
               )}
             </section>
 
@@ -469,6 +466,61 @@ export function TokenReadingPage({
                     : 'It will be ready shortly.'}
                 </p>
               </div>
+            </section>
+
+            {/* Analytical Celestial Matrix & Harmonic Curve (Adds depth & visual rhythm) */}
+            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/50 p-6 sm:p-8 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+                <span className="text-xs font-mono uppercase tracking-widest text-champagne-200">
+                  Celestial Telemetry & Harmonic Curve • {reading.zodiac_sign}
+                </span>
+                <span className="text-[11px] font-mono text-slate-400">
+                  Sample Signal Matrix
+                </span>
+              </div>
+
+              <div className="rounded-2xl bg-black/45 border border-white/[0.06] p-4">
+                <div className="flex items-end justify-between gap-1.5 sm:gap-2.5 h-24 pt-2">
+                  {ORBITAL_WAVE_POINTS.map((val, idx) => (
+                    <div
+                      key={idx}
+                      className="flex-1 flex flex-col items-center justify-end h-full gap-1.5"
+                    >
+                      <div
+                        className="w-full rounded-t-md bg-gradient-to-t from-indigo-500/40 via-champagne-400/75 to-champagne-200/90"
+                        style={{ height: `${val}%` }}
+                      />
+                      <span className="text-[9px] font-mono text-slate-500 hidden sm:inline">
+                        D{idx + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {FIXED_PREVIEW_METRICS.map((item) => (
+                  <div
+                    key={item.label}
+                    className="rounded-xl bg-black/35 border border-white/[0.06] p-3.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                      <span className="text-slate-300">{item.label}</span>
+                      <span className="text-champagne-200">{item.reading}</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-champagne-400/80"
+                        style={{ width: `${item.widthPct}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-xs text-slate-300 leading-relaxed">
+                These figures illustrate how planetary motion and house alignment are mapped—subscribe to unlock the full daily interpretation and timing breakdown for your sign.
+              </p>
             </section>
 
             {/* Shared Sign Reading Sections */}
@@ -507,9 +559,64 @@ export function TokenReadingPage({
                 </p>
               </section>
             )}
+
+            {/* Bottom Daily Horoscope Glimpse + Second CTA for Non-Subscribers */}
+            {!isSubscriber && (
+              <section className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/95 via-indigo-950/45 to-slate-900/95 p-6 sm:p-8 space-y-6 print:hidden">
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                      Daily Horoscope Glimpse • {reading.zodiac_sign}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {SAMPLE_DAILY_HOROSCOPE_GLIMPSE.skyLine}
+                    </span>
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-serif text-champagne-50">
+                    {SAMPLE_DAILY_HOROSCOPE_GLIMPSE.headline}
+                  </h3>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    {SAMPLE_DAILY_HOROSCOPE_GLIMPSE.body}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <p className="text-sm font-serif text-champagne-100">
+                    Ready to get your tailored daily horoscope every day?
+                  </p>
+
+                  <button
+                    onClick={handleUpgrade}
+                    disabled={checkoutLoading}
+                    className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-all disabled:opacity-50"
+                  >
+                    {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Unlock Daily Horoscope
+                  </button>
+                </div>
+              </section>
+            )}
           </div>
         )}
       </main>
+
+      {/* Follow-Along CTA Button While Scrolling */}
+      {!loading && !error && reading && !isSubscriber && showFloatingCta && (
+        <div className="fixed bottom-5 right-5 z-30 print:hidden">
+          <button
+            onClick={handleUpgrade}
+            disabled={checkoutLoading}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider shadow-[0_10px_30px_rgba(0,0,0,0.65)] hover:bg-champagne-300 transition-all disabled:opacity-50"
+          >
+            {checkoutLoading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5" />
+            )}
+            Unlock Daily Horoscope
+          </button>
+        </div>
+      )}
     </div>
   );
 }
