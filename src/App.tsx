@@ -6,15 +6,30 @@ import { Privacy } from '@/components/Privacy';
 import { Discount } from '@/components/Discount';
 import { DiscountPurchased } from '@/components/DiscountPurchased';
 import { Catalog } from '@/components/Catalog';
+import { TokenReadingPage } from '@/components/TokenReadingPage';
 import { Loader2 } from 'lucide-react';
 import { StarryBackground } from '@/components/StarryBackground';
 import { Analytics } from '@vercel/analytics/react';
 
-type View = 'home' | 'dashboard' | 'privacy' | 'discount' | 'discountPurchased' | 'catalog';
+type View =
+  | 'home'
+  | 'dashboard'
+  | 'privacy'
+  | 'discount'
+  | 'discountPurchased'
+  | 'catalog'
+  | 'tokenReading';
+
+function getReadingTokenFromPath(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.pathname.match(/^\/reading\/([^/?#]+)\/?$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
 
 function getRouteFromPath(): View {
   if (typeof window === 'undefined') return 'home';
   const path = window.location.pathname;
+  if (getReadingTokenFromPath()) return 'tokenReading';
   if (path === '/privacy') return 'privacy';
   if (path === '/discount') return 'discount';
   if (path === '/discountpurchased') return 'discountPurchased';
@@ -30,10 +45,9 @@ const trackSPAPageView = (path: string) => {
   }
 };
 
-
 function App() {
   const { user, loading } = useAuth();
-  
+
   // Set the structural deep-link intent permanently on mount
   const [view, setView] = useState<View>(getRouteFromPath);
 
@@ -42,13 +56,13 @@ function App() {
     if (loading) return; // Wait until loading completes before shifting any states
 
     const currentPath = window.location.pathname;
-    
+
     if (user && currentPath === '/') {
       window.history.pushState(null, '', '/dashboard');
       setView('dashboard');
       trackSPAPageView('/dashboard');
-    }else {
-      // Safely preserve valid guest pathways like /discount or verified deep-links
+    } else {
+      // Safely preserve valid guest pathways like /discount, /reading/:token, or verified deep-links
       setView(getRouteFromPath());
     }
   }, [user, loading]);
@@ -66,7 +80,12 @@ function App() {
   }, [loading]);
 
   const navigate = (v: View) => {
-    const path = v === 'home' ? '/' : v === 'discountPurchased' ? '/discountpurchased' : `/${v}`;
+    const path =
+      v === 'home'
+        ? '/'
+        : v === 'discountPurchased'
+          ? '/discountpurchased'
+          : `/${v}`;
     if (typeof window !== 'undefined' && window.history) {
       window.history.pushState(null, '', path);
     }
@@ -101,8 +120,16 @@ function App() {
         <Home onNavigateDashboard={() => navigate('dashboard')} />
       )}
       {view === 'catalog' && (
-        <Catalog onNavigateHome={() => navigate('home')} 
-          onNavigateDashboard={() => navigate('dashboard')} 
+        <Catalog
+          onNavigateHome={() => navigate('home')}
+          onNavigateDashboard={() => navigate('dashboard')}
+        />
+      )}
+      {view === 'tokenReading' && (
+        <TokenReadingPage
+          accessToken={getReadingTokenFromPath() ?? ''}
+          onNavigateHome={() => navigate('home')}
+          onNavigateDashboard={() => navigate('dashboard')}
         />
       )}
       <Analytics />
