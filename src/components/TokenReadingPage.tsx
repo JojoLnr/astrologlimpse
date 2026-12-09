@@ -41,10 +41,10 @@ interface GetReadingByTokenResponse {
 }
 
 const PLANET_PACE_METRICS = [
-  { body: 'Moon', rate: '13.2 deg/day', angleDeg: 148 },
-  { body: 'Mercury', rate: '1.4 deg/day', angleDeg: 112 },
-  { body: 'Venus', rate: '0.7 deg/day', angleDeg: 82 },
-  { body: 'Saturn', rate: '0.1 deg/day', angleDeg: 44 },
+  { body: 'Moon', rate: '13.2 deg/day', posPct: 92 },
+  { body: 'Mercury', rate: '1.4 deg/day', posPct: 58 },
+  { body: 'Venus', rate: '0.7 deg/day', posPct: 36 },
+  { body: 'Saturn', rate: '0.1 deg/day', posPct: 14 },
 ];
 
 const LUNAR_PHASE_STOPS = [
@@ -134,22 +134,15 @@ export function TokenReadingPage({
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [isSubscriber, setIsSubscriber] = useState(false);
-  const [showFloatingCta, setShowFloatingCta] = useState(false);
   const [pastFirstSection, setPastFirstSection] = useState(false);
 
   const firstSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
-      const scrollY = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight;
-      const winHeight = window.innerHeight;
-      const nearBottom = scrollY + winHeight > docHeight - 360;
-      setShowFloatingCta(scrollY > 240 && !nearBottom);
-
       if (firstSectionRef.current) {
         const rect = firstSectionRef.current.getBoundingClientRect();
-        setPastFirstSection(rect.bottom < window.innerHeight * 0.45);
+        setPastFirstSection(rect.bottom < window.innerHeight * 0.55);
       }
     };
 
@@ -289,12 +282,9 @@ export function TokenReadingPage({
     }
   };
 
-  const primaryCtaLabel = pastFirstSection
+  const ctaLabel = pastFirstSection
     ? 'Subscribe to my daily horoscope'
     : 'Get a daily horoscope too';
-
-  const ctaButtonClasses =
-    'shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50';
 
   const radarOuterCoords = HOUSE_RADAR_POINTS.map((_, idx) => {
     const angle = (-90 + idx * 120) * (Math.PI / 180);
@@ -437,23 +427,6 @@ export function TokenReadingPage({
                   </p>
                 </div>
               </div>
-
-              {!isSubscriber && (
-                <div className="pt-3 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-                  <p className="text-sm font-serif text-slate-200">
-                    Want <span className="text-champagne-300 font-medium">daily sky guidance</span> while you wait?
-                  </p>
-
-                  <button
-                    onClick={handleUpgrade}
-                    disabled={checkoutLoading}
-                    className={ctaButtonClasses}
-                  >
-                    {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {primaryCtaLabel}
-                  </button>
-                </div>
-              )}
             </section>
 
             {/* Ready Reading Sections (only when ready & present) */}
@@ -505,7 +478,7 @@ export function TokenReadingPage({
                   </span>
                 </div>
 
-                {/* Three Refined Figures Inside the Daily Reading Example */}
+                {/* Three Distinct Figures Inside the Daily Reading Example */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* Figure 1: Lunar Phase Progression */}
                   <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
@@ -563,60 +536,33 @@ export function TokenReadingPage({
                     </p>
                   </div>
 
-                  {/* Figure 2: Orbital Arc Gauges */}
+                  {/* Figure 2: Ecliptic Degree-Per-Day Ruler */}
                   <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Orbital Arc</span>
+                      <span>Ecliptic Motion</span>
                       <span className="text-champagne-200">Deg / Day</span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 py-0.5">
-                      {PLANET_PACE_METRICS.map((m) => {
-                        const rad = (m.angleDeg - 180) * (Math.PI / 180);
-                        const nx = 34 + 21 * Math.cos(rad);
-                        const ny = 34 + 21 * Math.sin(rad);
-                        return (
-                          <div
-                            key={m.body}
-                            className="rounded-xl bg-white/[0.03] border border-champagne-400/15 p-2 flex flex-col items-center"
-                          >
-                            <svg viewBox="0 0 68 38" className="w-16 h-9 overflow-visible">
-                              <path
-                                d="M 13 34 A 21 21 0 0 1 55 34"
-                                fill="none"
-                                stroke="rgba(226, 194, 138, 0.22)"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                              />
-                              <path
-                                d={`M 13 34 A 21 21 0 ${m.angleDeg > 90 ? 1 : 0} 1 ${nx.toFixed(1)} ${ny.toFixed(1)}`}
-                                fill="none"
-                                stroke="#e5be7b"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                              />
-                              <circle
-                                cx={nx}
-                                cy={ny}
-                                r="3.6"
-                                fill="#fff1d0"
-                                stroke="#e5be7b"
-                                strokeWidth="1.2"
-                              />
-                            </svg>
-                            <span className="text-[10px] font-mono font-medium text-champagne-100">
-                              {m.body}
-                            </span>
-                            <span className="text-[9px] font-mono text-champagne-300/80">
-                              {m.rate}
-                            </span>
+                    <div className="space-y-3 py-1">
+                      {PLANET_PACE_METRICS.map((m) => (
+                        <div key={m.body} className="space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-mono">
+                            <span className="text-champagne-100 font-medium">{m.body}</span>
+                            <span className="text-champagne-300/85">{m.rate}</span>
                           </div>
-                        );
-                      })}
+                          <div className="relative h-3 flex items-center">
+                            <div className="w-full border-b border-dashed border-champagne-400/30" />
+                            <span
+                              className="absolute -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-champagne-200 ring-4 ring-champagne-400/20"
+                              style={{ left: `${m.posPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Shows daily angular speed for Moon, Mercury, Venus, and Saturn from fast to steady.
+                      Plots daily motion across the zodiac belt from fast Moon shifts to steady Saturn pacing.
                     </p>
                   </div>
 
@@ -698,13 +644,13 @@ export function TokenReadingPage({
                   </div>
                 </div>
 
-                {/* Metric-Rich, Descriptive Conclusion */}
+                {/* Concise Conclusion with Gold-Highlighted Metrics */}
                 <div className="space-y-2.5 rounded-2xl bg-black/45 border border-white/[0.08] p-5 sm:p-6">
                   <h4 className="text-xl font-serif text-champagne-100">
                     Steady Ground Before You Push Forward
                   </h4>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    Looking at the lunar phase progression across 14% to 92% illumination, the daily angular speeds of the Moon at 13.2 deg/day, Mercury at 1.4 deg/day, Venus at 0.7 deg/day, and Saturn at 0.1 deg/day, and the house sector balance across 1st/10th (82%), 7th/4th (75%), and 2nd/8th (67%), we know that today you may experience a noticeable shift in day-to-day mood paired with a strong call for structured follow-through. When faster movers like the Moon and Mercury set quick daily cues while steadier planets like Venus and Saturn anchor longer-term direction, pacing your decisions around active house priorities helps you stay composed, protect your energy, and build steady momentum.
+                    Looking at lunar illumination across <span className="text-champagne-300 font-medium">14% to 92%</span>, daily motion for the Moon (<span className="text-champagne-300 font-medium">13.2 deg/day</span>), Mercury (<span className="text-champagne-300 font-medium">1.4 deg/day</span>), Venus (<span className="text-champagne-300 font-medium">0.7 deg/day</span>), and Saturn (<span className="text-champagne-300 font-medium">0.1 deg/day</span>), and house emphasis across 1st/10th (<span className="text-champagne-300 font-medium">82%</span>), 7th/4th (<span className="text-champagne-300 font-medium">75%</span>), and 2nd/8th (<span className="text-champagne-300 font-medium">67%</span>), today brings quick emotional cues balanced by steady long-term structure, rewarding calm, measured steps.
                   </p>
                 </div>
 
@@ -712,43 +658,29 @@ export function TokenReadingPage({
                   <p className="text-xs font-mono text-red-300">{checkoutError}</p>
                 )}
 
-                {/* Subscribe CTA with Highlighted Keywords */}
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <p className="text-sm font-serif text-slate-200">
-                    Get <span className="text-champagne-300 font-medium">a new query every week</span>,{' '}
-                    <span className="text-champagne-300 font-medium">a daily horoscope</span>, and{' '}
-                    <span className="text-champagne-300 font-medium">one 10-page report per week</span>.
-                  </p>
-
-                  <button
-                    onClick={handleUpgrade}
-                    disabled={checkoutLoading}
-                    className={ctaButtonClasses}
-                  >
-                    {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Subscribe to my daily horoscope
-                  </button>
-                </div>
+                <p className="text-sm font-serif text-slate-300">
+                  Get a new query every week, a daily horoscope, and one 10-page report per week.
+                </p>
               </section>
             )}
           </div>
         )}
       </main>
 
-      {/* Follow-Along CTA Button While Scrolling */}
-      {!loading && !error && reading && !isSubscriber && showFloatingCta && (
+      {/* Single Always-Visible Floating CTA Button */}
+      {!loading && !error && reading && !isSubscriber && (
         <div className="fixed bottom-5 right-5 z-30 print:hidden">
           <button
             onClick={handleUpgrade}
             disabled={checkoutLoading}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider shadow-[0_10px_30px_rgba(0,0,0,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_14px_34px_rgba(229,190,123,0.32)] active:translate-y-0 disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider shadow-[0_10px_30px_rgba(0,0,0,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_14px_34px_rgba(229,190,123,0.32)] active:translate-y-0 disabled:opacity-50"
           >
             {checkoutLoading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Sparkles className="w-3.5 h-3.5" />
             )}
-            Subscribe to my daily horoscope
+            {ctaLabel}
           </button>
         </div>
       )}
