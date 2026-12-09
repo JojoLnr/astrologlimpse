@@ -1,0 +1,409 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  Compass,
+  Crown,
+  Download,
+  Eye,
+  Loader2,
+  Sparkles,
+} from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { createCheckoutSession } from '@/lib/stripe';
+import { StarryBackground } from '@/components/StarryBackground';
+
+interface TokenReadingPageProps {
+  accessToken: string;
+  onNavigateHome: () => void;
+  onNavigateDashboard: () => void;
+}
+
+interface ReadingPayload {
+  id: string;
+  zodiac_sign: string;
+  personal_focus?: string | null;
+  user_query?: string | null;
+  edition_date?: string | null;
+  status?: string | null;
+  conclusion_json?: Record<string, unknown> | string | null;
+  view_count?: number | null;
+  first_viewed_at?: string | null;
+  last_viewed_at?: string | null;
+  pdf_downloaded_at?: string | null;
+  created_at?: string | null;
+}
+
+interface CorePayload {
+  id: string;
+  edition_date?: string | null;
+  zodiac_sign?: string | null;
+  sections_json?: unknown;
+  telemetry_json?: unknown;
+  core_pdf_url?: string | null;
+}
+
+interface GetReadingByTokenResponse {
+  reading: ReadingPayload;
+  core: CorePayload | null;
+}
+
+function normalizeJson(value: unknown): Record<string, unknown> | null {
+  if (!value) return null;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+    } catch {
+      return { summary: value };
+    }
+  }
+  return typeof value === 'object' ? (value as Record<string, unknown>) : null;
+}
+
+function normalizeSections(value: unknown): Array<{ title: string; body: string }> {
+  let parsed = value;
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return parsed ? [{ title: 'Core Reading', body: parsed }] : [];
+    }
+  }
+
+  if (Array.isArray(parsed)) {
+    return parsed.map((item, idx) => {
+      if (typeof item === 'string') {
+        return { title: `Section ${idx + 1}`, body: item };
+      }
+      if (item && typeof item === 'object') {
+        const obj = item as Record<string, unknown>;
+        return {
+          title: String(obj.title ?? obj.heading ?? obj.name ?? `Section ${idx + 1}`),
+          body: String(obj.body ?? obj.content ?? obj.text ?? obj.summary ?? JSON.stringify(obj)),
+        };
+      }
+      return { title: `Section ${idx + 1}`, body: String(item ?? '') };
+    });
+  }
+
+  if (parsed && typeof parsed === 'object') {
+    return Object.entries(parsed as Record<string, unknown>).map(([key, val]) => ({
+      title: key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+      body: typeof val === 'string' ? val : JSON.stringify(val, null, 2),
+    }));
+  }
+
+  return [];
+}
+
+const INTRO_SUBSCRIPTION_PRICE_ID =
+  import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
+  import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
+  'price_67890_sub_id';
+
+export function TokenReadingPage({
+  accessToken,
+  onNavigateHome,
+  onNavigateDashboard,
+}: TokenReadingPageProps) {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [payload, setPayload] = useState<GetReadingByTokenResponse | null>(null);
+  const [pdfMarking, setPdfMarking] = useState(false);
+  const [pdfMarked, setPdfMarked] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadReading() {
+      setLoading(true);
+      setError('');
+
+      const cleanToken = accessToken.trim();
+      if (!cleanToken || cleanToken.length < 16) {
+        if (active) {
+          setError('Invalid or missing reading access token.');
+          setLoading(false);
+        }
+        return;
+      }
+
+      const { data, error: rpcError } = await supabase.rpc('get_reading_by_token', {
+        p_access_token: cleanToken,
+      });
+
+      if (!active) return;
+
+      if (rpcError) {
+        setError(rpcError.message || 'Failed to load reading.');
+        setLoading(false);
+        return;
+      }
+
+      const parsed = data as GetReadingByTokenResponse | null;
+      if (!parsed?.reading) {
+        setError('No reading found for this access link.');
+        setLoading(false);
+        return;
+      }
+
+      setPayload(parsed);
+      setPdfMarked(Boolean(parsed.reading.pdf_downloaded_at));
+      setLoading(false);
+    }
+
+    loadReading();
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
+
+  const sections = useMemo(() => normalizeSections(payload?.core?.sections_json), [payload]);
+  const telemetry = useMemo(() => normalizeJson(payload?.core?.telemetry_json), [payload]);
+  const conclusion = useMemo(
+    () => normalizeJson(payload?.reading?.conclusion_json),
+    [payload],
+  );
+
+  const handleDownloadPdf = async () => {
+    if (!payload?.reading) return;
+    setPdfMarking(true);
+
+    try {
+      await supabase.rpc('mark_reading_pdf_downloaded', {
+        p_access_token: accessToken.trim(),
+      });
+      setPdfMarked(true);
+
+      if (payload.core?.core_pdf_url) {
+        window.open(payload.core.core_pdf_url, '_blank', 'noopener,noreferrer');
+      } else {
+        window.print();
+      }
+    } finally {
+      setPdfMarking(false);
+    }
+  };
+
+  const handleUpgrade = async () => {
+    setCheckoutLoading(true);
+    setCheckoutError('');
+    try {
+      const url = await createCheckoutSession(INTRO_SUBSCRIPTION_PRICE_ID, {
+        mode: 'subscription',
+        priceType: 'intro_monthly',
+        readingToken: accessToken.trim(),
+      });
+      window.location.href = url;
+    } catch (err) {
+      setCheckoutError(err instanceof Error ? err.message : 'Unable to start checkout.');
+      setCheckoutLoading(false);
+    }
+  };
+
+  const reading = payload?.reading;
+  const focusText = reading?.personal_focus || reading?.user_query || '';
+
+  return (
+    <div className="relative min-h-screen text-slate-100 bg-[#04060b] selection:bg-champagne-400/20 overflow-hidden">
+      <StarryBackground />
+
+      <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-10 pb-24">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-10 border-b border-white/[0.08] pb-5 print:hidden">
+          <button
+            onClick={onNavigateHome}
+            className="inline-flex items-center gap-2 text-xs font-mono tracking-[0.18em] text-champagne-300 uppercase hover:text-champagne-100 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Home
+          </button>
+
+          <div className="flex items-center gap-3">
+            {!loading && !error && reading && (
+              <button
+                onClick={handleDownloadPdf}
+                disabled={pdfMarking}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-champagne-400/15 border border-champagne-400/35 text-xs font-mono text-champagne-100 hover:bg-champagne-400/25 transition-all disabled:opacity-50"
+              >
+                {pdfMarking ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                {pdfMarked ? 'Download PDF (Saved)' : 'Download PDF'}
+              </button>
+            )}
+
+            <button
+              onClick={onNavigateDashboard}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-slate-300 hover:bg-white/[0.06] transition-all"
+            >
+              <Compass className="w-3.5 h-3.5 text-champagne-300" />
+              Dashboard
+            </button>
+          </div>
+        </div>
+
+        {loading && (
+          <div className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-12 text-center">
+            <Loader2 className="w-7 h-7 animate-spin text-champagne-300 mx-auto mb-3" />
+            <p className="text-sm font-mono text-slate-300">Retrieving your celestial reading...</p>
+          </div>
+        )}
+
+        {!loading && error && (
+          <div className="rounded-3xl border border-red-400/25 bg-red-950/20 p-10 text-center">
+            <p className="text-base font-serif text-champagne-100 mb-2">Reading Unavailable</p>
+            <p className="text-xs font-mono text-red-300 mb-6">{error}</p>
+            <button
+              onClick={onNavigateDashboard}
+              className="px-5 py-2.5 rounded-xl bg-champagne-400/15 border border-champagne-400/30 text-xs font-mono text-champagne-100"
+            >
+              Go to Dashboard
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && reading && (
+          <div className="space-y-8">
+            <section className="rounded-3xl border border-champagne-400/20 bg-slate-900/65 backdrop-blur-xl p-6 sm:p-10">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/10 border border-champagne-400/25 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {reading.zodiac_sign}
+                </span>
+
+                <div className="flex items-center gap-4 text-[11px] font-mono text-slate-400">
+                  {reading.edition_date && <span>Edition: {reading.edition_date}</span>}
+                  {typeof reading.view_count === 'number' && (
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="w-3.5 h-3.5 text-champagne-300" />
+                      {reading.view_count} {reading.view_count === 1 ? 'visit' : 'visits'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <h1 className="text-3xl sm:text-5xl font-serif font-light text-champagne-50 mb-4">
+                {reading.zodiac_sign} Celestial Reading
+              </h1>
+
+              {focusText && (
+                <div className="rounded-2xl bg-black/40 border border-white/[0.06] p-4 sm:p-5">
+                  <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-1.5">
+                    Personal Focus
+                  </p>
+                  <p className="text-sm sm:text-base text-slate-200 leading-relaxed">{focusText}</p>
+                </div>
+              )}
+            </section>
+
+            {telemetry && Object.keys(telemetry).length > 0 && (
+              <section className="rounded-3xl border border-white/[0.08] bg-slate-900/50 p-6 sm:p-8">
+                <h2 className="text-xl font-serif text-champagne-100 mb-4">Ephemeris Telemetry</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {Object.entries(telemetry).map(([key, val]) => (
+                    <div
+                      key={key}
+                      className="rounded-xl bg-black/35 border border-white/[0.05] p-3.5"
+                    >
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                        {key.replace(/_/g, ' ')}
+                      </p>
+                      <p className="text-sm text-champagne-100 mt-1 break-words">
+                        {typeof val === 'string' ? val : JSON.stringify(val)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-champagne-300">
+                <BookOpen className="w-4 h-4" />
+                Shared Sign Core
+              </div>
+
+              {sections.length > 0 ? (
+                sections.map((sec, idx) => (
+                  <article
+                    key={`${sec.title}-${idx}`}
+                    className="rounded-2xl border border-white/[0.08] bg-slate-900/50 p-6"
+                  >
+                    <h3 className="text-xl font-serif text-champagne-100 mb-2.5">{sec.title}</h3>
+                    <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+                      {sec.body}
+                    </p>
+                  </article>
+                ))
+              ) : (
+                <div className="rounded-2xl border border-white/[0.08] bg-slate-900/50 p-6 text-sm font-mono text-slate-400">
+                  Core sections will appear here once generated for {reading.zodiac_sign}.
+                </div>
+              )}
+            </section>
+
+            {conclusion && Object.keys(conclusion).length > 0 && (
+              <section className="rounded-3xl border border-champagne-400/25 bg-slate-900/70 p-6 sm:p-8">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-champagne-300 mb-4">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Tailored Conclusion
+                </div>
+                <div className="space-y-4">
+                  {Object.entries(conclusion).map(([key, val]) => (
+                    <div
+                      key={key}
+                      className="rounded-2xl bg-black/40 border border-white/[0.06] p-4"
+                    >
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-200 mb-1">
+                        {key.replace(/_/g, ' ')}
+                      </p>
+                      <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
+                        {typeof val === 'string' ? val : JSON.stringify(val, null, 2)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/90 via-indigo-950/40 to-slate-900/90 p-6 sm:p-8 print:hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-champagne-300">
+                    <Crown className="w-3.5 h-3.5" />
+                    Introductory Offer
+                  </div>
+                  <h2 className="text-2xl font-serif text-champagne-50">
+                    $1 for 30 days, then $10/month
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300">
+                    Continue your personalized readings and daily horoscope updates. Cancel anytime.
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleUpgrade}
+                  disabled={checkoutLoading}
+                  className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-all disabled:opacity-50"
+                >
+                  {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Start for $1
+                </button>
+              </div>
+
+              {checkoutError && (
+                <p className="mt-3 text-xs font-mono text-red-300">{checkoutError}</p>
+              )}
+            </section>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
