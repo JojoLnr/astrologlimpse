@@ -2,70 +2,110 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import Stripe from 'npm:stripe@17.7.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 
-const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const supabase = createClient(
+  Deno.env.get('SUPABASE_URL') ?? '',
+  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+);
+
 const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY')!;
 const stripe = new Stripe(stripeSecret, {
   appInfo: {
-    name: 'Bolt Integration',
+    name: 'Astrologlimpse',
     version: '1.0.0',
   },
 });
 
-function corsResponse(body: string | object | null, status = 200) {
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': '*',
-  };
+const INTRO_COUPON_ID = 'OneMonthTrial';
+const PRICE_SINGLE_DISCOUNT = Deno.env.get('STRIPE_SINGLE_PRICE_ID') ?? 'price_12345_single_id';
+const PRICE_SUBSCRIPTION_DISCOUNT =
+  Deno.env.get('STRIPE_MONTHLY_PRICE_ID') ?? 'price_67890_sub_id';
 
+function corsResponse(body: Record<string, unknown> | null, status = 200) {
   if (status === 204) {
-    return new Response(null, { status, headers });
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
-
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...headers,
+      ...corsHeaders,
       'Content-Type': 'application/json',
     },
   });
 }
 
+function validateParameters(
+  params: Record<string, unknown>,
+  schema: Record<string, string | { values: string[] }>,
+): string | null {
+  for (const [key, rule] of Object.entries(schema)) {
+    const val = params[key];
+    if (typeof rule === 'string') {
+      if (typeof val !== rule || (rule === 'string' && val.trim().length === 0)) {
+        return `Invalid or missing parameter: ${key}`;
+      }
+    } else if (!rule.values.includes(String(val))) {
+      return `Invalid value for parameter: ${key}`;
+    }
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   try {
-    // 1. FIRST check the method style type to block body-less preflights from throwing crashes
     if (req.method === 'OPTIONS') {
-      return corsResponse({}, 204);
+      return corsResponse(null, 204);
     }
 
     if (req.method !== 'POST') {
       return corsResponse({ error: 'Method not allowed' }, 405);
     }
 
-    // 2. NOW it is safe to read the incoming JSON data stream payload safely
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return corsResponse({ error: 'Missing authorization header' }, 401);
+    }
+
+    const token = authHeader.replace('Bearer ', '').trim();
+    const {
+      data: { user },
+      error: getUserError,
+    } = await supabase.auth.getUser(token);
+
+    if (getUserError) {
+      console.error('Failed to authenticate user:', getUserError);
+      return corsResponse({ error: 'Failed to authenticate user' }, 401);
+    }
+
+    if (!user) {
+      return corsResponse({ error: 'User not found' }, 404);
+    }
+
     const body = await req.json();
-    const { priceType, isDiscountRoute } = body;
+    const { priceType, isDiscountRoute, reading_token } = body ?? {};
+    const origin = req.headers.get('origin') ?? 'https://astrologlimpse.com';
 
     let price_id = '';
     let mode: 'payment' | 'subscription' = 'payment';
     let success_url = '';
     let cancel_url = '';
 
-    // Define your fixed Stripe Price IDs here
-    const PRICE_SINGLE_DISCOUNT = 'price_12345_single_id';       // <--- REPLACE WITH YOUR \$5 STRIPE PRICE ID
-    const PRICE_SUBSCRIPTION_DISCOUNT = 'price_67890_sub_id'; // <--- REPLACE WITH YOUR \$10 STRIPE PRICE ID
-
     if (isDiscountRoute) {
-      if (priceType === 'subscription') {
+      if (priceType === 'subscription' || priceType === 'intro_monthly') {
         price_id = PRICE_SUBSCRIPTION_DISCOUNT;
         mode = 'subscription';
-        success_url = `${req.headers.get('origin')}/discountpurchased?checkout=success&plan=subscription&session_id={CHECKOUT_SESSION_ID}`;
+        success_url = `${origin}/discountpurchased?checkout=success&plan=subscription&session_id={CHECKOUT_SESSION_ID}`;
       } else {
         price_id = PRICE_SINGLE_DISCOUNT;
         mode = 'payment';
-        success_url = `${req.headers.get('origin')}/discountpurchased?checkout=success&plan=single&session_id={CHECKOUT_SESSION_ID}`;
+        success_url = `${origin}/discountpurchased?checkout=success&plan=single&session_id={CHECKOUT_SESSION_ID}`;
       }
-      cancel_url = `${req.headers.get('origin')}/discount`;
+      cancel_url = `${origin}/discount`;
     } else {
       price_id = body.price_id;
       mode = body.mode;
@@ -73,33 +113,18 @@ Deno.serve(async (req) => {
       cancel_url = body.cancel_url;
     }
 
-    const error = validateParameters(
+    const validationError = validateParameters(
       { price_id, success_url, cancel_url, mode },
       {
-        cancel_url: 'string',
         price_id: 'string',
         success_url: 'string',
+        cancel_url: 'string',
         mode: { values: ['payment', 'subscription'] },
       },
     );
 
-    if (error) {
-      return corsResponse({ error }, 400);
-    }
-
-    const authHeader = req.headers.get('Authorization')!;
-    const token = authHeader.replace('Bearer ', '');
-    const {
-      data: { user },
-      error: getUserError,
-    } = await supabase.auth.getUser(token);
-
-    if (getUserError) {
-      return corsResponse({ error: 'Failed to authenticate user' }, 401);
-    }
-
-    if (!user) {
-      return corsResponse({ error: 'User not found' }, 404);
+    if (validationError) {
+      return corsResponse({ error: validationError }, 400);
     }
 
     const { data: customer, error: getCustomerError } = await supabase
@@ -110,11 +135,11 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (getCustomerError) {
-      console.error('Failed to fetch customer information from the database', getCustomerError);
+      console.error('Failed to fetch customer information from the database:', getCustomerError);
       return corsResponse({ error: 'Failed to fetch customer information' }, 500);
     }
 
-    let customerId;
+    let customerId: string;
 
     if (!customer || !customer.customer_id) {
       const newCustomer = await stripe.customers.create({
@@ -132,7 +157,7 @@ Deno.serve(async (req) => {
       });
 
       if (createCustomerError) {
-        console.error('Failed to save customer information in the database', createCustomerError);
+        console.error('Failed to save customer information in the database:', createCustomerError);
         try {
           await stripe.customers.del(newCustomer.id);
           await supabase.from('stripe_subscriptions').delete().eq('customer_id', newCustomer.id);
@@ -143,24 +168,31 @@ Deno.serve(async (req) => {
       }
 
       if (mode === 'subscription') {
-        const { error: createSubscriptionError } = await supabase.from('stripe_subscriptions').insert({
-          customer_id: newCustomer.id,
-          status: 'not_started',
-        });
+        const { error: createSubscriptionError } = await supabase
+          .from('stripe_subscriptions')
+          .insert({
+            customer_id: newCustomer.id,
+            status: 'not_started',
+          });
 
         if (createSubscriptionError) {
-          console.error('Failed to save subscription in the database', createSubscriptionError);
+          console.error('Failed to save subscription in the database:', createSubscriptionError);
           try {
             await stripe.customers.del(newCustomer.id);
           } catch (deleteError) {
-            console.error('Failed to delete Stripe customer after subscription creation error:', deleteError);
+            console.error(
+              'Failed to delete Stripe customer after subscription creation error:',
+              deleteError,
+            );
           }
-          return corsResponse({ error: 'Unable to save the subscription in the database' }, 500);
+          return corsResponse(
+            { error: 'Unable to save the subscription in the database' },
+            500,
+          );
         }
       }
 
       customerId = newCustomer.id;
-      console.log(`Successfully set up new customer ${customerId} with subscription record`);
     } else {
       customerId = customer.customer_id;
 
@@ -172,25 +204,36 @@ Deno.serve(async (req) => {
           .maybeSingle();
 
         if (getSubscriptionError) {
-          console.error('Failed to fetch subscription information from the database', getSubscriptionError);
+          console.error(
+            'Failed to fetch subscription information from the database:',
+            getSubscriptionError,
+          );
           return corsResponse({ error: 'Failed to fetch subscription information' }, 500);
         }
 
         if (!subscription) {
-          const { error: createSubscriptionError } = await supabase.from('stripe_subscriptions').insert({
-            customer_id: customerId,
-            status: 'not_started',
-          });
+          const { error: createSubscriptionError } = await supabase
+            .from('stripe_subscriptions')
+            .insert({
+              customer_id: customerId,
+              status: 'not_started',
+            });
 
           if (createSubscriptionError) {
-            console.error('Failed to create subscription record for existing customer', createSubscriptionError);
-            return corsResponse({ error: 'Failed to create subscription record for existing customer' }, 500);
+            console.error(
+              'Failed to create subscription record for existing customer:',
+              createSubscriptionError,
+            );
+            return corsResponse(
+              { error: 'Failed to create subscription record for existing customer' },
+              500,
+            );
           }
         }
       }
     }
 
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
       customer: customerId,
       payment_method_types: ['card'],
       line_items: [
@@ -202,36 +245,31 @@ Deno.serve(async (req) => {
       mode,
       success_url,
       cancel_url,
-    });
+      metadata: {
+        user_id: user.id,
+        user_email: user.email ?? '',
+        reading_token: reading_token ?? '',
+      },
+      ...(mode === 'subscription'
+        ? {
+            discounts: [{ coupon: INTRO_COUPON_ID }],
+            subscription_data: {
+              metadata: {
+                user_id: user.id,
+                user_email: user.email ?? '',
+              },
+            },
+          }
+        : {}),
+    };
+
+    const session = await stripe.checkout.sessions.create(sessionParams);
 
     console.log(`Created checkout session ${session.id} for customer ${customerId}`);
     return corsResponse({ sessionId: session.id, url: session.url });
-  } catch (error: any) {
-    console.error(`Checkout error: ${error.message}`);
-    return corsResponse({ error: error.message }, 500);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unexpected error';
+    console.error(`Checkout error: ${message}`);
+    return corsResponse({ error: message }, 500);
   }
 });
-
-type ExpectedType = 'string' | { values: string[] };
-type Expectations<T> = { [K in keyof T]: ExpectedType };
-
-function validateParameters<T extends Record<string, any>>(values: T, expected: Expectations<T>): string | undefined {
-  for (const parameter in values) {
-    const expectation = expected[parameter];
-    const value = values[parameter];
-
-    if (expectation === 'string') {
-      if (value == null) {
-        return `Missing required parameter ${parameter}`;
-      }
-      if (typeof value !== 'string') {
-        return `Expected parameter ${parameter} to be a string got ${JSON.stringify(value)}`;
-      }
-    } else {
-      if (!expectation.values.includes(value)) {
-        return `Expected parameter ${parameter} to be one of ${expectation.values.join(', ')}`;
-      }
-    }
-  }
-  return undefined;
-}
