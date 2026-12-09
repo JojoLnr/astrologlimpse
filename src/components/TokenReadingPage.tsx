@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ChevronDown,
   Compass,
   Download,
   Loader2,
@@ -135,8 +136,21 @@ export function TokenReadingPage({
   const [checkoutError, setCheckoutError] = useState('');
   const [isSubscriber, setIsSubscriber] = useState(false);
   const [pastFirstSection, setPastFirstSection] = useState(false);
+  const [openLegends, setOpenLegends] = useState<{
+    lunar: boolean;
+    pace: boolean;
+    sectors: boolean;
+  }>({
+    lunar: false,
+    pace: false,
+    sectors: false,
+  });
 
   const firstSectionRef = useRef<HTMLElement | null>(null);
+
+  const toggleLegend = (key: 'lunar' | 'pace' | 'sectors') => {
+    setOpenLegends((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -446,20 +460,20 @@ export function TokenReadingPage({
               </section>
             )}
 
-            {/* 2. Separate Additional Offer + Example of a Daily Reading */}
+            {/* 2. Add This to Your Routine + Example of a Daily Reading */}
             {!isSubscriber && (
               <section className="rounded-3xl border border-champagne-400/40 bg-gradient-to-br from-slate-900/95 via-indigo-950/50 to-slate-900/95 p-6 sm:p-8 space-y-7 print:hidden">
-                {/* Clear Additional Offer Banner */}
+                {/* Clear Routine Offer Banner */}
                 <div className="space-y-3 border-b border-white/[0.08] pb-6">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
                     <Sparkles className="w-3.5 h-3.5" />
-                    Additional Offer
+                    Add This to Your Routine
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
                     A new query every week, a daily horoscope, and one 10-page report per week
                   </h2>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    As a separate additional offer, you can submit a new personal query every week, receive a daily horoscope for your sign, and get one 10-page report every week. Here is what your daily horoscope would look like:
+                    You can also add a weekly personal query, a daily horoscope for your sign, and one 10-page report every week. Here is what your daily horoscope would look like:
                   </p>
                 </div>
 
@@ -478,8 +492,8 @@ export function TokenReadingPage({
                   </span>
                 </div>
 
-                {/* Three Distinct Figures Inside the Daily Reading Example */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Three Distinct Figures with Collapsible Legends */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                   {/* Figure 1: Lunar Phase Progression */}
                   <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
                     <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
@@ -531,9 +545,26 @@ export function TokenReadingPage({
                       ))}
                     </div>
 
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      This figure shows how the sunlit portion of the Moon changes from New (14%) to Waxing (45%), Full (92%), and Waning (58%). We look at it because lunar illumination reflects how emotional sensitivity builds, peaks, and settles over a cycle, helping you read daily mood shifts in context.
-                    </p>
+                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
+                      <button
+                        type="button"
+                        onClick={() => toggleLegend('lunar')}
+                        aria-expanded={openLegends.lunar}
+                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
+                      >
+                        <span>{openLegends.lunar ? 'Hide note' : 'Read note'}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-200 ${
+                            openLegends.lunar ? 'rotate-180' : 'animate-pulse'
+                          }`}
+                        />
+                      </button>
+                      {openLegends.lunar && (
+                        <p className="mt-1.5 text-xs text-slate-300 leading-relaxed text-left">
+                          This figure shows how the sunlit portion of the Moon changes from New (14%) to Waxing (45%), Full (92%), and Waning (58%). We look at it because lunar illumination reflects how emotional sensitivity builds, peaks, and settles over a cycle, helping you read daily mood shifts in context.
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   {/* Figure 2: Ecliptic Degree-Per-Day Ruler */}
@@ -561,9 +592,26 @@ export function TokenReadingPage({
                       ))}
                     </div>
 
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      This scale compares how many degrees each body travels per day across the zodiac belt, from the fast Moon (13.2 deg/day) down to steady Saturn (0.1 deg/day). We look at these speeds to separate quick day-to-day reactions from slower, longer-lasting shifts in focus and commitment.
-                    </p>
+                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
+                      <button
+                        type="button"
+                        onClick={() => toggleLegend('pace')}
+                        aria-expanded={openLegends.pace}
+                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
+                      >
+                        <span>{openLegends.pace ? 'Hide note' : 'Read note'}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-200 ${
+                            openLegends.pace ? 'rotate-180' : 'animate-pulse'
+                          }`}
+                        />
+                      </button>
+                      {openLegends.pace && (
+                        <p className="mt-1.5 text-xs text-slate-300 leading-relaxed text-left">
+                          This scale compares how many degrees each body travels per day across the zodiac belt, from the fast Moon (13.2 deg/day) down to steady Saturn (0.1 deg/day). We look at these speeds to separate quick day-to-day reactions from slower, longer-lasting shifts in focus and commitment.
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   {/* Figure 3: House Sector Polar Web */}
@@ -638,9 +686,26 @@ export function TokenReadingPage({
                       </svg>
                     </div>
 
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      This web plots relative weight across three house pairs: 1st/10th (self and direction), 7th/4th (relationships and home base), and 2nd/8th (resources and shared value). We look at it to see which life areas carry stronger emphasis so you know where your attention goes first.
-                    </p>
+                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
+                      <button
+                        type="button"
+                        onClick={() => toggleLegend('sectors')}
+                        aria-expanded={openLegends.sectors}
+                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
+                      >
+                        <span>{openLegends.sectors ? 'Hide note' : 'Read note'}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-200 ${
+                            openLegends.sectors ? 'rotate-180' : 'animate-pulse'
+                          }`}
+                        />
+                      </button>
+                      {openLegends.sectors && (
+                        <p className="mt-1.5 text-xs text-slate-300 leading-relaxed text-left">
+                          This web plots relative weight across three house pairs: 1st/10th (self and direction), 7th/4th (relationships and home base), and 2nd/8th (resources and shared value). We look at it to see which life areas carry stronger emphasis so you know where your attention goes first.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
 
