@@ -532,7 +532,7 @@ export function TokenReadingPage({
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Tracks lunar illumination from 14% New to 92% Full to frame daily emotional shifts.
+                      This figure shows how the sunlit portion of the Moon changes from New (14%) to Waxing (45%), Full (92%), and Waning (58%). We look at it because lunar illumination reflects how emotional sensitivity builds, peaks, and settles over a cycle, helping you read daily mood shifts in context.
                     </p>
                   </div>
 
@@ -562,7 +562,7 @@ export function TokenReadingPage({
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Plots daily motion across the zodiac belt from fast Moon shifts to steady Saturn pacing.
+                      This scale compares how many degrees each body travels per day across the zodiac belt, from the fast Moon (13.2 deg/day) down to steady Saturn (0.1 deg/day). We look at these speeds to separate quick day-to-day reactions from slower, longer-lasting shifts in focus and commitment.
                     </p>
                   </div>
 
@@ -639,7 +639,7 @@ export function TokenReadingPage({
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Maps relative emphasis across 1st/10th, 2nd/8th, and 7th/4th house axes.
+                      This web plots relative weight across three house pairs: 1st/10th (self and direction), 7th/4th (relationships and home base), and 2nd/8th (resources and shared value). We look at it to see which life areas carry stronger emphasis so you know where your attention goes first.
                     </p>
                   </div>
                 </div>
