@@ -492,7 +492,7 @@ export function TokenReadingPage({
                   </span>
                 </div>
 
-                {/* Three Distinct Figures with Collapsible Legends */}
+                {/* Three Distinct Figures with Progressive Footnotes */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                   {/* Figure 1: Lunar Phase Progression */}
                   <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
@@ -554,16 +554,28 @@ export function TokenReadingPage({
                       >
                         <span>{openLegends.lunar ? 'Hide note' : 'Read note'}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-200 ${
+                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
                             openLegends.lunar ? 'rotate-180' : 'animate-pulse'
                           }`}
                         />
                       </button>
-                      {openLegends.lunar && (
-                        <p className="mt-1.5 text-xs text-slate-300 leading-relaxed text-left">
-                          This figure shows how the sunlit portion of the Moon changes from New (14%) to Waxing (45%), Full (92%), and Waning (58%). We look at it because lunar illumination reflects how emotional sensitivity builds, peaks, and settles over a cycle, helping you read daily mood shifts in context.
-                        </p>
-                      )}
+                      <div
+                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
+                          openLegends.lunar ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <p
+                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
+                              openLegends.lunar
+                                ? 'opacity-100 translate-y-0 delay-75'
+                                : 'opacity-0 -translate-y-2'
+                            }`}
+                          >
+                            This figure shows how the sunlit portion of the Moon changes from New (14%) to Waxing (45%), Full (92%), and Waning (58%). We look at it because lunar illumination reflects how emotional sensitivity builds, peaks, and settles over a cycle, helping you read daily mood shifts in context.
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -601,16 +613,28 @@ export function TokenReadingPage({
                       >
                         <span>{openLegends.pace ? 'Hide note' : 'Read note'}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-200 ${
+                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
                             openLegends.pace ? 'rotate-180' : 'animate-pulse'
                           }`}
                         />
                       </button>
-                      {openLegends.pace && (
-                        <p className="mt-1.5 text-xs text-slate-300 leading-relaxed text-left">
-                          This scale compares how many degrees each body travels per day across the zodiac belt, from the fast Moon (13.2 deg/day) down to steady Saturn (0.1 deg/day). We look at these speeds to separate quick day-to-day reactions from slower, longer-lasting shifts in focus and commitment.
-                        </p>
-                      )}
+                      <div
+                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
+                          openLegends.pace ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <p
+                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
+                              openLegends.pace
+                                ? 'opacity-100 translate-y-0 delay-75'
+                                : 'opacity-0 -translate-y-2'
+                            }`}
+                          >
+                            This scale compares how many degrees each body travels per day across the zodiac belt, from the fast Moon (13.2 deg/day) down to steady Saturn (0.1 deg/day). We look at these speeds to separate quick day-to-day reactions from slower, longer-lasting shifts in focus and commitment.
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -695,16 +719,28 @@ export function TokenReadingPage({
                       >
                         <span>{openLegends.sectors ? 'Hide note' : 'Read note'}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-200 ${
+                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
                             openLegends.sectors ? 'rotate-180' : 'animate-pulse'
                           }`}
                         />
                       </button>
-                      {openLegends.sectors && (
-                        <p className="mt-1.5 text-xs text-slate-300 leading-relaxed text-left">
-                          This web plots relative weight across three house pairs: 1st/10th (self and direction), 7th/4th (relationships and home base), and 2nd/8th (resources and shared value). We look at it to see which life areas carry stronger emphasis so you know where your attention goes first.
-                        </p>
-                      )}
+                      <div
+                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
+                          openLegends.sectors ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <p
+                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
+                              openLegends.sectors
+                                ? 'opacity-100 translate-y-0 delay-75'
+                                : 'opacity-0 -translate-y-2'
+                            }`}
+                          >
+                            This web plots relative weight across three house pairs: 1st/10th (self and direction), 7th/4th (relationships and home base), and 2nd/8th (resources and shared value). We look at it to see which life areas carry stronger emphasis so you know where your attention goes first.
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
