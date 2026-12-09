@@ -52,10 +52,11 @@ const HIGHLIGHTED_SECTORS = new Set([2, 3, 7]); // H3, H4, H8 active arc accents
 const ARC_WAVE_PATH =
   'M 12 68 C 42 68, 52 22, 88 22 C 124 22, 134 62, 168 62 C 202 62, 214 18, 250 18 C 282 18, 296 54, 328 46';
 
-const SAMPLE_DAILY_HOROSCOPE_GLIMPSE = {
-  headline: 'Measured Momentum & Clearer Timing',
-  skyLine: 'Moon in Taurus • Mercury Direct • What does that mean for you?',
-  body: 'A glimpse of how a daily dispatch reads: steady grounding favors practical follow-through over impulse. Full daily dispatches map each day’s primary sky shift to your sign’s active house rhythm.',
+const PAST_EXAMPLE_DAILY_READING = {
+  dateLabel: 'Past Reading Example • Monday, November 12, 2024',
+  headline: 'Steady Ground Before You Push Forward',
+  skyLine: 'Past Sky Snapshot • Moon & Transit Rhythm',
+  body: 'This is a past daily reading example from Monday, November 12, 2024. On days like this, following one practical step at a time builds stronger momentum than rushing ahead—and your own full daily reading maps today’s exact sky shift to your sign.',
 };
 
 function formatValue(val: unknown): string {
@@ -387,18 +388,21 @@ export function TokenReadingPage({
 
         {!loading && !error && reading && (
           <div className="space-y-8">
-            {/* Top Primary CTA + Subscriber Daily Horoscope */}
+            {/* 1. What the Daily Horoscope Is + What's Included */}
             <section className="rounded-3xl border border-champagne-400/45 bg-gradient-to-br from-slate-900/95 via-indigo-950/50 to-slate-900/95 p-6 sm:p-8 shadow-[0_0_45px_rgba(196,163,116,0.14)] print:hidden">
               {!isSubscriber ? (
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div className="space-y-1.5">
+                  <div className="space-y-2.5 max-w-2xl">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-champagne-300">
                       <Sparkles className="w-3.5 h-3.5" />
-                      Daily Dispatch
+                      What the Daily Horoscope Covers
                     </span>
                     <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
-                      Receive your own tailored horoscope every day
+                      Your daily sky check-in built around {reading.zodiac_sign}
                     </h2>
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      Each day’s horoscope tracks key planetary shifts, highlights which life areas are most active for you, and gives a clear takeaway on timing and focus so you know how today’s sky applies to you.
+                    </p>
                   </div>
 
                   <button
@@ -439,10 +443,10 @@ export function TokenReadingPage({
               )}
             </section>
 
-            {/* Clear Request Card — Immediately Tells the User What Request They Made */}
-            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-10 space-y-5">
+            {/* 2. Standout "Reading Is on the Way" + Your Query */}
+            <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/70 backdrop-blur-xl p-6 sm:p-10 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/10 border border-champagne-400/25 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
                   <Sparkles className="w-3.5 h-3.5" />
                   {reading.zodiac_sign} Reading
                 </span>
@@ -454,169 +458,191 @@ export function TokenReadingPage({
                 )}
               </div>
 
-              <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
-                Your Reading Request
-              </h1>
-
-              <div className="rounded-2xl bg-black/45 border border-champagne-400/20 p-5 space-y-2">
-                <p className="text-base sm:text-lg text-champagne-100 font-serif leading-relaxed">
-                  {focusText ? `“${focusText}”` : 'Your personal reading request'}
-                </p>
-                <p className="text-sm text-slate-300">
+              <div className="space-y-2">
+                <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
                   {isReadingAvailable
-                    ? 'Your reading is ready below.'
-                    : "We're working on it — check your inbox for updates as soon as it's ready."}
+                    ? `Your ${reading.zodiac_sign} reading is ready`
+                    : `Your ${reading.zodiac_sign} reading is on the way`}
+                </h1>
+                <p className="text-sm sm:text-base text-champagne-200/95">
+                  {isReadingAvailable
+                    ? 'Your full reading is available below and ready to download.'
+                    : 'We are preparing your reading now — check your inbox so you don’t miss it when it arrives.'}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-black/50 border border-white/[0.08] p-5 space-y-1.5">
+                <p className="text-[11px] font-mono uppercase tracking-widest text-slate-400">
+                  Your Query
+                </p>
+                <p className="text-base sm:text-lg text-slate-100 font-serif leading-relaxed">
+                  {focusText ? `“${focusText}”` : 'Your personal reading request'}
                 </p>
               </div>
             </section>
 
-            {/* Report-Matched Celestial Wheel & Transit Arc Figure */}
-            <section className="rounded-3xl border border-champagne-400/20 bg-slate-900/55 p-6 sm:p-8 space-y-5">
+            {/* 3. Plain-Language Explanations of the Figures */}
+            <section className="rounded-3xl border border-champagne-400/20 bg-slate-900/55 p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-champagne-400/20 pb-3">
                 <span className="text-xs font-mono uppercase tracking-widest text-champagne-200">
-                  {reading.zodiac_sign} • House Wheel & Transit Arc Preview
+                  How We Read the Sky • {reading.zodiac_sign}
                 </span>
                 <span className="text-[11px] font-mono text-champagne-300/80">
-                  Sample Ephemeris Visual
+                  Visual Guide
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
-                {/* Circular 12-House Sector Wheel matching report diagrams */}
-                <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 flex flex-col items-center justify-center">
-                  <svg viewBox="0 0 220 220" className="w-48 h-48 overflow-visible">
-                    <circle
-                      cx="110"
-                      cy="110"
-                      r="86"
-                      fill="none"
-                      stroke="rgba(226, 194, 138, 0.25)"
-                      strokeWidth="1.2"
-                    />
-                    <circle
-                      cx="110"
-                      cy="110"
-                      r="56"
-                      fill="none"
-                      stroke="rgba(226, 194, 138, 0.2)"
-                      strokeWidth="1"
-                      strokeDasharray="3 3"
-                    />
-                    <circle
-                      cx="110"
-                      cy="110"
-                      r="24"
-                      fill="rgba(226, 194, 138, 0.08)"
-                      stroke="rgba(226, 194, 138, 0.45)"
-                      strokeWidth="1.2"
-                    />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                {/* Circular 12-House Wheel + What It Means */}
+                <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-5 space-y-4">
+                  <div className="flex flex-col items-center justify-center">
+                    <svg viewBox="0 0 220 220" className="w-44 h-44 overflow-visible">
+                      <circle
+                        cx="110"
+                        cy="110"
+                        r="86"
+                        fill="none"
+                        stroke="rgba(226, 194, 138, 0.25)"
+                        strokeWidth="1.2"
+                      />
+                      <circle
+                        cx="110"
+                        cy="110"
+                        r="56"
+                        fill="none"
+                        stroke="rgba(226, 194, 138, 0.2)"
+                        strokeWidth="1"
+                        strokeDasharray="3 3"
+                      />
+                      <circle
+                        cx="110"
+                        cy="110"
+                        r="24"
+                        fill="rgba(226, 194, 138, 0.08)"
+                        stroke="rgba(226, 194, 138, 0.45)"
+                        strokeWidth="1.2"
+                      />
 
-                    {HOUSE_SECTORS.map((label, i) => {
-                      const startAngle = (i * 30 - 90) * (Math.PI / 180);
-                      const endAngle = ((i + 1) * 30 - 90) * (Math.PI / 180);
-                      const midAngle = ((i + 0.5) * 30 - 90) * (Math.PI / 180);
+                      {HOUSE_SECTORS.map((label, i) => {
+                        const startAngle = (i * 30 - 90) * (Math.PI / 180);
+                        const endAngle = ((i + 1) * 30 - 90) * (Math.PI / 180);
+                        const midAngle = ((i + 0.5) * 30 - 90) * (Math.PI / 180);
 
-                      const rOuter = HIGHLIGHTED_SECTORS.has(i) ? 84 : 72;
-                      const rInner = 24;
+                        const rOuter = HIGHLIGHTED_SECTORS.has(i) ? 84 : 72;
+                        const rInner = 24;
 
-                      const x1 = 110 + rInner * Math.cos(startAngle);
-                      const y1 = 110 + rInner * Math.sin(startAngle);
-                      const x2 = 110 + rOuter * Math.cos(startAngle);
-                      const y2 = 110 + rOuter * Math.sin(startAngle);
-                      const x3 = 110 + rOuter * Math.cos(endAngle);
-                      const y3 = 110 + rOuter * Math.sin(endAngle);
-                      const x4 = 110 + rInner * Math.cos(endAngle);
-                      const y4 = 110 + rInner * Math.sin(endAngle);
+                        const x1 = 110 + rInner * Math.cos(startAngle);
+                        const y1 = 110 + rInner * Math.sin(startAngle);
+                        const x2 = 110 + rOuter * Math.cos(startAngle);
+                        const y2 = 110 + rOuter * Math.sin(startAngle);
+                        const x3 = 110 + rOuter * Math.cos(endAngle);
+                        const y3 = 110 + rOuter * Math.sin(endAngle);
+                        const x4 = 110 + rInner * Math.cos(endAngle);
+                        const y4 = 110 + rInner * Math.sin(endAngle);
 
-                      const lx = 110 + 99 * Math.cos(midAngle);
-                      const ly = 110 + 99 * Math.sin(midAngle);
+                        const lx = 110 + 99 * Math.cos(midAngle);
+                        const ly = 110 + 99 * Math.sin(midAngle);
 
-                      const isActive = HIGHLIGHTED_SECTORS.has(i);
+                        const isActive = HIGHLIGHTED_SECTORS.has(i);
 
-                      return (
-                        <g key={label}>
-                          <path
-                            d={`M ${x1} ${y1} L ${x2} ${y2} A ${rOuter} ${rOuter} 0 0 1 ${x3} ${y3} L ${x4} ${y4} A ${rInner} ${rInner} 0 0 0 ${x1} ${y1} Z`}
-                            fill={
-                              isActive
-                                ? 'rgba(212, 168, 106, 0.34)'
-                                : 'rgba(148, 163, 184, 0.09)'
-                            }
-                            stroke={
-                              isActive
-                                ? 'rgba(240, 208, 152, 0.85)'
-                                : 'rgba(148, 163, 184, 0.25)'
-                            }
-                            strokeWidth="0.9"
-                          />
-                          <text
-                            x={lx}
-                            y={ly}
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                            className="fill-slate-300 text-[8.5px] font-mono"
-                          >
-                            {label}
-                          </text>
-                        </g>
-                      );
-                    })}
+                        return (
+                          <g key={label}>
+                            <path
+                              d={`M ${x1} ${y1} L ${x2} ${y2} A ${rOuter} ${rOuter} 0 0 1 ${x3} ${y3} L ${x4} ${y4} A ${rInner} ${rInner} 0 0 0 ${x1} ${y1} Z`}
+                              fill={
+                                isActive
+                                  ? 'rgba(212, 168, 106, 0.34)'
+                                  : 'rgba(148, 163, 184, 0.09)'
+                              }
+                              stroke={
+                                isActive
+                                  ? 'rgba(240, 208, 152, 0.85)'
+                                  : 'rgba(148, 163, 184, 0.25)'
+                              }
+                              strokeWidth="0.9"
+                            />
+                            <text
+                              x={lx}
+                              y={ly}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              className="fill-slate-300 text-[8.5px] font-mono"
+                            >
+                              {label}
+                            </text>
+                          </g>
+                        );
+                      })}
 
-                    <text
-                      x="110"
-                      y="110"
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      className="fill-champagne-200 text-[9.5px] font-mono font-semibold"
-                    >
-                      {reading.zodiac_sign.slice(0, 3).toUpperCase()}
-                    </text>
-                  </svg>
-                  <span className="mt-1 text-[11px] font-mono text-champagne-200/90">
-                    Solar House Wheel • Active Sectors Highlighted
-                  </span>
-                </div>
-
-                {/* Transit Phase Wave matching report curves */}
-                <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-4 space-y-3">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                    <span>Transit Amplitude Curve</span>
-                    <span className="text-champagne-200">Orb & Phase Window</span>
+                      <text
+                        x="110"
+                        y="110"
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        className="fill-champagne-200 text-[9.5px] font-mono font-semibold"
+                      >
+                        {reading.zodiac_sign.slice(0, 3).toUpperCase()}
+                      </text>
+                    </svg>
                   </div>
 
-                  <svg viewBox="0 0 340 84" className="w-full h-24 overflow-visible">
-                    <defs>
-                      <linearGradient id="astroArcFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="rgba(212, 168, 106, 0.38)" />
-                        <stop offset="100%" stopColor="rgba(212, 168, 106, 0.02)" />
-                      </linearGradient>
-                    </defs>
-                    <line
-                      x1="10"
-                      y1="72"
-                      x2="330"
-                      y2="72"
-                      stroke="rgba(148, 163, 184, 0.22)"
-                      strokeWidth="1"
-                    />
-                    <path
-                      d={`${ARC_WAVE_PATH} L 328 72 L 12 72 Z`}
-                      fill="url(#astroArcFill)"
-                    />
-                    <path
-                      d={ARC_WAVE_PATH}
-                      fill="none"
-                      stroke="#e5be7b"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="88" cy="22" r="4" fill="#f7e2b8" />
-                    <circle cx="250" cy="18" r="4" fill="#f7e2b8" />
-                  </svg>
+                  <div className="space-y-1.5 border-t border-white/[0.06] pt-3">
+                    <p className="text-xs font-mono uppercase tracking-wider text-champagne-200">
+                      What This Wheel Shows
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      This wheel divides the sky into 12 house sectors around your sign. By watching which sectors light up, you can see which parts of your life are carrying extra focus right now.
+                    </p>
+                  </div>
+                </div>
 
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Sample celestial chart preview—subscribe for full daily guidance tailored to your sign’s active transits.
-                  </p>
+                {/* Transit Amplitude Wave + What It Means */}
+                <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-5 space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                      <span>Transit Amplitude Curve</span>
+                      <span className="text-champagne-200">Movement & Peaks</span>
+                    </div>
+
+                    <svg viewBox="0 0 340 84" className="w-full h-24 overflow-visible">
+                      <defs>
+                        <linearGradient id="astroArcFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="rgba(212, 168, 106, 0.38)" />
+                          <stop offset="100%" stopColor="rgba(212, 168, 106, 0.02)" />
+                        </linearGradient>
+                      </defs>
+                      <line
+                        x1="10"
+                        y1="72"
+                        x2="330"
+                        y2="72"
+                        stroke="rgba(148, 163, 184, 0.22)"
+                        strokeWidth="1"
+                      />
+                      <path
+                        d={`${ARC_WAVE_PATH} L 328 72 L 12 72 Z`}
+                        fill="url(#astroArcFill)"
+                      />
+                      <path
+                        d={ARC_WAVE_PATH}
+                        fill="none"
+                        stroke="#e5be7b"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="88" cy="22" r="4" fill="#f7e2b8" />
+                      <circle cx="250" cy="18" r="4" fill="#f7e2b8" />
+                    </svg>
+                  </div>
+
+                  <div className="space-y-1.5 border-t border-white/[0.06] pt-3">
+                    <p className="text-xs font-mono uppercase tracking-wider text-champagne-200">
+                      What This Wave Shows
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      This wave traces how planetary movement builds and eases over time. Following the peaks and dips helps you spot when energy is building up versus when it’s better to pace yourself.
+                    </p>
+                  </div>
                 </div>
               </div>
             </section>
@@ -638,29 +664,29 @@ export function TokenReadingPage({
               </section>
             )}
 
-            {/* Bottom Daily Horoscope Glimpse + Second CTA for Non-Subscribers */}
+            {/* 4. Past-Date Daily Reading Example + Direct "You" CTA */}
             {!isSubscriber && (
               <section className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/95 via-indigo-950/45 to-slate-900/95 p-6 sm:p-8 space-y-6 print:hidden">
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                      Daily Horoscope Glimpse • {reading.zodiac_sign}
+                      {PAST_EXAMPLE_DAILY_READING.dateLabel}
                     </span>
                     <span className="text-[11px] font-mono text-slate-400">
-                      {SAMPLE_DAILY_HOROSCOPE_GLIMPSE.skyLine}
+                      {PAST_EXAMPLE_DAILY_READING.skyLine}
                     </span>
                   </div>
                   <h3 className="text-xl sm:text-2xl font-serif text-champagne-50">
-                    {SAMPLE_DAILY_HOROSCOPE_GLIMPSE.headline}
+                    {PAST_EXAMPLE_DAILY_READING.headline}
                   </h3>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    {SAMPLE_DAILY_HOROSCOPE_GLIMPSE.body}
+                    {PAST_EXAMPLE_DAILY_READING.body}
                   </p>
                 </div>
 
                 <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <p className="text-sm font-serif text-champagne-100">
-                    Ready to get your tailored daily horoscope every day?
+                    Want your own full daily reading for today’s sky? Unlock it for yourself now.
                   </p>
 
                   <button
