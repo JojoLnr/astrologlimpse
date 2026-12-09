@@ -98,10 +98,12 @@ function normalizeSections(value: unknown): Array<{ title: string; body: string 
   return [];
 }
 
-const INTRO_SUBSCRIPTION_PRICE_ID =
-  import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
-  import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
-  'price_67890_sub_id';
+const INTRO_SUBSCRIPTION_PRICE_ID: string =
+  String(
+    import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
+      import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
+      'price_67890_sub_id',
+  );
 
 export function TokenReadingPage({
   accessToken,
@@ -195,8 +197,7 @@ export function TokenReadingPage({
     try {
       const url = await createCheckoutSession(INTRO_SUBSCRIPTION_PRICE_ID, {
         mode: 'subscription',
-        priceType: 'intro_monthly',
-        readingToken: accessToken.trim(),
+        readingToken: String(accessToken || '').trim(),
       });
       window.location.href = url;
     } catch (err) {
