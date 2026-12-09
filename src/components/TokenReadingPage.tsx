@@ -53,6 +53,13 @@ const PLANET_PACE_BARS = [
   { body: 'Saturn', detail: '0.1 deg/day, structure and limits', pct: 34 },
 ];
 
+const LUNAR_PHASE_STOPS = [
+  { label: 'New', illum: 0.14 },
+  { label: 'Waxing', illum: 0.45 },
+  { label: 'Full', illum: 0.92 },
+  { label: 'Waning', illum: 0.58 },
+];
+
 function formatValue(val: unknown): string {
   if (val === null || val === undefined) return '';
   if (typeof val === 'string') return val;
@@ -392,13 +399,10 @@ export function TokenReadingPage({
                       Daily Horoscope
                     </span>
                     <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
-                      Daily guidance for <span className="text-champagne-300">{reading.zodiac_sign}</span> shaped by the sky
+                      Daily guidance for {reading.zodiac_sign} shaped by the sky
                     </h2>
                     <p className="text-sm text-slate-300 leading-relaxed">
-                      Every day you get <span className="text-champagne-200 font-medium">Moon shifts</span>,{' '}
-                      <span className="text-champagne-200 font-medium">Sun, Mercury, Venus, and Saturn</span>{' '}
-                      movements, and <span className="text-champagne-200 font-medium">clear timing cues</span> so
-                      you know what today's sky means for your choices.
+                      Each day brings updates on the Moon, Sun, Mercury, Venus, and Saturn, showing which themes are active for you and when to move forward or take a steady pace.
                     </p>
                   </div>
 
@@ -416,7 +420,7 @@ export function TokenReadingPage({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-champagne-300">
                       <Sparkles className="w-3.5 h-3.5" />
-                      Daily Horoscope • {reading.zodiac_sign}
+                      Daily Horoscope - {reading.zodiac_sign}
                     </span>
                     {reading.edition_date && (
                       <span className="text-xs font-mono text-slate-400">
@@ -440,7 +444,7 @@ export function TokenReadingPage({
               )}
             </section>
 
-            {/* 2. Reading Status + Your Query */}
+            {/* 2. Reading Status + Personal Request */}
             <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/70 backdrop-blur-xl p-6 sm:p-10 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
@@ -457,215 +461,22 @@ export function TokenReadingPage({
 
               <div className="space-y-2">
                 <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
-                  {isReadingAvailable ? (
-                    <>
-                      Your <span className="text-champagne-300">{reading.zodiac_sign}</span> reading is ready
-                    </>
-                  ) : (
-                    <>
-                      Your <span className="text-champagne-300">{reading.zodiac_sign}</span> reading is on the way
-                    </>
-                  )}
+                  Your {reading.zodiac_sign} reading is {isReadingAvailable ? 'ready' : 'on the way'}
                 </h1>
                 <p className="text-sm sm:text-base text-slate-300">
-                  {isReadingAvailable ? (
-                    <>
-                      Your full reading is <span className="text-champagne-200 font-medium">ready below</span> and
-                      available to download.
-                    </>
-                  ) : (
-                    <>
-                      We are <span className="text-champagne-200 font-medium">working on it right now</span>. Keep
-                      an eye on your <span className="text-champagne-200 font-medium">email inbox</span> so you catch
-                      it as soon as it lands.
-                    </>
-                  )}
+                  {isReadingAvailable
+                    ? 'Your full reading is ready below and available to download.'
+                    : 'We are working on it right now. Keep an eye on your email inbox so you catch it as soon as it arrives.'}
                 </p>
               </div>
 
               <div className="rounded-2xl bg-black/50 border border-white/[0.08] p-5 space-y-1.5">
                 <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                  Your Query
+                  What You Asked Us to Look Into
                 </p>
                 <p className="text-base sm:text-lg text-slate-100 font-serif leading-relaxed">
                   {focusText ? `"${focusText}"` : 'Your personal reading request'}
                 </p>
-              </div>
-            </section>
-
-            {/* 3. Familiar Celestial Objects: Orbit Ring + Daily Movement Bars */}
-            <section className="rounded-3xl border border-champagne-400/20 bg-slate-900/55 p-6 sm:p-8 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-champagne-400/20 pb-3">
-                <span className="text-xs font-mono uppercase tracking-widest text-champagne-200">
-                  Celestial Objects in Motion • {reading.zodiac_sign}
-                </span>
-                <span className="text-[11px] font-mono text-champagne-300/80">
-                  Sky Overview
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                {/* Left: Sun, Moon, and Orbiting Bodies Diagram */}
-                <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-5 space-y-4">
-                  <div className="flex flex-col items-center justify-center">
-                    <svg viewBox="0 0 220 220" className="w-48 h-48 overflow-visible">
-                      {/* Outer & inner orbits */}
-                      <circle
-                        cx="110"
-                        cy="110"
-                        r="86"
-                        fill="none"
-                        stroke="rgba(226, 194, 138, 0.22)"
-                        strokeWidth="1"
-                        strokeDasharray="3 3"
-                      />
-                      <circle
-                        cx="110"
-                        cy="110"
-                        r="58"
-                        fill="none"
-                        stroke="rgba(226, 194, 138, 0.32)"
-                        strokeWidth="1.2"
-                      />
-                      <circle
-                        cx="110"
-                        cy="110"
-                        r="28"
-                        fill="none"
-                        stroke="rgba(226, 194, 138, 0.25)"
-                        strokeWidth="1"
-                      />
-
-                      {/* Center Sun */}
-                      <circle
-                        cx="110"
-                        cy="110"
-                        r="14"
-                        fill="rgba(229, 190, 123, 0.25)"
-                        stroke="#e5be7b"
-                        strokeWidth="1.6"
-                      />
-                      <text
-                        x="110"
-                        y="110"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        className="fill-champagne-100 text-[8.5px] font-mono font-semibold"
-                      >
-                        SUN
-                      </text>
-
-                      {/* Moon on inner/mid orbit */}
-                      <circle cx="168" cy="110" r="7" fill="#f7e2b8" />
-                      <text
-                        x="168"
-                        y="125"
-                        textAnchor="middle"
-                        className="fill-champagne-200 text-[8.5px] font-mono"
-                      >
-                        Moon
-                      </text>
-
-                      {/* Mercury */}
-                      <circle cx="81" cy="60" r="5" fill="#d4a86a" />
-                      <text
-                        x="81"
-                        y="48"
-                        textAnchor="middle"
-                        className="fill-slate-300 text-[8px] font-mono"
-                      >
-                        Mercury
-                      </text>
-
-                      {/* Venus */}
-                      <circle cx="52" cy="110" r="6" fill="#e5be7b" />
-                      <text
-                        x="52"
-                        y="124"
-                        textAnchor="middle"
-                        className="fill-slate-300 text-[8px] font-mono"
-                      >
-                        Venus
-                      </text>
-
-                      {/* Saturn on outer ring */}
-                      <circle cx="153" cy="36" r="5.5" fill="#c79a5b" />
-                      <ellipse
-                        cx="153"
-                        cy="36"
-                        rx="11"
-                        ry="3"
-                        fill="none"
-                        stroke="#f7e2b8"
-                        strokeWidth="0.9"
-                        transform="rotate(-22 153 36)"
-                      />
-                      <text
-                        x="174"
-                        y="38"
-                        textAnchor="start"
-                        className="fill-slate-300 text-[8px] font-mono"
-                      >
-                        Saturn
-                      </text>
-                    </svg>
-                  </div>
-
-                  <div className="space-y-1.5 border-t border-white/[0.06] pt-3">
-                    <p className="text-xs font-mono uppercase tracking-wider text-champagne-200">
-                      The Sky Bodies We Watch
-                    </p>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      We track the <span className="text-champagne-200 font-medium">Sun</span>,{' '}
-                      <span className="text-champagne-200 font-medium">Moon</span>,{' '}
-                      <span className="text-champagne-200 font-medium">Mercury</span>,{' '}
-                      <span className="text-champagne-200 font-medium">Venus</span>, and{' '}
-                      <span className="text-champagne-200 font-medium">Saturn</span>. Because each body moves at its
-                      own pace, watching them shows when <span className="text-champagne-200 font-medium">moods</span>,{' '}
-                      <span className="text-champagne-200 font-medium">conversations</span>, or{' '}
-                      <span className="text-champagne-200 font-medium">long-term commitments</span> shift.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Right: How Fast Each Object Moves */}
-                <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-5 space-y-4">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                    <span>Daily Pace Comparison</span>
-                    <span className="text-champagne-200">Fast vs. Steady</span>
-                  </div>
-
-                  <div className="space-y-3.5">
-                    {PLANET_PACE_BARS.map((item) => (
-                      <div key={item.body} className="space-y-1">
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-mono text-champagne-200 font-medium">
-                            {item.body}
-                          </span>
-                          <span className="text-[11px] text-slate-400">{item.detail}</span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-champagne-400/60 to-champagne-200"
-                            style={{ width: `${item.pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-1.5 border-t border-white/[0.06] pt-3">
-                    <p className="text-xs font-mono uppercase tracking-wider text-champagne-200">
-                      Why Pace Matters
-                    </p>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      The <span className="text-champagne-200 font-medium">Moon</span> sets the daily mood, while
-                      slower bodies like <span className="text-champagne-200 font-medium">Venus</span> and{' '}
-                      <span className="text-champagne-200 font-medium">Saturn</span> shape deeper patterns that last
-                      days or weeks.
-                    </p>
-                  </div>
-                </div>
               </div>
             </section>
 
@@ -686,35 +497,121 @@ export function TokenReadingPage({
               </section>
             )}
 
-            {/* 4. Past-Date Daily Reading Example + Direct "You" CTA */}
+            {/* 3. Unified "Example of a Daily Reading" Section (Date + Figures + Reading + Subscribe CTA) */}
             {!isSubscriber && (
               <section className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/95 via-indigo-950/45 to-slate-900/95 p-6 sm:p-8 space-y-6 print:hidden">
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
+                  <div className="space-y-1">
                     <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                      Past Reading Example • Monday, November 12, 2024
+                      Sample Dispatch
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400">
-                      Moon, Mercury and Saturn
-                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50">
+                      Example of a Daily Reading
+                    </h2>
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-serif text-champagne-50">
+                  <span className="text-xs font-mono text-champagne-200">
+                    Monday, November 12, 2024
+                  </span>
+                </div>
+
+                {/* Figures Inside the Daily Reading Example */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                  {/* Figure 1: Lunar Illumination Arc */}
+                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-5 space-y-4">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                      <span>Lunar Phase Progression</span>
+                      <span className="text-champagne-200">Moon Cycle</span>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2 py-2">
+                      {LUNAR_PHASE_STOPS.map((stop) => (
+                        <div
+                          key={stop.label}
+                          className="flex flex-col items-center gap-2 rounded-xl bg-white/[0.02] border border-white/[0.06] py-3 px-1"
+                        >
+                          <svg viewBox="0 0 44 44" className="w-10 h-10">
+                            <circle
+                              cx="22"
+                              cy="22"
+                              r="17"
+                              fill="rgba(15, 23, 42, 0.9)"
+                              stroke="rgba(229, 190, 123, 0.45)"
+                              strokeWidth="1.2"
+                            />
+                            <path
+                              d={
+                                stop.illum > 0.75
+                                  ? 'M 22 5 A 17 17 0 1 1 21.9 5 Z'
+                                  : `M 22 5 A 17 17 0 0 1 22 39 A ${Math.max(
+                                      2,
+                                      Math.abs(stop.illum * 2 - 1) * 17,
+                                    )} 17 0 0 ${stop.illum >= 0.5 ? 1 : 0} 22 5 Z`
+                              }
+                              fill="#e5be7b"
+                            />
+                          </svg>
+                          <span className="text-[10px] font-mono text-champagne-200">
+                            {stop.label}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            {Math.round(stop.illum * 100)}%
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed border-t border-white/[0.06] pt-3">
+                      This tracks how the Moon shifts in brightness across its cycle. Watching the Moon helps you gauge how quickly daily moods and emotional priorities move.
+                    </p>
+                  </div>
+
+                  {/* Figure 2: Daily Planetary Pace */}
+                  <div className="rounded-2xl bg-[#070b14] border border-champagne-400/25 p-5 space-y-4">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                      <span>Daily Movement Speed</span>
+                      <span className="text-champagne-200">Sky Pace</span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {PLANET_PACE_BARS.map((item) => (
+                        <div key={item.body} className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-mono text-champagne-200 font-medium">
+                              {item.body}
+                            </span>
+                            <span className="text-[11px] text-slate-400">{item.detail}</span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-champagne-400/60 to-champagne-200"
+                              style={{ width: `${item.pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed border-t border-white/[0.06] pt-3">
+                      Comparing how fast the Moon moves against Mercury, Venus, and Saturn shows what changes day to day versus what holds steady over longer stretches.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Daily Reading Text */}
+                <div className="space-y-2 rounded-2xl bg-black/40 border border-white/[0.06] p-5">
+                  <h3 className="text-xl font-serif text-champagne-100">
                     Steady Ground Before You Push Forward
                   </h3>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    This example is from <span className="text-champagne-200 font-medium">Monday, November 12, 2024</span>.
-                    When the <span className="text-champagne-200 font-medium">Moon</span> moves steadily while{' '}
-                    <span className="text-champagne-200 font-medium">Mercury</span> and{' '}
-                    <span className="text-champagne-200 font-medium">Saturn</span> test your patience, taking{' '}
-                    <span className="text-champagne-200 font-medium">one practical step at a time</span> beats rushing
-                    ahead. Your own daily horoscope gives you <span className="text-champagne-200 font-medium">today's</span>{' '}
-                    guidance for your sign.
+                    On Monday, November 12, 2024, the sky favors a measured approach over rushing ahead. Taking one clear step at a time with conversations, commitments, and plans helps you build reliable progress without burning out.
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <p className="text-sm font-serif text-champagne-100">
-                    Want <span className="text-champagne-300">your own</span> daily horoscope for today's sky?
+                {/* Subscribe CTA with Highlighted Keywords */}
+                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <p className="text-sm font-serif text-slate-200">
+                    Ready to get <span className="text-champagne-300 font-medium">your own daily horoscope</span> for{' '}
+                    <span className="text-champagne-300 font-medium">today's sky</span>?
                   </p>
 
                   <button
