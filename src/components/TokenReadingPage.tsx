@@ -133,6 +133,7 @@ export function TokenReadingPage({
   const [pdfMarking, setPdfMarking] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
+  const [isSubscriber, setIsSubscriber] = useState(false);
   const [showFloatingCta, setShowFloatingCta] = useState(false);
 
   useEffect(() => {
@@ -152,7 +153,7 @@ export function TokenReadingPage({
   useEffect(() => {
     let active = true;
 
-    async function loadReading() {
+    async function loadReadingAndMembership() {
       setLoading(true);
       setError('');
 
@@ -185,10 +186,33 @@ export function TokenReadingPage({
       }
 
       setPayload(parsed);
-      setLoading(false);
+
+      const { data: userData } = await supabase.auth.getUser();
+      const authUser = userData?.user;
+
+      if (authUser && active) {
+        const { data: profileRow } = await supabase
+          .from('profiles')
+          .select('subscription_status, weekly_unlocked_until')
+          .eq('id', authUser.id)
+          .maybeSingle();
+
+        const hasMonthly = profileRow?.subscription_status === 'monthly';
+        const hasWeekly =
+          Boolean(profileRow?.weekly_unlocked_until) &&
+          new Date(String(profileRow?.weekly_unlocked_until)) > new Date();
+
+        if (active) {
+          setIsSubscriber(Boolean(hasMonthly || hasWeekly));
+        }
+      }
+
+      if (active) {
+        setLoading(false);
+      }
     }
 
-    loadReading();
+    loadReadingAndMembership();
     return () => {
       active = false;
     };
@@ -589,7 +613,7 @@ export function TokenReadingPage({
       </main>
 
       {/* Follow-Along CTA Button While Scrolling */}
-      {!loading && !error && reading && showFloatingCta && (
+      {!loading && !error && reading && !isSubscriber && showFloatingCta && (
         <div className="fixed bottom-5 right-5 z-30 print:hidden">
           <button
             onClick={handleUpgrade}
