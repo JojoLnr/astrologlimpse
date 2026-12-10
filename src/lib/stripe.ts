@@ -45,6 +45,7 @@ export async function createCheckoutSession(
       mode,
       priceType: options.priceType,
       isDiscountRoute: options.isDiscountRoute ?? false,
+      reading_token: options.readingToken ?? '',
       success_url:
         options.successUrl ??
         `${origin}/dashboard${readingQuery ? `${readingQuery}&checkout=success` : '?checkout=success&session_id={CHECKOUT_SESSION_ID}'}`,
