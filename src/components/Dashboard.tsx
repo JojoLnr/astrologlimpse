@@ -40,7 +40,7 @@ interface UserReadingSummary {
 }
 
 type SlideFigureKind =
-  | 'orbital_pace'
+  | 'planetary_orbits'
   | 'lunar_nodes'
   | 'transit_orbs'
   | 'house_axes'
@@ -59,21 +59,21 @@ interface ReportPreviewSlide {
 
 const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
   {
-    code: '01 // DAILY PACE & TEMPERAMENT',
-    title: 'Sun Sign Rhythm & Planetary Speed',
+    code: '01 // PLANETARY MOTION & PACE',
+    title: 'Sun, Moon & Planetary Orbits',
     subtitle: 'Why some days reward quick messages while others call for patience',
-    figureKind: 'orbital_pace',
-    figureTag: 'HOW FAST EACH INFLUENCE MOVES',
+    figureKind: 'planetary_orbits',
+    figureTag: 'ORBITAL SKY MAP & DAILY SPEED',
     metrics: [
-      { label: 'Communication (Mercury)', value: 'Fast · 1.46°/day', pct: 82, note: 'Quick talks & decisions' },
-      { label: 'Core Energy (Sun)', value: 'Steady · 1.01°/day', pct: 58, note: 'Your overall focus' },
-      { label: 'Relationships (Venus)', value: 'Calm · 0.57°/day', pct: 34, note: 'Gradual warmth' },
-      { label: 'Drive & Action (Mars)', value: 'Measured · 0.37°/day', pct: 22, note: 'Long-haul effort' },
+      { label: 'Mercury', value: '1.46 deg/day', pct: 82, note: 'Fast talks and quick shifts' },
+      { label: 'Sun', value: '1.01 deg/day', pct: 58, note: 'Core daily focus' },
+      { label: 'Venus', value: '0.57 deg/day', pct: 34, note: 'Steady warmth and values' },
+      { label: 'Mars', value: '0.37 deg/day', pct: 22, note: 'Measured drive and effort' },
     ],
     insight:
-      'Planets move across the sky at different speeds each day. Fast-moving influences bring quick conversations and sudden news, while slower ones govern steady relationship choices and long-term plans.',
+      'Planets move across the sky at different speeds each day. Fast-moving bodies bring quick conversations and timely news, while slower ones govern steady relationship choices and long-term plans.',
     expectation:
-      'Your report translates your sign’s natural pace into plain timing advice so you know when to speak up right away versus when to let things settle.',
+      'Your report translates your sign natural pace into plain timing advice so you know when to speak up right away versus when to let things settle.',
   },
   {
     code: '02 // EMOTIONAL WAVE & LIFE DIRECTION',
@@ -92,17 +92,17 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
         label: 'Direction Forward',
         value: 'New Growth',
         pct: 72,
-        note: 'North Node — where to lean in',
+        note: 'North Node - where to lean in',
       },
       {
         label: 'Comfort Zone',
         value: 'Old Habits',
         pct: 42,
-        note: 'South Node — what to release',
+        note: 'South Node - what to release',
       },
     ],
     insight:
-      'Every 27.3 days, the Moon’s position rises and dips like an ocean tide, making certain days feel emotionally louder than usual. Alongside it, your Growth Compass highlights the difference between familiar habits and genuine progress.',
+      'Every 27.3 days, the Moon position rises and dips like an ocean tide, making certain days feel emotionally louder than usual. Alongside it, your Growth Compass highlights the difference between familiar habits and genuine progress.',
     expectation:
       'You see at a glance whether a strong feeling is just a short-lived emotional wave or a real signal pointing toward your next chapter.',
   },
@@ -113,12 +113,12 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
     figureKind: 'transit_orbs',
     figureTag: 'DISTANCE TO EXACT ALIGNMENT',
     metrics: [
-      { label: 'Day 1', value: '5.7° away', pct: 32, note: 'Early buildup' },
-      { label: 'Day 3', value: '4.3° away', pct: 64, note: 'Gaining momentum' },
-      { label: 'Day 5', value: '2.9° away', pct: 92, note: 'Strongest window' },
+      { label: 'Day 1', value: '5.7 deg away', pct: 32, note: 'Early buildup' },
+      { label: 'Day 3', value: '4.3 deg away', pct: 64, note: 'Gaining momentum' },
+      { label: 'Day 5', value: '2.9 deg away', pct: 92, note: 'Strongest window' },
     ],
     insight:
-      'In astrology, the distance in degrees between two planets tells you how close a turning point is—the smaller the gap, the more noticeable the impact in daily life. Watching that gap shrink from Day 1 to Day 5 reveals when timing peaks.',
+      'In astrology, the distance in degrees between two planets tells you how close a turning point is. The smaller the gap, the more noticeable the impact in daily life. Watching that gap shrink from Day 1 to Day 5 reveals when timing peaks.',
     expectation:
       'Instead of vague predictions, you get a five-day timeline showing which days are still warming up and which day carries the clearest momentum.',
   },
@@ -130,7 +130,7 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
     figureTag: 'LIFE ARENA FOCUS',
     metrics: [
       {
-        label: 'Career & Reputation (10th House)',
+        label: 'Career and Reputation (10th House)',
         value: '74% active',
         pct: 74,
         note: 'Visibility, work decisions, public standing',
@@ -145,7 +145,7 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
         label: 'Tug-of-War Balance',
         value: 'High focus',
         pct: 64,
-        note: 'Needs clear boundaries between work & personal time',
+        note: 'Needs clear boundaries between work and personal time',
       },
     ],
     insight:
@@ -180,7 +180,7 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
       },
     ],
     insight:
-      'Some chart points highlight raw intuition—the quiet gut feeling that tells you when a situation no longer respects your time or boundaries. Pairing that instinct with five-day timing keeps your next move grounded.',
+      'Some chart points highlight raw intuition, the quiet gut feeling that tells you when a situation no longer respects your time or boundaries. Pairing that instinct with five-day timing keeps your next move grounded.',
     expectation:
       'The closing section ties every measurement back to the exact question you submitted, ending with practical cautions and a concrete five-day action step.',
   },
@@ -203,7 +203,7 @@ const READER_REVIEWS = [
     author: 'Priya D.',
     sign: 'Libra',
     quote:
-      'Clear structure, no fluff. Having a direct answer tied to my actual question—plus the timing notes—made the report easy to return to.',
+      'Clear structure, no fluff. Having a direct answer tied to my actual question, plus the timing notes, made the report easy to return to.',
   },
 ];
 
@@ -218,7 +218,7 @@ const WHAT_YOU_GET_TODAY = [
     icon: Sun,
     title: 'Sun Sign Rhythm & Daily Pace',
     description:
-      'Plain-English breakdown of your sign’s natural tempo and which days favor fast action versus patience.',
+      'Plain-English breakdown of your sign natural tempo and which days favor fast action versus patience.',
   },
   {
     icon: Moon,
@@ -266,11 +266,10 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
           <span className="text-champagne-200">27.3-Day Cycle</span>
         </div>
 
-        {/* Annotated Emotional Tide Wave */}
         <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3 space-y-1.5">
           <div className="flex items-center justify-between text-[10px] font-mono text-champagne-200">
-            <span>▲ Peak Emotional Sensitivity</span>
-            <span className="text-slate-400">Day 1 → Day 27</span>
+            <span>Peak Emotional Sensitivity</span>
+            <span className="text-slate-400">Day 1 to Day 27</span>
           </div>
           <svg viewBox="0 0 280 64" className="w-full h-14 overflow-visible">
             <line
@@ -402,30 +401,93 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
     );
   }
 
-  // Default: orbital_pace
+  // Celestial orbital diagram depicting the Sun and surrounding planets
   return (
-    <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-3.5">
+    <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
       <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
         <span>{slide.figureTag}</span>
-        <span className="text-champagne-200">Daily Pace</span>
+        <span className="text-champagne-200">Solar System</span>
       </div>
 
-      <div className="space-y-2.5">
-        {slide.metrics.map((m) => (
-          <div key={m.label} className="space-y-1">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-champagne-100">{m.label}</span>
-              <span className="text-champagne-300">{m.value}</span>
+      <div className="flex flex-col sm:flex-row items-center gap-4">
+        <svg viewBox="0 0 180 180" className="w-36 h-36 shrink-0">
+          <circle
+            cx="90"
+            cy="90"
+            r="26"
+            fill="none"
+            stroke="rgba(229,190,123,0.22)"
+            strokeDasharray="2 3"
+          />
+          <circle
+            cx="90"
+            cy="90"
+            r="44"
+            fill="none"
+            stroke="rgba(229,190,123,0.22)"
+            strokeDasharray="2 3"
+          />
+          <circle
+            cx="90"
+            cy="90"
+            r="62"
+            fill="none"
+            stroke="rgba(229,190,123,0.22)"
+            strokeDasharray="2 3"
+          />
+          <circle
+            cx="90"
+            cy="90"
+            r="80"
+            fill="none"
+            stroke="rgba(229,190,123,0.22)"
+            strokeDasharray="2 3"
+          />
+
+          {/* Central Sun + Moon */}
+          <circle cx="90" cy="90" r="12" fill="#f59e0b" />
+          <circle cx="90" cy="90" r="16" fill="rgba(245,158,11,0.18)" />
+          <circle cx="104" cy="80" r="3.5" fill="#e2e8f0" />
+
+          {/* Mercury */}
+          <circle cx="116" cy="90" r="4.5" fill="#cbd5e1" />
+          <text x="122" y="87" fill="#cbd5e1" fontSize="8" fontFamily="monospace">
+            Mercury
+          </text>
+
+          {/* Venus */}
+          <circle cx="52" cy="68" r="5.5" fill="#f3d69d" />
+          <text x="16" y="64" fill="#f3d69d" fontSize="8" fontFamily="monospace">
+            Venus
+          </text>
+
+          {/* Earth */}
+          <circle cx="136" cy="130" r="6" fill="#38bdf8" />
+          <text x="143" y="133" fill="#7dd3fc" fontSize="8" fontFamily="monospace">
+            Earth
+          </text>
+
+          {/* Mars */}
+          <circle cx="24" cy="134" r="5" fill="#fb7185" />
+          <text x="8" y="146" fill="#fda4af" fontSize="8" fontFamily="monospace">
+            Mars
+          </text>
+        </svg>
+
+        <div className="flex-1 w-full space-y-2">
+          {slide.metrics.map((m) => (
+            <div
+              key={m.label}
+              className="flex items-center justify-between rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2"
+            >
+              <div>
+                <p className="text-xs font-mono text-champagne-100">{m.label}</p>
+                {m.note && <p className="text-[10px] text-slate-400">{m.note}</p>}
+              </div>
+              <span className="text-xs font-mono text-champagne-300">{m.value}</span>
             </div>
-            <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-champagne-400/60 to-champagne-200"
-                style={{ width: `${m.pct}%` }}
-              />
-            </div>
-            {m.note && <p className="text-[10px] text-slate-400">{m.note}</p>}
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -440,6 +502,7 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
   const [latestReading, setLatestReading] = useState<UserReadingSummary | null>(null);
   const [hasExistingRequest, setHasExistingRequest] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [signDropdownOpen, setSignDropdownOpen] = useState(false);
   const [genError, setGenError] = useState('');
   const [authRedirecting, setAuthRedirecting] = useState(false);
@@ -576,7 +639,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
   );
   const activeToken = submittedToken || latestReading?.access_token || null;
 
-  // Floating "Request Reading" button when user hasn't requested yet and scrolls past top form
   useEffect(() => {
     const handleScroll = () => {
       if (readingAlreadyRequested || !requestSectionRef.current) {
@@ -596,8 +658,16 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
     requestSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const scrollToAccountSection = () => {
-    accountSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const handleToggleAccount = () => {
+    setAccountOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setTimeout(() => {
+          accountSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
+      }
+      return next;
+    });
   };
 
   const openReadingPage = (token: string | null) => {
@@ -722,10 +792,10 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
                 )}
                 <button
                   type="button"
-                  onClick={scrollToAccountSection}
+                  onClick={handleToggleAccount}
                   className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-slate-300 hover:bg-white/[0.08] transition-all"
                 >
-                  Account
+                  {accountOpen ? 'Hide Account' : 'Account'}
                 </button>
               </>
             ) : (
@@ -792,7 +862,7 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
               <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
                 {user
                   ? 'Request Your Personal Reading'
-                  : 'Enter Your Question & Sign Up for Your Reading'}
+                  : 'Enter Your Question and Sign Up for Your Reading'}
               </h1>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
                 Choose your zodiac sign and share what is weighing on your mind. Once submitted, we will send your full report by email and unlock your personal reading page.
@@ -801,7 +871,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
 
             <form onSubmit={handleSubmitRequest} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Sign Dropdown */}
                 <div className="relative sm:col-span-1">
                   <label className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2">
                     Zodiac Sign
@@ -849,7 +918,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
                   )}
                 </div>
 
-                {/* Personal Focus / Question */}
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="dashboard-personal-focus"
@@ -881,7 +949,7 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
                   {(submitting || authRedirecting) && (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   )}
-                  {user ? 'Request My Reading' : 'Sign Up & Request Reading'}
+                  {user ? 'Request My Reading' : 'Sign Up and Request Reading'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -889,37 +957,37 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           </section>
         )}
 
-        {/* 2. Horizontal Slide Showcase with Full-Height Left & Right Edge Touch Zones */}
+        {/* 2. Horizontal Slide Showcase with Full-Height Left and Right Edge Touch Zones */}
         <section ref={dailyReadingRef} id="daily-reading" className="space-y-5">
           <div className="space-y-1.5">
             <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-              Inside Your Report &amp; Daily Reading
+              Inside Your Report and Daily Reading
             </span>
             <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-              What Your Report Looks Like &amp; How Timing Is Read
+              What Your Report Looks Like and How Timing Is Read
             </h2>
             <p className="text-sm text-slate-300 max-w-2xl">
-              Tap the left or right edge—or swipe—to step through five pages showing how daily pace, emotional tides, five-day timing windows, and life focus areas come together.
+              Five pages showing how planetary motion, emotional tides, five-day timing windows, and life focus areas come together.
             </p>
           </div>
 
-          <div className="relative group">
-            {/* Full-Height Left Edge Touch / Click Zone */}
+          <div className="relative">
+            {/* Left Edge Touch Zone */}
             <button
               type="button"
               onClick={() => scrollToSlide(activeSlide - 1)}
               aria-label="Previous report page"
-              className="absolute inset-y-0 left-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-l-3xl text-champagne-200/50 hover:text-champagne-100 hover:bg-gradient-to-r hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
+              className="absolute inset-y-0 left-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-l-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-r hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
 
-            {/* Full-Height Right Edge Touch / Click Zone */}
+            {/* Right Edge Touch Zone */}
             <button
               type="button"
               onClick={() => scrollToSlide(activeSlide + 1)}
               aria-label="Next report page"
-              className="absolute inset-y-0 right-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-r-3xl text-champagne-200/50 hover:text-champagne-100 hover:bg-gradient-to-l hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
+              className="absolute inset-y-0 right-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-r-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-l hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -1006,7 +1074,7 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
                     <Star className="w-3.5 h-3.5 fill-champagne-300" />
                   </div>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    “{rev.quote}”
+                    "{rev.quote}"
                   </p>
                 </div>
 
@@ -1051,8 +1119,8 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           </div>
         </section>
 
-        {/* 5. Account & Subscription Settings (Pushed All the Way Down) */}
-        {user && (
+        {/* 5. Account & Subscription Settings (Hidden Until Account Button Is Clicked) */}
+        {user && accountOpen && (
           <section ref={accountSectionRef} id="account-settings" className="pt-2">
             <AccountSettings />
           </section>
