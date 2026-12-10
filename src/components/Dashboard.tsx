@@ -60,10 +60,10 @@ interface ReportPreviewSlide {
 const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
   {
     code: '01 // PLANETARY MOTION & PACE',
-    title: 'Sun, Moon & Planetary Orbits',
+    title: 'Sun, Moon and Planetary Orbits',
     subtitle: 'Why some days reward quick messages while others call for patience',
     figureKind: 'planetary_orbits',
-    figureTag: 'ORBITAL SKY MAP & DAILY SPEED',
+    figureTag: 'ORBITAL SKY MAP AND DAILY SPEED',
     metrics: [
       { label: 'Mercury', value: '1.46 deg/day', pct: 82, note: 'Fast talks and quick shifts' },
       { label: 'Sun', value: '1.01 deg/day', pct: 58, note: 'Core daily focus' },
@@ -77,10 +77,10 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
   },
   {
     code: '02 // EMOTIONAL WAVE & LIFE DIRECTION',
-    title: '27.3-Day Emotional Tide & Growth Compass',
+    title: '27.3-Day Emotional Tide and Growth Compass',
     subtitle: 'Separating passing mood swings from where your life is actually heading',
     figureKind: 'lunar_nodes',
-    figureTag: 'EMOTIONAL TIDE & LIFE DIRECTION',
+    figureTag: 'EMOTIONAL TIDE AND LIFE DIRECTION',
     metrics: [
       {
         label: 'Emotional Sensitivity',
@@ -92,13 +92,13 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
         label: 'Direction Forward',
         value: 'New Growth',
         pct: 72,
-        note: 'North Node - where to lean in',
+        note: 'North Node: where to lean in',
       },
       {
         label: 'Comfort Zone',
         value: 'Old Habits',
         pct: 42,
-        note: 'South Node - what to release',
+        note: 'South Node: what to release',
       },
     ],
     insight:
@@ -124,28 +124,28 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
   },
   {
     code: '04 // WORK VS. RELATIONSHIPS',
-    title: 'Career Ambition & Relationship Balance',
+    title: 'Career Ambition and Relationship Balance',
     subtitle: 'Where your energy is being pulled between public goals and personal bonds',
     figureKind: 'house_axes',
-    figureTag: 'LIFE ARENA FOCUS',
+    figureTag: 'CAREER VS. PARTNERSHIP BALANCE',
     metrics: [
       {
-        label: 'Career and Reputation (10th House)',
-        value: '74% active',
+        label: 'Career Arena (10th)',
+        value: '74% focus',
         pct: 74,
-        note: 'Visibility, work decisions, public standing',
+        note: 'Work goals and visibility',
       },
       {
-        label: 'One-on-One Bonds (7th House)',
-        value: '88% active',
+        label: 'Partnership Arena (7th)',
+        value: '88% focus',
         pct: 88,
-        note: 'Partnerships, trust, mutual agreements',
+        note: 'Close bonds and agreements',
       },
       {
-        label: 'Tug-of-War Balance',
-        value: 'High focus',
+        label: 'Boundary Balance',
+        value: '64% steady',
         pct: 64,
-        note: 'Needs clear boundaries between work and personal time',
+        note: 'Spacing work from home',
       },
     ],
     insight:
@@ -155,7 +155,7 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
   },
   {
     code: '05 // BOUNDARIES & DIRECT ANSWER',
-    title: 'Non-Negotiable Boundaries & Final Verdict',
+    title: 'Non-Negotiable Boundaries and Final Verdict',
     subtitle: 'Bringing every sky signal together to answer your exact question',
     figureKind: 'lilith_drift',
     figureTag: 'FINAL SYNTHESIS FOR YOUR QUESTION',
@@ -164,19 +164,19 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
         label: 'Boundary Clarity',
         value: 'Strong signal',
         pct: 89,
-        note: 'Where you should not compromise your peace',
+        note: 'Where you protect your peace',
       },
       {
         label: '5-Day Shift',
         value: 'Steady progress',
         pct: 58,
-        note: 'How the situation evolves across the next 5 days',
+        note: 'How the next 5 days unfold',
       },
       {
         label: 'Direct Answer',
         value: 'Tailored to you',
         pct: 84,
-        note: 'Clear takeaway, cautions, and one practical next step',
+        note: 'Takeaway, cautions and next step',
       },
     ],
     insight:
@@ -210,19 +210,19 @@ const READER_REVIEWS = [
 const WHAT_YOU_GET_TODAY = [
   {
     icon: FileText,
-    title: 'Personal Inquiry Cover & Calibration',
+    title: 'Personal Inquiry Cover and Calibration',
     description:
       'Frames your exact question alongside your zodiac sign and five-day timing horizon.',
   },
   {
     icon: Sun,
-    title: 'Sun Sign Rhythm & Daily Pace',
+    title: 'Sun Sign Rhythm and Daily Pace',
     description:
       'Plain-English breakdown of your sign natural tempo and which days favor fast action versus patience.',
   },
   {
     icon: Moon,
-    title: '27.3-Day Emotional Tide & Growth Compass',
+    title: '27.3-Day Emotional Tide and Growth Compass',
     description:
       'Shows when emotional sensitivity peaks versus where long-term growth is calling you forward.',
   },
@@ -234,13 +234,13 @@ const WHAT_YOU_GET_TODAY = [
   },
   {
     icon: Scale,
-    title: 'Career & Relationship Focus',
+    title: 'Career and Relationship Focus',
     description:
       'Highlights active pressures across work, reputation, and close partnerships with practical clarity.',
   },
   {
     icon: ShieldCheck,
-    title: 'Boundaries & Direct Verdict',
+    title: 'Boundaries and Direct Verdict',
     description:
       'Brings every signal together into a direct answer to your question, cautions, and one clear next step.',
   },
@@ -313,21 +313,53 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
       <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
         <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
           <span>{slide.figureTag}</span>
-          <span className="text-champagne-200">Closer = Stronger</span>
+          <span className="text-champagne-200">5-Day Curve</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 items-end h-32 pt-2 px-1">
+        <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3.5 space-y-2">
+          <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+            <span>Wider gap</span>
+            <span className="text-champagne-200">Narrower gap = Peak timing</span>
+          </div>
+          <svg viewBox="0 0 280 86" className="w-full h-20 overflow-visible">
+            <defs>
+              <linearGradient id="orbAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="rgba(229,190,123,0.32)" />
+                <stop offset="100%" stopColor="rgba(229,190,123,0.0)" />
+              </linearGradient>
+            </defs>
+            <line x1="20" y1="72" x2="260" y2="72" stroke="rgba(255,255,255,0.1)" />
+            <path
+              d="M 20 56 C 85 52, 115 36, 140 34 C 175 31, 215 16, 260 12 L 260 72 L 20 72 Z"
+              fill="url(#orbAreaGrad)"
+            />
+            <path
+              d="M 20 56 C 85 52, 115 36, 140 34 C 175 31, 215 16, 260 12"
+              fill="none"
+              stroke="#e5be7b"
+              strokeWidth="2.4"
+            />
+            <circle cx="20" cy="56" r="4.5" fill="#cbd5e1" />
+            <circle cx="140" cy="34" r="4.5" fill="#e5be7b" />
+            <circle cx="260" cy="12" r="5" fill="#fde68a" />
+            <text x="16" y="84" fill="#94a3b8" fontSize="9" fontFamily="monospace">
+              Day 1
+            </text>
+            <text x="128" y="84" fill="#cbd5e1" fontSize="9" fontFamily="monospace">
+              Day 3
+            </text>
+            <text x="236" y="84" fill="#fde68a" fontSize="9" fontFamily="monospace">
+              Day 5
+            </text>
+          </svg>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
           {slide.metrics.map((m) => (
-            <div key={m.label} className="flex flex-col items-center gap-1.5 h-full justify-end">
-              <span className="text-[11px] font-mono text-champagne-200">{m.value}</span>
-              <div className="w-full rounded-t-lg bg-white/[0.05] border border-white/[0.08] flex items-end overflow-hidden h-16">
-                <div
-                  className="w-full rounded-t-md bg-gradient-to-t from-champagne-500/50 to-champagne-200 transition-all duration-300"
-                  style={{ height: `${m.pct}%` }}
-                />
-              </div>
-              <span className="text-[11px] font-mono text-slate-200">{m.label}</span>
-              {m.note && <span className="text-[10px] text-slate-400 text-center">{m.note}</span>}
+            <div key={m.label} className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
+              <p className="text-[10px] font-mono text-slate-400">{m.label}</p>
+              <p className="text-xs font-mono text-champagne-200 mt-0.5">{m.value}</p>
+              {m.note && <p className="text-[10px] text-slate-400 mt-0.5">{m.note}</p>}
             </div>
           ))}
         </div>
@@ -335,37 +367,82 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
     );
   }
 
+  // Page 4: Axis balance plot (Career vs. Partnership vs. Boundaries) without horizontal bars
   if (slide.figureKind === 'house_axes') {
     return (
-      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-3.5">
+      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
         <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
           <span>{slide.figureTag}</span>
-          <span className="text-champagne-200">Life Arenas</span>
+          <span className="text-champagne-200">Axis Plot</span>
         </div>
 
-        <div className="space-y-3">
-          {slide.metrics.map((m, i) => (
-            <div
-              key={m.label}
-              className="rounded-xl bg-white/[0.025] border border-white/[0.06] p-3 space-y-1.5"
+        <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3">
+          <svg viewBox="0 0 220 150" className="w-full h-36 overflow-visible">
+            <polygon
+              points="110,18 190,118 30,118"
+              fill="none"
+              stroke="rgba(255,255,255,0.12)"
+              strokeDasharray="3 3"
+            />
+            <polygon
+              points="110,44 164,104 56,104"
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+            />
+            <line x1="110" y1="18" x2="110" y2="118" stroke="rgba(255,255,255,0.08)" />
+            <line x1="30" y1="118" x2="175" y2="38" stroke="rgba(255,255,255,0.08)" />
+            <line x1="190" y1="118" x2="45" y2="38" stroke="rgba(255,255,255,0.08)" />
+
+            <polygon
+              points="110,44 178,111 59,101"
+              fill="rgba(229,190,123,0.22)"
+              stroke="#e5be7b"
+              strokeWidth="2"
+            />
+
+            <circle cx="110" cy="44" r="4.5" fill="#fbbf24" />
+            <circle cx="178" cy="111" r="4.5" fill="#fde68a" />
+            <circle cx="59" cy="101" r="4.5" fill="#7dd3fc" />
+
+            <text
+              x="110"
+              y="12"
+              textAnchor="middle"
+              fill="#fbbf24"
+              fontSize="8.5"
+              fontFamily="monospace"
             >
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-champagne-100">{m.label}</span>
-                <span className="text-champagne-300">{m.value}</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${
-                    i === 0
-                      ? 'bg-amber-300/80'
-                      : i === 1
-                        ? 'bg-champagne-300'
-                        : 'bg-sky-300/75'
-                  }`}
-                  style={{ width: `${m.pct}%` }}
-                />
-              </div>
-              {m.note && <p className="text-[11px] text-slate-400">{m.note}</p>}
+              Career (74%)
+            </text>
+            <text
+              x="194"
+              y="132"
+              textAnchor="end"
+              fill="#fde68a"
+              fontSize="8.5"
+              fontFamily="monospace"
+            >
+              Bonds (88%)
+            </text>
+            <text
+              x="26"
+              y="132"
+              textAnchor="start"
+              fill="#7dd3fc"
+              fontSize="8.5"
+              fontFamily="monospace"
+            >
+              Boundaries (64%)
+            </text>
+          </svg>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {slide.metrics.map((m) => (
+            <div key={m.label} className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
+              <p className="text-[10px] font-mono text-slate-400">{m.label}</p>
+              <p className="text-xs font-mono text-champagne-200 mt-0.5">{m.value}</p>
+              {m.note && <p className="text-[10px] text-slate-400 mt-0.5">{m.note}</p>}
             </div>
           ))}
         </div>
@@ -375,33 +452,123 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
 
   if (slide.figureKind === 'lilith_drift') {
     return (
-      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-3.5">
+      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
         <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
           <span>{slide.figureTag}</span>
-          <span className="text-champagne-200">Your Verdict</span>
+          <span className="text-champagne-200">Signal Balance</span>
         </div>
 
-        <div className="space-y-2.5">
-          {slide.metrics.map((m) => (
-            <div
-              key={m.label}
-              className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3.5 py-2.5"
+        <div className="flex flex-col sm:flex-row items-center gap-4">
+          <svg viewBox="0 0 160 160" className="w-36 h-36 shrink-0">
+            <circle
+              cx="80"
+              cy="80"
+              r="58"
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth="10"
+            />
+            <circle
+              cx="80"
+              cy="80"
+              r="42"
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth="10"
+            />
+            <circle
+              cx="80"
+              cy="80"
+              r="26"
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth="10"
+            />
+            <circle
+              cx="80"
+              cy="80"
+              r="58"
+              fill="none"
+              stroke="#fde68a"
+              strokeWidth="10"
+              strokeDasharray="324 365"
+              strokeLinecap="round"
+              transform="rotate(-90 80 80)"
+            />
+            <circle
+              cx="80"
+              cy="80"
+              r="42"
+              fill="none"
+              stroke="#e5be7b"
+              strokeWidth="10"
+              strokeDasharray="222 264"
+              strokeLinecap="round"
+              transform="rotate(-90 80 80)"
+            />
+            <circle
+              cx="80"
+              cy="80"
+              r="26"
+              fill="none"
+              stroke="#7dd3fc"
+              strokeWidth="10"
+              strokeDasharray="95 163"
+              strokeLinecap="round"
+              transform="rotate(-90 80 80)"
+            />
+            <text
+              x="80"
+              y="77"
+              textAnchor="middle"
+              fill="#fef3c7"
+              fontSize="11"
+              fontFamily="monospace"
             >
-              <div>
-                <p className="text-xs font-mono text-champagne-100">{m.label}</p>
-                {m.note && <p className="text-[11px] text-slate-400">{m.note}</p>}
+              89%
+            </text>
+            <text
+              x="80"
+              y="91"
+              textAnchor="middle"
+              fill="#94a3b8"
+              fontSize="7.5"
+              fontFamily="monospace"
+            >
+              CLARITY
+            </text>
+          </svg>
+
+          <div className="flex-1 w-full space-y-2">
+            {slide.metrics.map((m, idx) => (
+              <div
+                key={m.label}
+                className="rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2 space-y-0.5"
+              >
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span
+                    className={
+                      idx === 0
+                        ? 'text-amber-200'
+                        : idx === 1
+                          ? 'text-sky-300'
+                          : 'text-champagne-200'
+                    }
+                  >
+                    {m.label}
+                  </span>
+                  <span className="text-champagne-100">{m.value}</span>
+                </div>
+                {m.note && <p className="text-[10px] text-slate-400">{m.note}</p>}
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-champagne-400/10 border border-champagne-400/25 text-xs font-mono text-champagne-200 shrink-0">
-                {m.value}
-              </span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
-  // Celestial orbital diagram depicting the Sun and surrounding planets
+  // Page 1: Celestial orbital diagram depicting the Sun and surrounding planets
   return (
     <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
       <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
@@ -444,30 +611,25 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
             strokeDasharray="2 3"
           />
 
-          {/* Central Sun + Moon */}
           <circle cx="90" cy="90" r="12" fill="#f59e0b" />
           <circle cx="90" cy="90" r="16" fill="rgba(245,158,11,0.18)" />
           <circle cx="104" cy="80" r="3.5" fill="#e2e8f0" />
 
-          {/* Mercury */}
           <circle cx="116" cy="90" r="4.5" fill="#cbd5e1" />
           <text x="122" y="87" fill="#cbd5e1" fontSize="8" fontFamily="monospace">
             Mercury
           </text>
 
-          {/* Venus */}
           <circle cx="52" cy="68" r="5.5" fill="#f3d69d" />
           <text x="16" y="64" fill="#f3d69d" fontSize="8" fontFamily="monospace">
             Venus
           </text>
 
-          {/* Earth */}
           <circle cx="136" cy="130" r="6" fill="#38bdf8" />
           <text x="143" y="133" fill="#7dd3fc" fontSize="8" fontFamily="monospace">
             Earth
           </text>
 
-          {/* Mars */}
           <circle cx="24" cy="134" r="5" fill="#fb7185" />
           <text x="8" y="146" fill="#fda4af" fontSize="8" fontFamily="monospace">
             Mars
@@ -767,7 +929,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
       <StarryBackground />
 
       <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-14">
-        {/* Header Bar */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
           <button
             type="button"
@@ -812,7 +973,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           </div>
         </header>
 
-        {/* 1. Primary Focal Point: "On the Way" Card vs. Request Form */}
         {readingAlreadyRequested ? (
           <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-6 sm:p-10 shadow-2xl space-y-6">
             <div className="space-y-2.5">
@@ -837,7 +997,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
               </div>
             )}
 
-            {/* Single Centered CTA Button */}
             <div className="flex justify-center pt-2">
               <button
                 type="button"
@@ -957,7 +1116,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           </section>
         )}
 
-        {/* 2. Horizontal Slide Showcase with Full-Height Left and Right Edge Touch Zones */}
         <section ref={dailyReadingRef} id="daily-reading" className="space-y-5">
           <div className="space-y-1.5">
             <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
@@ -972,7 +1130,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           </div>
 
           <div className="relative">
-            {/* Left Edge Touch Zone */}
             <button
               type="button"
               onClick={() => scrollToSlide(activeSlide - 1)}
@@ -982,7 +1139,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
               <ChevronLeft className="w-5 h-5" />
             </button>
 
-            {/* Right Edge Touch Zone */}
             <button
               type="button"
               onClick={() => scrollToSlide(activeSlide + 1)}
@@ -1030,7 +1186,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
             </div>
           </div>
 
-          {/* Slide Dots */}
           <div className="flex items-center justify-center gap-2">
             {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
               <button
@@ -1048,7 +1203,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           </div>
         </section>
 
-        {/* 3. Reader Reviews (Above "What You Get Today") */}
         <section className="rounded-3xl border border-white/[0.08] bg-slate-900/55 p-6 sm:p-8 space-y-6">
           <div className="space-y-1.5">
             <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
@@ -1086,7 +1240,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           </div>
         </section>
 
-        {/* 4. What You Get Today */}
         <section className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-6 sm:p-8 space-y-6">
           <div className="space-y-1.5">
             <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
@@ -1119,7 +1272,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           </div>
         </section>
 
-        {/* 5. Account & Subscription Settings (Hidden Until Account Button Is Clicked) */}
         {user && accountOpen && (
           <section ref={accountSectionRef} id="account-settings" className="pt-2">
             <AccountSettings />
@@ -1127,7 +1279,6 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
         )}
       </div>
 
-      {/* Floating Request CTA when user hasn't requested a reading yet */}
       {!readingAlreadyRequested && showFloatingRequestBtn && (
         <div className="fixed bottom-5 inset-x-0 z-30 flex justify-center px-4 pointer-events-none">
           <button
