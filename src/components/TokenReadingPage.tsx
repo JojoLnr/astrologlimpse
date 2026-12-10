@@ -120,7 +120,7 @@ function normalizeSections(value: unknown): Array<{ title: string; body: string 
 const INTRO_SUBSCRIPTION_PRICE_ID: string = String(
   import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
     import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
-    'price_67890_sub_id',
+    'price_1U2UjIHtzNB13yyaN1rnf69N',
 );
 
 export function TokenReadingPage({
