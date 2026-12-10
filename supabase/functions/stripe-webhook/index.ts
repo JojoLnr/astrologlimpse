@@ -6,7 +6,7 @@ const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY')!;
 const stripeWebhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')!;
 const stripe = new Stripe(stripeSecret, {
   appInfo: {
-    name: 'Bolt Integration',
+    name: 'Astrologlimpse',
     version: '1.0.0',
   },
 });
@@ -27,7 +27,6 @@ Deno.serve(async (req) => {
     }
 
     const signature = req.headers.get('stripe-signature');
-
     if (!signature) {
       return new Response('No signature found', { status: 400 });
     }
@@ -35,7 +34,6 @@ Deno.serve(async (req) => {
     const body = await req.text();
 
     let event: Stripe.Event;
-
     try {
       event = await stripe.webhooks.constructEventAsync(body, signature, stripeWebhookSecret);
     } catch (error: any) {
@@ -55,117 +53,129 @@ Deno.serve(async (req) => {
 });
 
 async function handleEvent(event: Stripe.Event) {
-  const stripeData = event?.data?.object ?? {};
+  const stripeData = event?.data?.object as Record<string, any> | undefined;
   if (!stripeData) {
     return;
   }
 
-  if (!('customer' in stripeData)) {
+  if (event.type === 'payment_intent.succeeded' && stripeData.invoice === null) {
     return;
   }
 
-  if (event.type === 'payment_intent.succeeded' && (stripeData as any).invoice === null) {
+  const customerId =
+    typeof stripeData.customer === 'string' ? stripeData.customer : null;
+
+  if (!customerId) {
     return;
   }
-
-  const { customer: customerId } = stripeData;
-
-  if (!customerId || typeof customerId !== 'string') {
-    console.error(`No customer received on event: ${JSON.stringify(event)}`);
-    return;
-  }
-
-  let isSubscription = true;
 
   if (event.type === 'checkout.session.completed') {
-    const { mode } = stripeData as Stripe.Checkout.Session;
-    isSubscription = mode === 'subscription';
-    console.info(
-      `Processing ${isSubscription ? 'subscription' : 'one-time payment'} checkout session`,
-    );
+    const session = stripeData as Stripe.Checkout.Session;
+    const userEmail = (
+      session.customer_details?.email ||
+      session.customer_email ||
+      session.metadata?.user_email ||
+      'unknown@example.com'
+    )
+      .trim()
+      .toLowerCase();
+
+    const userQuery =
+      session.metadata?.reading_token ||
+      session.metadata?.user_query ||
+      session.client_reference_id ||
+      null;
+
+    if (session.mode === 'subscription') {
+      await supabase.from('purchases').upsert(
+        {
+          user_email: userEmail,
+          stripe_session_id: session.id,
+          product_name:
+            session.metadata?.product_name ||
+            'Daily Horoscope + 10 Pages Weekly Report ($0.99 Intro -> $9.99/mo)',
+          user_query: userQuery,
+          amount_paid: typeof session.amount_total === 'number' ? session.amount_total / 100 : 0,
+          currency: (session.currency || 'usd').toUpperCase(),
+          status: session.payment_status || 'paid',
+        },
+        { onConflict: 'stripe_session_id' },
+      );
+
+      await syncCustomerFromStripe(customerId);
+      return;
+    }
+
+    if (session.mode === 'payment' && session.payment_status === 'paid') {
+      try {
+        const lineItems = await stripe.checkout.sessions.listLineItems(session.id);
+        const productName = lineItems.data[0]?.description || 'Astrologlimpse Reading';
+
+        const { error: orderError } = await supabase.from('stripe_orders').insert({
+          checkout_session_id: session.id,
+          payment_intent_id:
+            typeof session.payment_intent === 'string' ? session.payment_intent : null,
+          customer_id: customerId,
+          amount_subtotal: session.amount_subtotal ?? 0,
+          amount_total: session.amount_total ?? 0,
+          currency: session.currency || 'usd',
+          payment_status: session.payment_status,
+          status: 'completed',
+        });
+
+        if (orderError) {
+          console.error('Error inserting order:', orderError);
+          return;
+        }
+
+        const { error: purchaseError } = await supabase.from('purchases').upsert(
+          {
+            user_email: userEmail,
+            stripe_session_id: session.id,
+            product_name: productName,
+            user_query: userQuery,
+            amount_paid: session.amount_total ? session.amount_total / 100 : 0,
+            currency: (session.currency || 'usd').toUpperCase(),
+            status: session.payment_status,
+          },
+          { onConflict: 'stripe_session_id' },
+        );
+
+        if (purchaseError) {
+          console.error('Error inserting purchase record:', purchaseError);
+        }
+
+        const { data: customerRow } = await supabase
+          .from('stripe_customers')
+          .select('user_id')
+          .eq('customer_id', customerId)
+          .maybeSingle();
+
+        const targetUserId = customerRow?.user_id || session.metadata?.user_id || null;
+
+        if (targetUserId) {
+          await supabase
+            .from('profiles')
+            .update({
+              weekly_unlocked_until: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+            })
+            .eq('id', targetUserId);
+        }
+      } catch (error) {
+        console.error('Error processing one-time payment:', error);
+      }
+    }
+    return;
   }
 
-  const { mode, payment_status } = stripeData as Stripe.Checkout.Session;
-
-  if (isSubscription) {
-    console.info(`Starting subscription sync for customer: ${customerId}`);
+  if (
+    event.type === 'customer.subscription.created' ||
+    event.type === 'customer.subscription.updated' ||
+    event.type === 'customer.subscription.deleted' ||
+    event.type === 'invoice.paid' ||
+    event.type === 'invoice.payment_failed'
+  ) {
     await syncCustomerFromStripe(customerId);
-  } else if (mode === 'payment' && payment_status === 'paid') {
-    try {
-      const session = stripeData as Stripe.Checkout.Session;
-      const {
-        id: checkout_session_id,
-        payment_intent,
-        amount_subtotal,
-        amount_total,
-        currency,
-      } = session;
-
-      const userEmail =
-        session.customer_details?.email || session.customer_email || 'unknown@example.com';
-
-      const lineItems = await stripe.checkout.sessions.listLineItems(checkout_session_id);
-      const productName = lineItems.data[0]?.description || 'Astrologlimpse Reading';
-
-      const userQuery = session.metadata?.user_query || session.client_reference_id || null;
-
-      const { error: orderError } = await supabase.from('stripe_orders').insert({
-        checkout_session_id,
-        payment_intent_id: payment_intent,
-        customer_id: customerId,
-        amount_subtotal,
-        amount_total,
-        currency,
-        payment_status,
-        status: 'completed',
-      });
-
-      if (orderError) {
-        console.error('Error inserting order:', orderError);
-        return;
-      }
-
-      const { error: purchaseError } = await supabase.from('purchases').insert({
-        user_email: userEmail,
-        stripe_session_id: checkout_session_id,
-        product_name: productName,
-        user_query: userQuery,
-        amount_paid: amount_total ? amount_total / 100 : 0,
-        currency: currency || 'usd',
-        status: payment_status,
-      });
-
-      if (purchaseError) {
-        console.error('Error inserting purchase record:', purchaseError);
-      } else {
-        console.info(`Successfully logged purchase for session: ${checkout_session_id}`);
-      }
-
-      console.info(`Successfully processed one-time payment for session: ${checkout_session_id}`);
-
-      const { data: customerRow } = await supabase
-        .from('stripe_customers')
-        .select('user_id')
-        .eq('customer_id', customerId)
-        .maybeSingle();
-
-      if (customerRow?.user_id) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .update({
-            weekly_unlocked_until: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          })
-          .eq('id', customerRow.user_id);
-
-        if (profileError) {
-          console.error('Error updating profile weekly unlock:', profileError);
-        } else {
-          console.info(`Granted weekly unlock for user ${customerRow.user_id}`);
-        }
-      }
-    } catch (error) {
-      console.error('Error processing one-time payment:', error);
-    }
   }
 }
 
@@ -179,8 +189,7 @@ async function syncCustomerFromStripe(customerId: string) {
     });
 
     if (subscriptions.data.length === 0) {
-      console.info(`No active subscriptions found for customer: ${customerId}`);
-      const { error: noSubError } = await supabase.from('stripe_subscriptions').upsert(
+      await supabase.from('stripe_subscriptions').upsert(
         {
           customer_id: customerId,
           status: 'not_started',
@@ -190,9 +199,17 @@ async function syncCustomerFromStripe(customerId: string) {
         },
       );
 
-      if (noSubError) {
-        console.error('Error updating subscription status:', noSubError);
-        throw new Error('Failed to update subscription status in database');
+      const { data: customerRow } = await supabase
+        .from('stripe_customers')
+        .select('user_id')
+        .eq('customer_id', customerId)
+        .maybeSingle();
+
+      if (customerRow?.user_id) {
+        await supabase
+          .from('profiles')
+          .update({ subscription_status: 'none' })
+          .eq('id', customerRow.user_id);
       }
       return;
     }
