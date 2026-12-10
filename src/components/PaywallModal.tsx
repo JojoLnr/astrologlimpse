@@ -7,12 +7,11 @@ interface PaywallModalProps {
   onClose: () => void;
 }
 
-const MONTHLY_999_PRICE_ID =
-  String(
-    import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
-      import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
-      'price_999_monthly_id',
-  );
+const MONTHLY_999_PRICE_ID = String(
+  import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
+    import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
+    'price_1U2UjIHtzNB13yyaN1rnf69N',
+);
 
 export function PaywallModal({ open, onClose }: PaywallModalProps) {
   const [loading, setLoading] = useState(false);
@@ -65,10 +64,7 @@ export function PaywallModal({ open, onClose }: PaywallModalProps) {
             disabled={loading}
             className="w-full text-left rounded-xl border border-champagne-400/25 bg-gradient-to-br from-champagne-400/[0.08] to-transparent p-4 hover:border-champagne-400/45 transition-all duration-300 disabled:opacity-50 relative overflow-hidden"
           >
-            <div className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-champagne-400/15 border border-champagne-400/25 text-[10px] text-champagne-200 font-medium tracking-[0.1em] uppercase">
-              $9 Off First Month
-            </div>
-            <div className="flex items-center justify-between gap-3 pr-20">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-champagne-400/[0.1] border border-champagne-400/20 flex items-center justify-center">
                   <Crown className="w-5 h-5 text-champagne-300" />
