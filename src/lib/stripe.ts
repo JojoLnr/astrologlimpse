@@ -9,6 +9,29 @@ export interface CheckoutSessionOptions {
   readingToken?: string;
 }
 
+export async function trackDailyReadingClick(source = 'dashboard'): Promise<void> {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user?.id ?? null;
+
+    await supabase.from('daily_reading_clicks').insert({
+      user_id: userId,
+      source,
+    });
+
+    if (
+      typeof window !== 'undefined' &&
+      typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function'
+    ) {
+      (window as unknown as { gtag: (...args: unknown[]) => void }).gtag('event', 'daily_reading_click', {
+        source,
+      });
+    }
+  } catch {
+    // Do not block navigation or modal open if analytics logging fails
+  }
+}
+
 export async function createCheckoutSession(
   priceIdOrUrl: string,
   modeOrOptions: 'payment' | 'subscription' | CheckoutSessionOptions = 'subscription',
@@ -36,7 +59,7 @@ export async function createCheckoutSession(
     ? `?reading_token=${encodeURIComponent(options.readingToken)}`
     : '';
 
-  const { data, error } = await supabase.functions.invoke('create-checkout-session', {
+  const { data, error } = await supabase.functions.invoke('stripe-checkout', {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
