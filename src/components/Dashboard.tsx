@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { zodiacSigns } from '@/lib/zodiac';
@@ -151,7 +151,10 @@ const WHAT_YOU_GET_TODAY = [
 ];
 
 const trackLeadConversion = () => {
-  if (typeof window !== 'undefined' && typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function') {
+  if (
+    typeof window !== 'undefined' &&
+    typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function'
+  ) {
     (window as unknown as { gtag: (...args: unknown[]) => void }).gtag('event', 'conversion', {
       send_to: 'AW-718364257/20VjCLvyo5sdEOG8xdYC',
     });
@@ -218,6 +221,60 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
     };
   }, [user, selectedSign]);
 
+  const executeReadingSubmission = useCallback(
+    async (signValue: string, focusValue: string) => {
+      if (!user) return;
+      setSubmitting(true);
+      setGenError('');
+      try {
+        const generatedToken =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID().replace(/-/g, '')
+            : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+
+        const { data, error } = await supabase
+          .from('user_readings')
+          .insert({
+            user_id: user.id,
+            email: user.email,
+            zodiac_sign: signValue,
+            personal_focus: focusValue.trim(),
+            status: 'pending',
+            access_token: generatedToken,
+          })
+          .select('id, zodiac_sign, personal_focus, status, access_token, created_at')
+          .single();
+
+        if (error) {
+          throw error;
+        }
+
+        const tokenToUse = data?.access_token || generatedToken;
+        setLatestReading(data as UserReadingSummary);
+        setSubmittedToken(tokenToUse);
+        await refreshProfile();
+      } catch (err) {
+        setGenError(err instanceof Error ? err.message : 'Unable to submit your reading request.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [user, refreshProfile],
+  );
+
+  useEffect(() => {
+    if (!user || !profile) return;
+    const pendingSign = sessionStorage.getItem('pending_reading_sign');
+    const pendingFocus = sessionStorage.getItem('pending_reading_focus');
+    if (pendingSign && pendingFocus) {
+      sessionStorage.removeItem('pending_reading_sign');
+      sessionStorage.removeItem('pending_reading_focus');
+      setSelectedSign(pendingSign);
+      setPersonalFocus(pendingFocus);
+      void executeReadingSubmission(pendingSign, pendingFocus);
+    }
+  }, [user, profile, executeReadingSubmission]);
+
   const activeToken = submittedToken || latestReading?.access_token || null;
 
   const openReadingPage = (token: string) => {
@@ -233,9 +290,13 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
     }
   };
 
-  const handleSignIn = async () => {
+  const handleSignIn = async (savePendingRequest = false) => {
     setGenError('');
     setAuthRedirecting(true);
+    if (savePendingRequest && selectedSign && personalFocus.trim()) {
+      sessionStorage.setItem('pending_reading_sign', selectedSign);
+      sessionStorage.setItem('pending_reading_focus', personalFocus.trim());
+    }
     trackLeadConversion();
     const { error } = await signInWithGoogle();
     if (error) {
@@ -259,43 +320,11 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
     }
 
     if (!user) {
-      await handleSignIn();
+      await handleSignIn(true);
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const generatedToken =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID().replace(/-/g, '')
-          : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
-
-      const { data, error } = await supabase
-        .from('user_readings')
-        .insert({
-          user_id: user.id,
-          email: user.email,
-          zodiac_sign: selectedSign,
-          personal_focus: personalFocus.trim(),
-          status: 'pending',
-          access_token: generatedToken,
-        })
-        .select('id, zodiac_sign, personal_focus, status, access_token, created_at')
-        .single();
-
-      if (error) {
-        throw error;
-      }
-
-      const tokenToUse = data?.access_token || generatedToken;
-      setLatestReading(data as UserReadingSummary);
-      setSubmittedToken(tokenToUse);
-      await refreshProfile();
-    } catch (err) {
-      setGenError(err instanceof Error ? err.message : 'Unable to submit your reading request.');
-    } finally {
-      setSubmitting(false);
-    }
+    await executeReadingSubmission(selectedSign, personalFocus);
   };
 
   const scrollToSlide = (index: number) => {
@@ -367,16 +396,16 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
                 )}
                 <button
                   type="button"
-                  onClick={() => setShowAccountModal(true)}
+                  onClick={() => setShowAccountModal((prev) => !prev)}
                   className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-slate-300 hover:bg-white/[0.08] transition-all"
                 >
-                  Account
+                  {showAccountModal ? 'Hide Account' : 'Account'}
                 </button>
               </>
             ) : (
               <button
                 type="button"
-                onClick={handleSignIn}
+                onClick={() => handleSignIn(false)}
                 disabled={authRedirecting}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-champagne-400/15 border border-champagne-400/35 text-xs font-mono text-champagne-100 hover:bg-champagne-400/25 transition-all disabled:opacity-50"
               >
@@ -386,6 +415,10 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
             )}
           </div>
         </header>
+
+        {showAccountModal && user && (
+          <AccountSettings onNavigateHome={onNavigateHome} />
+        )}
 
         {/* 1. Primary Focal Point: Reading Request & Sign-Up */}
         <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-6 sm:p-10 shadow-2xl space-y-6">
@@ -652,20 +685,7 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
         </section>
       </div>
 
-      {showAccountModal && user && (
-        <AccountSettings
-          onClose={() => setShowAccountModal(false)}
-          onNavigateHome={onNavigateHome}
-        />
-      )}
-
-      {showPaywall && (
-        <PaywallModal
-          onClose={() => setShowPaywall(false)}
-          selectedSign={selectedSign || 'Libra'}
-          personalFocus={personalFocus}
-        />
-      )}
+      {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
     </div>
   );
 }
