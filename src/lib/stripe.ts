@@ -36,7 +36,7 @@ export async function createCheckoutSession(
     ? `?reading_token=${encodeURIComponent(options.readingToken)}`
     : '';
 
-  const { data, error } = await supabase.functions.invoke('stripe-checkout', {
+  const { data, error } = await supabase.functions.invoke('create-checkout-session', {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
