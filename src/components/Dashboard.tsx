@@ -21,6 +21,7 @@ import {
   Scale,
   ShieldCheck,
   FileText,
+  X,
 } from 'lucide-react';
 
 interface DashboardProps {
@@ -417,7 +418,17 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
         </header>
 
         {showAccountModal && user && (
-          <AccountSettings onNavigateHome={onNavigateHome} />
+          <div className="relative rounded-2xl">
+            <button
+              type="button"
+              onClick={() => setShowAccountModal(false)}
+              aria-label="Close account settings"
+              className="absolute top-5 right-5 z-10 p-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-slate-400 hover:text-champagne-100 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <AccountSettings />
+          </div>
         )}
 
         {/* 1. Primary Focal Point: Reading Request & Sign-Up */}
@@ -685,7 +696,7 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
         </section>
       </div>
 
-      {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
+      <PaywallModal open={showPaywall} onClose={() => setShowPaywall(false)} />
     </div>
   );
 }
