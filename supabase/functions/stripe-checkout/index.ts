@@ -24,7 +24,7 @@ const stripe = new Stripe(stripeSecret, {
 const INTRO_COUPON_ID = 'OneMonthTrial';
 const PRICE_SINGLE_DISCOUNT = Deno.env.get('STRIPE_SINGLE_PRICE_ID') ?? 'price_12345_single_id';
 const PRICE_SUBSCRIPTION_DISCOUNT =
-  Deno.env.get('STRIPE_MONTHLY_PRICE_ID') ?? 'price_67890_sub_id';
+  Deno.env.get('STRIPE_MONTHLY_PRICE_ID') ?? 'price_1U2UjIHtzNB13yyaN1rnf69N';
 
 function corsResponse(body: Record<string, unknown> | null, status = 200) {
   if (status === 204) {
@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
       }
       cancel_url = `${origin}/discount`;
     } else {
-      price_id = body.price_id;
+      price_id = body.price_id || PRICE_SUBSCRIPTION_DISCOUNT;
       mode = body.mode;
       success_url = body.success_url;
       cancel_url = body.cancel_url;
