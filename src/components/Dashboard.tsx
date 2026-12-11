@@ -1332,7 +1332,7 @@ export function Dashboard({
 
               <div className="space-y-4 pt-2 text-center">
                 <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
-                  Please allow <span className="text-champagne-200 font-medium">3 to 5 days</span> for your full report—we use that window to gather and calibrate all the planetary, lunar, and house alignment metrics necessary for your reading.
+                  Please allow <span className="text-champagne-200 font-medium">3 to 5 days</span> for your full report. We use that window to gather and calibrate all the planetary, lunar, and house alignment metrics necessary for your reading.
                 </p>
 
                 <div className="flex flex-wrap justify-center gap-3">
