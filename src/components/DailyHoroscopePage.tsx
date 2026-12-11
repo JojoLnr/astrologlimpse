@@ -23,6 +23,7 @@ interface DailyHoroscopePageProps {
   onNavigateDashboard: () => void;
 }
 
+
 interface HoroscopeFigure {
   figure_number?: number;
   title?: string;
