@@ -28,7 +28,7 @@ import {
 interface DashboardProps {
   onNavigateHome: () => void;
   onNavigateToReading?: (accessToken: string) => void;
-  onNavigateDaily?: => void;
+  onNavigateDaily?: () => void;
 }
 
 interface UserReadingSummary {
