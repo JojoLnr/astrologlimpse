@@ -1341,7 +1341,7 @@ export function Dashboard({
                     onClick={() => openReadingPage(activeToken)}
                     className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0"
                   >
-                    Open My Reading Page
+                    My Astrological Report
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
