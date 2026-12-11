@@ -182,7 +182,6 @@ export function DailyHoroscopePage({
         if (exactDateIdx >= 0) {
           setActiveIndex(exactDateIdx);
         } else {
-          // Rotate cleanly across available slots by day of month
           const dayRotationIdx = (new Date().getDate() - 1) % rows.length;
           setActiveIndex(dayRotationIdx);
         }
@@ -246,7 +245,7 @@ export function DailyHoroscopePage({
               onClick={() => setSignDropdownOpen((o) => !o)}
               className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-champagne-400/25 bg-midnight-800/80 hover:border-champagne-400/50 text-xs sm:text-sm text-champagne-100 transition-all"
             >
-              <ZodiacSymbol sign={signMeta.name} className="w-4 h-4 text-champagne-400" />
+              <ZodiacSymbol sign={signMeta} className="w-4 h-4 text-champagne-400" />
               <span className="font-medium">{signMeta.name}</span>
               <ChevronDown className="w-3.5 h-3.5 text-champagne-400/70" />
             </button>
@@ -267,7 +266,7 @@ export function DailyHoroscopePage({
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <ZodiacSymbol sign={sign.name} className="w-4 h-4 text-champagne-400" />
+                      <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-400" />
                       {sign.name}
                     </span>
                     <span className="text-[10px] text-slate-500">{sign.element}</span>
@@ -542,13 +541,7 @@ export function DailyHoroscopePage({
         )}
       </main>
 
-      {showPaywall && (
-        <PaywallModal
-          isOpen={showPaywall}
-          onClose={() => setShowPaywall(false)}
-          selectedSign={selectedSign}
-        />
-      )}
+      <PaywallModal open={showPaywall} onClose={() => setShowPaywall(false)} />
     </div>
   );
 }
