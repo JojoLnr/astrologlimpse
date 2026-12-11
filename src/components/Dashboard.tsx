@@ -862,7 +862,6 @@ export function Dashboard({
     const signToLoad =
       selectedSign ||
       latestReading?.zodiac_sign ||
-      (typeof profile?.zodiac_sign === 'string' && profile.zodiac_sign) ||
       'Capricorn';
 
     async function loadDailyTemplate() {
