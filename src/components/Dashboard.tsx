@@ -24,6 +24,7 @@ import {
   Mail,
   Star,
   Telescope,
+  Lock,
 } from 'lucide-react';
 
 interface DashboardProps {
@@ -39,6 +40,28 @@ interface UserReadingSummary {
   status?: string | null;
   access_token?: string | null;
   created_at?: string | null;
+}
+
+interface DailyTemplateData {
+  id?: string;
+  zodiac_sign?: string;
+  slot_index?: number;
+  title?: string;
+  skyStrip?: {
+    date?: string;
+    slot_index?: number;
+    highlights?: string[];
+    hook?: string;
+  };
+  figures?: Array<{
+    figure_number?: number;
+    title?: string;
+    celestial_objects?: string[];
+    numbers?: Record<string, unknown>;
+    why_we_look?: string;
+    what_numbers_mean?: string;
+  }>;
+  takeaway?: string;
 }
 
 type SlideFigureKind =
@@ -247,6 +270,83 @@ const WHAT_YOU_GET_TODAY = [
       'Brings every signal together into a direct answer to your question, cautions, and one clear next step.',
   },
 ];
+
+function parseJsonObject(val: unknown): Record<string, unknown> | null {
+  if (!val) return null;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  }
+  return typeof val === 'object' ? (val as Record<string, unknown>) : null;
+}
+
+function parseJsonArray(val: unknown): unknown[] {
+  if (!val) return [];
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return Array.isArray(val) ? val : [];
+}
+
+function normalizeTemplateRow(row: Record<string, unknown>): DailyTemplateData {
+  const payload = parseJsonObject(row.payload_json) || {};
+  const skyStripRaw =
+    parseJsonObject(row.sky_strip_json) ||
+    parseJsonObject(payload.sky_strip) ||
+    parseJsonObject(payload.skyStrip) ||
+    {};
+
+  const highlightsRaw = Array.isArray(skyStripRaw.highlights)
+    ? skyStripRaw.highlights.map((h) => String(h))
+    : [];
+
+  const figuresRaw = parseJsonArray(row.figures_json ?? payload.figures);
+  const figures = figuresRaw.map((item, idx) => {
+    const obj = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
+    return {
+      figure_number: typeof obj.figure_number === 'number' ? obj.figure_number : idx + 1,
+      title: typeof obj.title === 'string' ? obj.title : `Sky Figure ${idx + 1}`,
+      celestial_objects: Array.isArray(obj.celestial_objects)
+        ? obj.celestial_objects.map((c) => String(c))
+        : [],
+      numbers: parseJsonObject(obj.numbers) || {},
+      why_we_look: typeof obj.why_we_look === 'string' ? obj.why_we_look : undefined,
+      what_numbers_mean:
+        typeof obj.what_numbers_mean === 'string' ? obj.what_numbers_mean : undefined,
+    };
+  });
+
+  return {
+    id: typeof row.id === 'string' ? row.id : undefined,
+    zodiac_sign: typeof row.zodiac_sign === 'string' ? row.zodiac_sign : undefined,
+    slot_index: typeof row.slot_index === 'number' ? row.slot_index : undefined,
+    title:
+      (typeof row.title === 'string' && row.title) ||
+      (typeof payload.title === 'string' && payload.title) ||
+      undefined,
+    skyStrip: {
+      date: typeof skyStripRaw.date === 'string' ? skyStripRaw.date : undefined,
+      slot_index:
+        typeof skyStripRaw.slot_index === 'number' ? skyStripRaw.slot_index : undefined,
+      highlights: highlightsRaw,
+      hook: typeof skyStripRaw.hook === 'string' ? skyStripRaw.hook : undefined,
+    },
+    figures,
+    takeaway:
+      (typeof row.takeaway === 'string' && row.takeaway) ||
+      (typeof payload.takeaway === 'string' && payload.takeaway) ||
+      undefined,
+  };
+}
 
 const trackLeadConversion = () => {
   if (
@@ -675,6 +775,9 @@ export function Dashboard({
   const [activeSlide, setActiveSlide] = useState(0);
   const [showFloatingRequestBtn, setShowFloatingRequestBtn] = useState(false);
 
+  const [dailyTemplate, setDailyTemplate] = useState<DailyTemplateData | null>(null);
+  const [loadingDailyTemplate, setLoadingDailyTemplate] = useState(false);
+
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const dailyReadingRef = useRef<HTMLElement | null>(null);
   const requestSectionRef = useRef<HTMLElement | null>(null);
@@ -752,6 +855,53 @@ export function Dashboard({
       active = false;
     };
   }, [user]);
+
+  // Load daily horoscope template preview (for subscribers or teaser)
+  useEffect(() => {
+    let active = true;
+    const signToLoad =
+      selectedSign ||
+      latestReading?.zodiac_sign ||
+      (typeof profile?.zodiac_sign === 'string' && profile.zodiac_sign) ||
+      'Capricorn';
+
+    async function loadDailyTemplate() {
+      setLoadingDailyTemplate(true);
+      try {
+        const { data: rows } = await supabase
+          .from('horoscope_templates')
+          .select('*')
+          .eq('cadence', 'daily')
+          .ilike('zodiac_sign', signToLoad)
+          .order('slot_index', { ascending: true })
+          .limit(7);
+
+        if (!active) return;
+
+        if (rows && rows.length > 0) {
+          const todayIso = new Date().toISOString().slice(0, 10);
+          const matchedRow =
+            rows.find((r) => {
+              const norm = normalizeTemplateRow(r as Record<string, unknown>);
+              return norm.skyStrip?.date === todayIso;
+            }) || rows[0];
+
+          setDailyTemplate(normalizeTemplateRow(matchedRow as Record<string, unknown>));
+        } else {
+          setDailyTemplate(null);
+        }
+      } catch {
+        if (active) setDailyTemplate(null);
+      } finally {
+        if (active) setLoadingDailyTemplate(false);
+      }
+    }
+
+    void loadDailyTemplate();
+    return () => {
+      active = false;
+    };
+  }, [selectedSign, latestReading?.zodiac_sign, profile?.zodiac_sign]);
 
   const executeReadingSubmission = useCallback(
     async (signValue: string, focusValue: string) => {
@@ -860,7 +1010,7 @@ export function Dashboard({
     dailyReadingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const openDailyHoroscope = () => {
+  const handleDailyCtaClick = () => {
     if (!isSubscriber) {
       setShowPaywall(true);
       return;
@@ -942,6 +1092,26 @@ export function Dashboard({
     (z) => z.name.toLowerCase() === selectedSign.toLowerCase(),
   );
 
+  const previewSignName =
+    dailyTemplate?.zodiac_sign ||
+    selectedSign ||
+    latestReading?.zodiac_sign ||
+    'Capricorn';
+  const previewHighlights =
+    dailyTemplate?.skyStrip?.highlights && dailyTemplate.skyStrip.highlights.length > 0
+      ? dailyTemplate.skyStrip.highlights
+      : [
+          'Moon shifting across active degree',
+          'Mercury & Sun daily pacing window',
+          '5-day alignment tension tracking',
+        ];
+  const previewHook =
+    dailyTemplate?.skyStrip?.hook ||
+    'See how today’s planetary motion and lunar phase shift your timing.';
+  const previewTakeaway =
+    dailyTemplate?.takeaway ||
+    'Track high-clarity windows early and let slower alignments settle before locking in major decisions.';
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#04060b] text-slate-100 flex items-center justify-center relative overflow-hidden">
@@ -955,7 +1125,7 @@ export function Dashboard({
     <div className="relative min-h-screen bg-[#04060b] text-slate-100 selection:bg-champagne-400/20 overflow-x-hidden">
       <StarryBackground />
 
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-14">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
           <button
             type="button"
@@ -969,16 +1139,7 @@ export function Dashboard({
           <div className="flex items-center gap-3">
             {user ? (
               <>
-                {isSubscriber ? (
-                  <button
-                    type="button"
-                    onClick={openDailyHoroscope}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-champagne-400/15 border border-champagne-400/35 text-xs font-mono text-champagne-100 hover:bg-champagne-400/25 transition-all"
-                  >
-                    <Telescope className="w-3.5 h-3.5 text-champagne-300" />
-                    Today’s Horoscope
-                  </button>
-                ) : (
+                {!isSubscriber && (
                   <button
                     type="button"
                     onClick={() => setShowPaywall(true)}
@@ -1009,6 +1170,148 @@ export function Dashboard({
           </div>
         </header>
 
+        {/* Prominent Daily Reading Horoscope Box */}
+        <section
+          ref={dailyReadingRef}
+          id="daily-reading"
+          className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/90 via-[#0e1529]/90 to-slate-950/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl space-y-6"
+        >
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+                  <Telescope className="w-3.5 h-3.5" />
+                  Daily Reading Horoscope
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-slate-300">
+                  {previewSignName}
+                </span>
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+                {isSubscriber
+                  ? dailyTemplate?.title || `${previewSignName} Sky & Timing Brief`
+                  : `Today’s ${previewSignName} Daily Horoscope Preview`}
+              </h2>
+              <p className="text-sm text-slate-300 max-w-2xl">{previewHook}</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDailyCtaClick}
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)]"
+            >
+              {!isSubscriber && <Lock className="w-3.5 h-3.5" />}
+              {isSubscriber ? 'Open Daily Horoscope' : 'Unlock Daily Horoscope'}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {loadingDailyTemplate ? (
+            <div className="py-4 flex items-center gap-2.5 text-xs font-mono text-slate-400">
+              <Loader2 className="w-4 h-4 animate-spin text-champagne-300" />
+              Loading daily sky strip...
+            </div>
+          ) : isSubscriber ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {previewHighlights.slice(0, 3).map((item, i) => (
+                  <div
+                    key={`${item}-${i}`}
+                    className="rounded-2xl bg-black/45 border border-champagne-400/15 px-4 py-3 text-xs font-mono text-champagne-100"
+                  >
+                    {item}
+                  </div>
+                ))}
+              </div>
+
+              {dailyTemplate?.figures && dailyTemplate.figures.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {dailyTemplate.figures.slice(0, 2).map((fig, idx) => (
+                    <div
+                      key={`${fig.title}-${idx}`}
+                      className="rounded-2xl bg-black/35 border border-white/[0.07] p-4 space-y-1.5"
+                    >
+                      <p className="text-xs font-mono uppercase tracking-wider text-champagne-300">
+                        Figure {fig.figure_number ?? idx + 1}: {fig.title}
+                      </p>
+                      {fig.what_numbers_mean && (
+                        <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
+                          {fig.what_numbers_mean}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="rounded-2xl bg-champagne-400/[0.07] border border-champagne-400/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm text-champagne-100 leading-relaxed">
+                  <span className="font-mono uppercase text-[11px] tracking-wider text-champagne-300 mr-2">
+                    Daily Takeaway:
+                  </span>
+                  {previewTakeaway}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleDailyCtaClick}
+                  className="shrink-0 inline-flex items-center gap-1.5 text-xs font-mono text-champagne-300 hover:text-champagne-100"
+                >
+                  Read full edition <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+              <div className="rounded-2xl bg-black/45 border border-white/[0.07] p-4 space-y-2">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                  Today’s Sky Strip
+                </p>
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  {previewHighlights[0]}
+                </p>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {previewHighlights[1] || 'Daily degrees, speeds, and lunar timing windows.'}
+                </p>
+              </div>
+
+              <div className="relative rounded-2xl bg-black/45 border border-white/[0.07] p-4 space-y-2 overflow-hidden">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                  Daily Figures & Numbers
+                </p>
+                <p className="text-xs text-slate-300 blur-[3px] select-none">
+                  Phase separation angle, orbital speed shifts, and exact daily timing notes for{' '}
+                  {previewSignName}.
+                </p>
+                <div className="pt-1 inline-flex items-center gap-1.5 text-[11px] font-mono text-champagne-200">
+                  <Lock className="w-3 h-3 text-champagne-300" />
+                  Unlocked with Daily Pass
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-champagne-400/[0.08] border border-champagne-400/25 p-4 flex flex-col justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                    Why Open Today’s Edition
+                  </p>
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    Get daily timing cues, planetary pace shifts, and a clear takeaway without waiting for a full custom report.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPaywall(true)}
+                  className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-champagne-400/20 border border-champagne-400/40 text-xs font-mono text-champagne-100 hover:bg-champagne-400/30 transition-all"
+                >
+                  See Daily Horoscope Access
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Reading Status / Request Form */}
         {readingAlreadyRequested ? (
           <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-6 sm:p-10 shadow-2xl space-y-6">
             <div className="space-y-2.5">
@@ -1020,7 +1323,7 @@ export function Dashboard({
                 Your Reading Is on the Way
               </h1>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                You should have received an email already, and your full report will be there soon. In the meantime, you can explore your reading page and daily reading below.
+                You should have received an email already, and your full report will be there soon. In the meantime, you can explore your reading page and daily reading above.
               </p>
             </div>
 
@@ -1042,282 +1345,274 @@ export function Dashboard({
                 Open My Reading Page
                 <ArrowRight className="w-4 h-4" />
               </button>
-
-              {isSubscriber && (
-                <button
-                  type="button"
-                  onClick={openDailyHoroscope}
-                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white/[0.05] border border-champagne-400/35 text-champagne-100 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:bg-champagne-400/15"
-                >
-                  <Telescope className="w-4 h-4 text-champagne-300" />
-                  Today’s Horoscope
-                </button>
-              )}
             </div>
           </section>
         ) : (
-          <section
-            ref={requestSectionRef}
-            className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-6 sm:p-10 shadow-2xl space-y-6"
-          >
-            <div className="space-y-2">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
-                <Sparkles className="w-3.5 h-3.5" />
-                Personal Reading Request
-              </span>
-              <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
-                {user
-                  ? 'Request Your Personal Reading'
-                  : 'Enter Your Question and Sign Up for Your Reading'}
-              </h1>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                Choose your zodiac sign and share what is weighing on your mind. Once submitted, we will send your full report by email and unlock your personal reading page.
-              </p>
-            </div>
+          <>
+            <section
+              ref={requestSectionRef}
+              className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-6 sm:p-10 shadow-2xl space-y-6"
+            >
+              <div className="space-y-2">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Personal Reading Request
+                </span>
+                <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
+                  {user
+                    ? 'Request Your Personal Reading'
+                    : 'Enter Your Question and Sign Up for Your Reading'}
+                </h1>
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                  Choose your zodiac sign and share what is weighing on your mind. Once submitted, we will send your full report by email and unlock your personal reading page.
+                </p>
+              </div>
 
-            <form onSubmit={handleSubmitRequest} className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="relative sm:col-span-1">
-                  <label className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2">
-                    Zodiac Sign
-                  </label>
+              <form onSubmit={handleSubmitRequest} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="relative sm:col-span-1">
+                    <label className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2">
+                      Zodiac Sign
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setSignDropdownOpen((o) => !o)}
+                      className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-black/50 border border-white/[0.1] text-sm font-serif text-champagne-50 hover:border-champagne-400/40 transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {chosenSignObj ? (
+                          <>
+                            <ZodiacSymbol sign={chosenSignObj} className="w-4 h-4 text-champagne-300" />
+                            {chosenSignObj.name}
+                          </>
+                        ) : (
+                          <span className="text-slate-400">Select sign</span>
+                        )}
+                      </span>
+                      <ChevronDown className="w-4 h-4 text-champagne-300" />
+                    </button>
+
+                    {signDropdownOpen && (
+                      <div className="absolute z-20 mt-1.5 w-full max-h-60 overflow-y-auto rounded-xl bg-slate-950 border border-champagne-400/25 shadow-2xl py-1">
+                        {zodiacSigns.map((sign) => (
+                          <button
+                            key={sign.name}
+                            type="button"
+                            onClick={() => {
+                              setSelectedSign(sign.name);
+                              setSignDropdownOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between px-4 py-2 text-left text-sm font-serif text-slate-200 hover:bg-champagne-400/10 hover:text-champagne-100"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-300" />
+                              {sign.name}
+                            </span>
+                            {selectedSign === sign.name && (
+                              <Check className="w-4 h-4 text-champagne-300" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="dashboard-personal-focus"
+                      className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2"
+                    >
+                      Your Question or Situation
+                    </label>
+                    <textarea
+                      id="dashboard-personal-focus"
+                      rows={3}
+                      value={personalFocus}
+                      onChange={(e) => setPersonalFocus(e.target.value)}
+                      placeholder="Tell us what you want us to examine, such as a relationship crossroads, career decision, or turning point..."
+                      className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                {genError && (
+                  <p className="text-xs font-mono text-red-300">{genError}</p>
+                )}
+
+                <div className="flex justify-center pt-1">
                   <button
-                    type="button"
-                    onClick={() => setSignDropdownOpen((o) => !o)}
-                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-black/50 border border-white/[0.1] text-sm font-serif text-champagne-50 hover:border-champagne-400/40 transition-colors"
+                    type="submit"
+                    disabled={submitting || authRedirecting}
+                    className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
                   >
-                    <span className="flex items-center gap-2.5">
-                      {chosenSignObj ? (
-                        <>
-                          <ZodiacSymbol sign={chosenSignObj} className="w-4 h-4 text-champagne-300" />
-                          {chosenSignObj.name}
-                        </>
-                      ) : (
-                        <span className="text-slate-400">Select sign</span>
-                      )}
-                    </span>
-                    <ChevronDown className="w-4 h-4 text-champagne-300" />
+                    {(submitting || authRedirecting) && (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    )}
+                    {user ? 'Request My Reading' : 'Sign Up and Request Reading'}
+                    <ArrowRight className="w-4 h-4" />
                   </button>
-
-                  {signDropdownOpen && (
-                    <div className="absolute z-20 mt-1.5 w-full max-h-60 overflow-y-auto rounded-xl bg-slate-950 border border-champagne-400/25 shadow-2xl py-1">
-                      {zodiacSigns.map((sign) => (
-                        <button
-                          key={sign.name}
-                          type="button"
-                          onClick={() => {
-                            setSelectedSign(sign.name);
-                            setSignDropdownOpen(false);
-                          }}
-                          className="w-full flex items-center justify-between px-4 py-2 text-left text-sm font-serif text-slate-200 hover:bg-champagne-400/10 hover:text-champagne-100"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-300" />
-                            {sign.name}
-                          </span>
-                          {selectedSign === sign.name && (
-                            <Check className="w-4 h-4 text-champagne-300" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
+              </form>
+            </section>
 
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="dashboard-personal-focus"
-                    className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2"
-                  >
-                    Your Question or Situation
-                  </label>
-                  <textarea
-                    id="dashboard-personal-focus"
-                    rows={3}
-                    value={personalFocus}
-                    onChange={(e) => setPersonalFocus(e.target.value)}
-                    placeholder="Tell us what you want us to examine, such as a relationship crossroads, career decision, or turning point..."
-                    className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 transition-colors"
-                  />
-                </div>
+            {/* Hidden once a report is requested/pending */}
+            <section className="space-y-5">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                  Inside Your Report
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+                  What Your Report Looks Like and How Timing Is Read
+                </h2>
+                <p className="text-sm text-slate-300 max-w-2xl">
+                  Five pages showing how planetary motion, emotional tides, five-day timing windows, and life focus areas come together.
+                </p>
               </div>
 
-              {genError && (
-                <p className="text-xs font-mono text-red-300">{genError}</p>
-              )}
-
-              <div className="flex justify-center pt-1">
+              <div className="relative">
                 <button
-                  type="submit"
-                  disabled={submitting || authRedirecting}
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
+                  type="button"
+                  onClick={() => scrollToSlide(activeSlide - 1)}
+                  aria-label="Previous report page"
+                  className="absolute inset-y-0 left-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-l-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-r hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
                 >
-                  {(submitting || authRedirecting) && (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  )}
-                  {user ? 'Request My Reading' : 'Sign Up and Request Reading'}
-                  <ArrowRight className="w-4 h-4" />
+                  <ChevronLeft className="w-5 h-5" />
                 </button>
-              </div>
-            </form>
-          </section>
-        )}
 
-        <section ref={dailyReadingRef} id="daily-reading" className="space-y-5">
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-              Inside Your Report and Daily Reading
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-              What Your Report Looks Like and How Timing Is Read
-            </h2>
-            <p className="text-sm text-slate-300 max-w-2xl">
-              Five pages showing how planetary motion, emotional tides, five-day timing windows, and life focus areas come together.
-            </p>
-          </div>
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => scrollToSlide(activeSlide - 1)}
-              aria-label="Previous report page"
-              className="absolute inset-y-0 left-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-l-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-r hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => scrollToSlide(activeSlide + 1)}
-              aria-label="Next report page"
-              className="absolute inset-y-0 right-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-r-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-l hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-
-            <div
-              ref={carouselRef}
-              onScroll={handleCarouselScroll}
-              className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
-                <article
-                  key={slide.code}
-                  className="snap-start shrink-0 w-full rounded-3xl border border-champagne-400/25 bg-gradient-to-br from-slate-900/90 via-[#0b1020]/90 to-slate-950/95 px-11 py-6 sm:px-16 sm:py-8 space-y-6"
+                <button
+                  type="button"
+                  onClick={() => scrollToSlide(activeSlide + 1)}
+                  aria-label="Next report page"
+                  className="absolute inset-y-0 right-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-r-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-l hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-4">
-                    <span className="text-xs font-mono uppercase tracking-widest text-champagne-300">
-                      {slide.code}
-                    </span>
-                    <span className="text-xs font-mono text-slate-400">
-                      Page {idx + 1} of {REPORT_PREVIEW_SLIDES.length}
-                    </span>
-                  </div>
+                  <ChevronRight className="w-5 h-5" />
+                </button>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                    <SlideTelemetryFigure slide={slide} />
+                <div
+                  ref={carouselRef}
+                  onScroll={handleCarouselScroll}
+                  className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
+                    <article
+                      key={slide.code}
+                      className="snap-start shrink-0 w-full rounded-3xl border border-champagne-400/25 bg-gradient-to-br from-slate-900/90 via-[#0b1020]/90 to-slate-950/95 px-11 py-6 sm:px-16 sm:py-8 space-y-6"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-4">
+                        <span className="text-xs font-mono uppercase tracking-widest text-champagne-300">
+                          {slide.code}
+                        </span>
+                        <span className="text-xs font-mono text-slate-400">
+                          Page {idx + 1} of {REPORT_PREVIEW_SLIDES.length}
+                        </span>
+                      </div>
 
-                    <div className="space-y-3">
-                      <h3 className="text-2xl font-serif text-champagne-50">{slide.title}</h3>
-                      <p className="text-xs font-mono uppercase tracking-wider text-champagne-300/90">
-                        {slide.subtitle}
-                      </p>
-                      <p className="text-sm text-slate-300 leading-relaxed">{slide.insight}</p>
-                      <p className="text-sm text-champagne-100/90 leading-relaxed">
-                        {slide.expectation}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                        <SlideTelemetryFigure slide={slide} />
+
+                        <div className="space-y-3">
+                          <h3 className="text-2xl font-serif text-champagne-50">{slide.title}</h3>
+                          <p className="text-xs font-mono uppercase tracking-wider text-champagne-300/90">
+                            {slide.subtitle}
+                          </p>
+                          <p className="text-sm text-slate-300 leading-relaxed">{slide.insight}</p>
+                          <p className="text-sm text-champagne-100/90 leading-relaxed">
+                            {slide.expectation}
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-2">
+                {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.code}
+                    type="button"
+                    onClick={() => scrollToSlide(idx)}
+                    aria-label={`Go to slide ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all duration-200 ${
+                      activeSlide === idx
+                        ? 'w-7 bg-champagne-300'
+                        : 'w-2 bg-white/20 hover:bg-white/40'
+                    }`}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/55 p-6 sm:p-8 space-y-6">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                  Reader Notes
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+                  What Readers Say
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {READER_REVIEWS.map((rev) => (
+                  <div
+                    key={rev.author}
+                    className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-1 text-champagne-300">
+                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        "{rev.quote}"
                       </p>
                     </div>
+
+                    <div className="text-[11px] font-mono text-champagne-200/90">
+                      {rev.author} · <span className="text-slate-400">{rev.sign}</span>
+                    </div>
                   </div>
-                </article>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-center gap-2">
-            {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
-              <button
-                key={slide.code}
-                type="button"
-                onClick={() => scrollToSlide(idx)}
-                aria-label={`Go to slide ${idx + 1}`}
-                className={`h-2 rounded-full transition-all duration-200 ${
-                  activeSlide === idx
-                    ? 'w-7 bg-champagne-300'
-                    : 'w-2 bg-white/20 hover:bg-white/40'
-                }`}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-3xl border border-white/[0.08] bg-slate-900/55 p-6 sm:p-8 space-y-6">
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-              Reader Notes
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-              What Readers Say
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {READER_REVIEWS.map((rev) => (
-              <div
-                key={rev.author}
-                className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-1 text-champagne-300">
-                    <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                    <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                    <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                    <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                    <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    "{rev.quote}"
-                  </p>
-                </div>
-
-                <div className="text-[11px] font-mono text-champagne-200/90">
-                  {rev.author} · <span className="text-slate-400">{rev.sign}</span>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
 
-        <section className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-6 sm:p-8 space-y-6">
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-              Edition Structure
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-              What You Get Today
-            </h2>
-            <p className="text-sm text-slate-300 max-w-2xl">
-              Each personalized five-day report pairs clear astronomical timing indicators with a direct reading tailored to what you asked.
-            </p>
-          </div>
+            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-6 sm:p-8 space-y-6">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                  Edition Structure
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+                  What You Get Today
+                </h2>
+                <p className="text-sm text-slate-300 max-w-2xl">
+                  Each personalized five-day report pairs clear astronomical timing indicators with a direct reading tailored to what you asked.
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {WHAT_YOU_GET_TODAY.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 space-y-2"
-                >
-                  <div className="w-9 h-9 rounded-xl bg-champagne-400/10 border border-champagne-400/25 flex items-center justify-center text-champagne-300">
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-base font-serif text-champagne-100">{item.title}</h3>
-                  <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {WHAT_YOU_GET_TODAY.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.title}
+                      className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 space-y-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-champagne-400/10 border border-champagne-400/25 flex items-center justify-center text-champagne-300">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-base font-serif text-champagne-100">{item.title}</h3>
+                      <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </>
+        )}
 
         {user && accountOpen && (
           <section ref={accountSectionRef} id="account-settings" className="pt-2">
