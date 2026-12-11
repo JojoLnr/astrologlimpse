@@ -7,6 +7,7 @@ import { Discount } from '@/components/Discount';
 import { DiscountPurchased } from '@/components/DiscountPurchased';
 import { Catalog } from '@/components/Catalog';
 import { TokenReadingPage } from '@/components/TokenReadingPage';
+import { DailyHoroscopePage } from '@/components/DailyHoroscopePage';
 import { Loader2 } from 'lucide-react';
 import { StarryBackground } from '@/components/StarryBackground';
 import { Analytics } from '@vercel/analytics/react';
@@ -18,7 +19,8 @@ type View =
   | 'discount'
   | 'discountPurchased'
   | 'catalog'
-  | 'tokenReading';
+  | 'tokenReading'
+  | 'daily';
 
 function getReadingTokenFromPath(): string | null {
   if (typeof window === 'undefined') return null;
@@ -30,6 +32,7 @@ function getRouteFromPath(): View {
   if (typeof window === 'undefined') return 'home';
   const path = window.location.pathname;
   if (getReadingTokenFromPath()) return 'tokenReading';
+  if (path === '/daily') return 'daily';
   if (path === '/privacy') return 'privacy';
   if (path === '/discount') return 'discount';
   if (path === '/discountpurchased') return 'discountPurchased';
@@ -47,13 +50,10 @@ const trackSPAPageView = (path: string) => {
 
 function App() {
   const { user, loading } = useAuth();
-
-  // Set the structural deep-link intent permanently on mount
   const [view, setView] = useState<View>(getRouteFromPath);
 
-  // 1. Guard Loop: Validates path changes ONLY when Supabase state is fully verified
   useEffect(() => {
-    if (loading) return; // Wait until loading completes before shifting any states
+    if (loading) return;
 
     const currentPath = window.location.pathname;
 
@@ -62,12 +62,10 @@ function App() {
       setView('dashboard');
       trackSPAPageView('/dashboard');
     } else {
-      // Safely preserve valid guest pathways like /discount, /reading/:token, or verified deep-links
       setView(getRouteFromPath());
     }
   }, [user, loading]);
 
-  // 2. Continuous PopState History Watcher
   useEffect(() => {
     const onPopState = () => {
       setView(getRouteFromPath());
@@ -95,7 +93,6 @@ function App() {
 
   return (
     <>
-      {/* 🛡️ Full-Screen Loading Mask Overlay (Preserves the main component trees behind it) */}
       {loading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-midnight-950">
           <StarryBackground />
@@ -103,9 +100,17 @@ function App() {
         </div>
       )}
 
-      {/* Main Structural Components */}
       {view === 'dashboard' && (
-        <Dashboard onNavigateHome={() => navigate('home')} />
+        <Dashboard
+          onNavigateHome={() => navigate('home')}
+          onNavigateDaily={() => navigate('daily')}
+        />
+      )}
+      {view === 'daily' && (
+        <DailyHoroscopePage
+          onNavigateHome={() => navigate('home')}
+          onNavigateDashboard={() => navigate('dashboard')}
+        />
       )}
       {view === 'privacy' && (
         <Privacy onNavigateHome={() => navigate('home')} />
