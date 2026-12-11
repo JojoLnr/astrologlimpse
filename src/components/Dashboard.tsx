@@ -23,6 +23,7 @@ import {
   FileText,
   Mail,
   Star,
+  Telescope,
 } from 'lucide-react';
 
 interface DashboardProps {
@@ -368,7 +369,6 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
     );
   }
 
-  // Page 4: Axis balance plot (Career vs. Partnership vs. Boundaries) without horizontal bars
   if (slide.figureKind === 'house_axes') {
     return (
       <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
@@ -569,7 +569,6 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
     );
   }
 
-  // Page 1: Celestial orbital diagram depicting the Sun and surrounding planets
   return (
     <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
       <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
@@ -656,7 +655,11 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
   );
 }
 
-export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProps) {
+export function Dashboard({
+  onNavigateHome,
+  onNavigateToReading,
+  onNavigateDaily,
+}: DashboardProps) {
   const { user, profile, loading, refreshProfile, signInWithGoogle } = useAuth();
   const [selectedSign, setSelectedSign] = useState<string>('');
   const [personalFocus, setPersonalFocus] = useState<string>('');
@@ -677,6 +680,13 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
   const requestSectionRef = useRef<HTMLElement | null>(null);
   const accountSectionRef = useRef<HTMLElement | null>(null);
 
+  const isSubscriber = Boolean(
+    profile &&
+      (profile.subscription_status === 'monthly' ||
+        (profile.weekly_unlocked_until &&
+          new Date(String(profile.weekly_unlocked_until)) > new Date())),
+  );
+
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.pathname === '/dashboard') {
       if (window.location.hash && window.location.hash.includes('access_token')) {
@@ -693,6 +703,7 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
         if (active) {
           setLatestReading(null);
           setHasExistingRequest(false);
+          setSubmittedToken(null);
         }
         return;
       }
@@ -849,6 +860,21 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
     dailyReadingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const openDailyHoroscope = () => {
+    if (!isSubscriber) {
+      setShowPaywall(true);
+      return;
+    }
+    if (onNavigateDaily) {
+      onNavigateDaily();
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', '/daily');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  };
+
   const handleSignIn = async (savePendingRequest = false) => {
     setGenError('');
     setAuthRedirecting(true);
@@ -943,7 +969,16 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
           <div className="flex items-center gap-3">
             {user ? (
               <>
-                {profile?.subscription_status === 'none' && (
+                {isSubscriber ? (
+                  <button
+                    type="button"
+                    onClick={openDailyHoroscope}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-champagne-400/15 border border-champagne-400/35 text-xs font-mono text-champagne-100 hover:bg-champagne-400/25 transition-all"
+                  >
+                    <Telescope className="w-3.5 h-3.5 text-champagne-300" />
+                    Today’s Horoscope
+                  </button>
+                ) : (
                   <button
                     type="button"
                     onClick={() => setShowPaywall(true)}
@@ -998,7 +1033,7 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
               </div>
             )}
 
-            <div className="flex justify-center pt-2">
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => openReadingPage(activeToken)}
@@ -1007,6 +1042,17 @@ export function Dashboard({ onNavigateHome, onNavigateToReading }: DashboardProp
                 Open My Reading Page
                 <ArrowRight className="w-4 h-4" />
               </button>
+
+              {isSubscriber && (
+                <button
+                  type="button"
+                  onClick={openDailyHoroscope}
+                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white/[0.05] border border-champagne-400/35 text-champagne-100 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:bg-champagne-400/15"
+                >
+                  <Telescope className="w-4 h-4 text-champagne-300" />
+                  Today’s Horoscope
+                </button>
+              )}
             </div>
           </section>
         ) : (
