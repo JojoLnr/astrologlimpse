@@ -101,10 +101,7 @@ function App() {
       )}
 
       {view === 'dashboard' && (
-        <Dashboard
-          onNavigateHome={() => navigate('home')}
-          onNavigateDaily={() => navigate('daily')}
-        />
+        <Dashboard onNavigateHome={() => navigate('home')} />
       )}
       {view === 'daily' && (
         <DailyHoroscopePage
