@@ -856,7 +856,6 @@ export function Dashboard({
     };
   }, [user]);
 
-  // Load daily horoscope template preview (for subscribers or teaser)
   useEffect(() => {
     let active = true;
     const signToLoad =
@@ -900,7 +899,7 @@ export function Dashboard({
     return () => {
       active = false;
     };
-  }, [selectedSign, latestReading?.zodiac_sign, profile?.zodiac_sign]);
+  }, [selectedSign, latestReading?.zodiac_sign]);
 
   const executeReadingSubmission = useCallback(
     async (signValue: string, focusValue: string) => {
@@ -1169,7 +1168,6 @@ export function Dashboard({
           </div>
         </header>
 
-        {/* Prominent Daily Reading Horoscope Box */}
         <section
           ref={dailyReadingRef}
           id="daily-reading"
@@ -1310,7 +1308,6 @@ export function Dashboard({
           )}
         </section>
 
-        {/* Reading Status / Request Form */}
         {readingAlreadyRequested ? (
           <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-6 sm:p-10 shadow-2xl space-y-6">
             <div className="space-y-2.5">
@@ -1454,7 +1451,6 @@ export function Dashboard({
               </form>
             </section>
 
-            {/* Hidden once a report is requested/pending */}
             <section className="space-y-5">
               <div className="space-y-1.5">
                 <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
