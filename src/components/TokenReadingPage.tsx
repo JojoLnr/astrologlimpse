@@ -13,15 +13,9 @@ import {
   Loader2,
   Sparkles,
 } from 'lucide-react';
-import * as pdfjsLib from 'pdfjs-dist';
 import { supabase } from '@/lib/supabase';
 import { createCheckoutSession } from '@/lib/stripe';
 import { StarryBackground } from '@/components/StarryBackground';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url,
-).toString();
 
 interface TokenReadingPageProps {
   accessToken: string;
@@ -158,182 +152,75 @@ function resolvePdfParts(
   };
 }
 
-interface SmoothPdfCarouselProps {
+interface SmoothReportStageProps {
   url: string;
   label: string;
+  pageCountHint: number;
 }
 
-function SmoothPdfCarousel({ url, label }: SmoothPdfCarouselProps) {
-  const [pageImages, setPageImages] = useState<string[]>([]);
-  const [rendering, setRendering] = useState<boolean>(true);
-  const [renderError, setRenderError] = useState<string>('');
-  const [currentPage, setCurrentPage] = useState<number>(0);
-  const stripRef = useRef<HTMLDivElement | null>(null);
+function SmoothReportStage({ url, label, pageCountHint }: SmoothReportStageProps) {
+  const [pageNo, setPageNo] = useState<number>(1);
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    setCurrentPage(0);
-    setPageImages([]);
-    setRenderError('');
-
-    if (!url) {
-      setRendering(false);
-      return;
-    }
-
-    async function loadPages() {
-      setRendering(true);
-      try {
-        const loadingTask = pdfjsLib.getDocument({ url, withCredentials: false });
-        const pdfDoc = await loadingTask.promise;
-        const rendered: string[] = [];
-
-        for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum += 1) {
-          if (cancelled) return;
-          const page = await pdfDoc.getPage(pageNum);
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          if (!ctx) continue;
-          canvas.width = Math.floor(viewport.width);
-          canvas.height = Math.floor(viewport.height);
-          await page.render({ canvasContext: ctx, viewport }).promise;
-          rendered.push(canvas.toDataURL('image/jpeg', 0.9));
-        }
-
-        if (!cancelled) {
-          setPageImages(rendered);
-          setRendering(false);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setRenderError(
-            err instanceof Error
-              ? err.message
-              : 'Could not render PDF pages in image view.',
-          );
-          setRendering(false);
-        }
-      }
-    }
-
-    void loadPages();
-    return () => {
-      cancelled = true;
-    };
+    setPageNo(1);
   }, [url]);
 
-  const scrollToIndex = useCallback(
-    (idx: number) => {
-      const clamped = Math.max(0, Math.min(idx, pageImages.length - 1));
-      setCurrentPage(clamped);
-      const container = stripRef.current;
-      if (container) {
-        const child = container.children[clamped] as HTMLElement | undefined;
-        if (child) {
-          child.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest',
-            inline: 'center',
-          });
-        }
-      }
+  const goToPage = useCallback(
+    (nextPage: number) => {
+      const clamped = Math.max(1, Math.min(nextPage, pageCountHint));
+      setPageNo(clamped);
     },
-    [pageImages.length],
+    [pageCountHint],
   );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (pageImages.length <= 1) return;
       if (e.key === 'ArrowLeft') {
-        scrollToIndex(currentPage - 1);
+        goToPage(pageNo - 1);
       } else if (e.key === 'ArrowRight') {
-        scrollToIndex(currentPage + 1);
+        goToPage(pageNo + 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentPage, pageImages.length, scrollToIndex]);
+  }, [pageNo, goToPage]);
 
-  if (rendering) {
-    return (
-      <div className="w-full h-[540px] rounded-2xl border border-white/[0.08] bg-[#070B14] flex flex-col items-center justify-center gap-3 text-slate-300">
-        <Loader2 className="w-6 h-6 animate-spin text-champagne-300" />
-        <p className="text-xs font-mono uppercase tracking-wider text-slate-400">
-          Rendering {label} pages...
-        </p>
-      </div>
-    );
-  }
-
-  if (renderError || pageImages.length === 0) {
-    return (
-      <div className="w-full rounded-2xl border border-white/[0.08] bg-[#070B14] overflow-hidden">
-        <iframe
-          src={`${url}#toolbar=0&navpanes=0&view=FitH`}
-          title={label}
-          className="w-full h-[640px] bg-[#070B14]"
-        />
-      </div>
-    );
-  }
+  const viewerSrc = useMemo(() => {
+    const sep = url.includes('#') ? '&' : '#';
+    return `${url}${sep}page=${pageNo}&toolbar=0&navpanes=0&scrollbar=0&view=FitH`;
+  }, [url, pageNo]);
 
   return (
     <div className="space-y-4">
-      <div className="relative rounded-2xl border border-white/[0.08] bg-[#070B14] p-3 sm:p-5">
-        <div
-          ref={stripRef}
-          onScroll={() => {
-            const container = stripRef.current;
-            if (!container || pageImages.length === 0) return;
-            const center = container.scrollLeft + container.clientWidth / 2;
-            let closestIdx = 0;
-            let closestDist = Infinity;
-            Array.from(container.children).forEach((child, i) => {
-              const el = child as HTMLElement;
-              const elCenter = el.offsetLeft + el.clientWidth / 2;
-              const dist = Math.abs(center - elCenter);
-              if (dist < closestDist) {
-                closestDist = dist;
-                closestIdx = i;
-              }
-            });
-            setCurrentPage(closestIdx);
-          }}
-          className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {pageImages.map((src, idx) => (
-            <div
-              key={`${label}-p-${idx + 1}`}
-              className="snap-center shrink-0 w-full flex flex-col items-center"
-            >
-              <img
-                src={src}
-                alt={`${label} — Page ${idx + 1}`}
-                className="max-h-[760px] w-auto max-w-full rounded-xl shadow-2xl border border-white/[0.08] select-none"
-                draggable={false}
-              />
-            </div>
-          ))}
-        </div>
+      <div
+        ref={stageRef}
+        className="relative rounded-2xl border border-white/[0.08] bg-[#070B14] overflow-hidden"
+      >
+        <iframe
+          key={`${url}-p${pageNo}`}
+          src={viewerSrc}
+          title={`${label} — Page ${pageNo}`}
+          className="w-full h-[720px] bg-[#070B14] border-0 block"
+        />
 
-        {pageImages.length > 1 && (
+        {pageCountHint > 1 && (
           <>
             <button
               type="button"
-              onClick={() => scrollToIndex(currentPage - 1)}
-              disabled={currentPage === 0}
+              onClick={() => goToPage(pageNo - 1)}
+              disabled={pageNo <= 1}
               aria-label="Previous page"
-              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-midnight-950/90 border border-champagne-400/25 text-champagne-100 hover:border-champagne-400/50 disabled:opacity-30 transition-all absolute left-6 top-1/2 -translate-y-1/2 shadow-lg"
+              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-midnight-950/90 border border-champagne-400/25 text-champagne-100 hover:border-champagne-400/50 disabled:opacity-30 transition-all absolute left-4 top-1/2 -translate-y-1/2 shadow-lg"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
               type="button"
-              onClick={() => scrollToIndex(currentPage + 1)}
-              disabled={currentPage >= pageImages.length - 1}
+              onClick={() => goToPage(pageNo + 1)}
+              disabled={pageNo >= pageCountHint}
               aria-label="Next page"
-              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-midnight-950/90 border border-champagne-400/25 text-champagne-100 hover:border-champagne-400/50 disabled:opacity-30 transition-all absolute right-6 top-1/2 -translate-y-1/2 shadow-lg"
+              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-midnight-950/90 border border-champagne-400/25 text-champagne-100 hover:border-champagne-400/50 disabled:opacity-30 transition-all absolute right-4 top-1/2 -translate-y-1/2 shadow-lg"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -341,36 +228,37 @@ function SmoothPdfCarousel({ url, label }: SmoothPdfCarouselProps) {
         )}
       </div>
 
-      {/* Bottom pagination & scroll indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => scrollToIndex(currentPage - 1)}
-            disabled={currentPage === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            Prev
-          </button>
-          <span className="px-3 py-1.5 rounded-xl bg-black/40 border border-white/[0.06] text-xs font-mono text-champagne-200">
-            Page {currentPage + 1} / {pageImages.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => scrollToIndex(currentPage + 1)}
-            disabled={currentPage >= pageImages.length - 1}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
-          >
-            Next
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      {pageCountHint > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => goToPage(pageNo - 1)}
+              disabled={pageNo <= 1}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Prev
+            </button>
+            <span className="px-3 py-1.5 rounded-xl bg-black/40 border border-white/[0.06] text-xs font-mono text-champagne-200">
+              Page {pageNo} / {pageCountHint}
+            </span>
+            <button
+              type="button"
+              onClick={() => goToPage(pageNo + 1)}
+              disabled={pageNo >= pageCountHint}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
+            >
+              Next
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-        <p className="text-xs font-mono text-slate-400">
-          Swipe or scroll left/right to flip pages
-        </p>
-      </div>
+          <p className="text-xs font-mono text-slate-400">
+            Use Prev/Next or left/right arrow keys to step through pages
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -543,6 +431,12 @@ export function TokenReadingPage({
     return 'Report';
   }, [activeViewerPart]);
 
+  const activePageCountHint = useMemo(() => {
+    if (activeViewerPart === 'core') return 10;
+    if (activeViewerPart === 'cover' || activeViewerPart === 'concl') return 1;
+    return 12;
+  }, [activeViewerPart]);
+
   const isReadingAvailable = useMemo(() => {
     if (!reading) return false;
     const status = (reading.status || '').toLowerCase();
@@ -657,7 +551,7 @@ export function TokenReadingPage({
           </button>
         </header>
 
-        {/* Main Reading Header Card (no visit count, no 3-card prep block) */}
+        {/* Main Reading Header Card */}
         <section
           ref={firstSectionRef}
           className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-8 space-y-4"
@@ -697,7 +591,7 @@ export function TokenReadingPage({
 
           <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
             {isReadingAvailable
-              ? 'Scroll or swipe left and right through your report pages below, or switch between your cover, 10-page core, and conclusion.'
+              ? 'Step through your report pages below or switch between your cover, 10-page core, and conclusion.'
               : 'Your celestial telemetry is being synthesized. Check back shortly or open your dashboard.'}
           </p>
 
@@ -711,7 +605,7 @@ export function TokenReadingPage({
           )}
         </section>
 
-        {/* Smooth Image-Based PDF Viewer with Left/Right Scrolling */}
+        {/* Report Viewer */}
         {activePartUrl && (
           <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-8 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -776,7 +670,11 @@ export function TokenReadingPage({
               </div>
             </div>
 
-            <SmoothPdfCarousel url={activePartUrl} label={activePartLabel} />
+            <SmoothReportStage
+              url={activePartUrl}
+              label={activePartLabel}
+              pageCountHint={activePageCountHint}
+            />
           </section>
         )}
 
@@ -971,7 +869,7 @@ export function TokenReadingPage({
           </div>
         </section>
 
-        {/* Single Subscription Card: reflects active subscriber vs non-subscriber */}
+        {/* Single Subscription Card */}
         <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           {isSubscriber ? (
             <>
