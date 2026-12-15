@@ -48,112 +48,145 @@ interface GetReadingByTokenResponse {
   core: CorePayload | null;
 }
 
-interface ParsedPdfParts {
-  coverUrl: string;
-  coreUrl: string;
-  conclUrl: string;
-  allUrls: string[];
-  primaryViewerUrl: string;
-}
-
-function resolvePdfParts(
+function collectReportUrls(
   pdfUrl?: string | null,
   corePdfUrl?: string | null,
-): ParsedPdfParts {
+): string[] {
   const trimmed = String(pdfUrl || '').trim();
   const coreFallback = String(corePdfUrl || '').trim();
 
   if (trimmed.includes('||')) {
     const [rawCover = '', rawCore = '', rawConcl = ''] = trimmed
       .split('||')
-      .map((s) => s.trim());
-    const coverUrl = rawCover;
-    const coreUrl = rawCore || coreFallback;
-    const conclUrl = rawConcl;
-    const allUrls = [coverUrl, coreUrl, conclUrl].filter(Boolean);
-    return {
-      coverUrl,
-      coreUrl,
-      conclUrl,
-      allUrls,
-      primaryViewerUrl: allUrls[0] || '',
-    };
+      .map((part) => part.trim());
+    const effectiveCore = rawCore || coreFallback;
+    return Array.from(
+      new Set([rawCover, effectiveCore, rawConcl].filter(Boolean)),
+    );
   }
 
-  const singleUrl = trimmed || coreFallback;
-  return {
-    coverUrl: '',
-    coreUrl: singleUrl,
-    conclUrl: '',
-    allUrls: singleUrl ? [singleUrl] : [],
-    primaryViewerUrl: singleUrl,
-  };
+  const single = trimmed || coreFallback;
+  return single ? [single] : [];
 }
 
-interface SinglePageReportStageProps {
-  url: string;
-  label: string;
-  pageCountHint: number;
+interface SwipeReportDeckProps {
+  urls: string[];
+  signLabel: string;
 }
 
-function SinglePageReportStage({ url, label, pageCountHint }: SinglePageReportStageProps) {
-  const [pageNo, setPageNo] = useState<number>(1);
+function SwipeReportDeck({ urls, signLabel }: SwipeReportDeckProps) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const trackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setPageNo(1);
-  }, [url]);
+    setActiveIdx(0);
+    if (trackRef.current) {
+      trackRef.current.scrollTo({ left: 0, behavior: 'auto' });
+    }
+  }, [urls]);
 
-  const goToPage = useCallback(
-    (nextPage: number) => {
-      const clamped = Math.max(1, Math.min(nextPage, pageCountHint));
-      setPageNo(clamped);
+  const scrollToSlide = useCallback(
+    (targetIdx: number) => {
+      const clamped = Math.max(0, Math.min(targetIdx, urls.length - 1));
+      setActiveIdx(clamped);
+      const track = trackRef.current;
+      if (!track) return;
+      const slide = track.children[clamped] as HTMLElement | undefined;
+      if (slide) {
+        slide.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+          inline: 'start',
+        });
+      }
     },
-    [pageCountHint],
+    [urls.length],
   );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (urls.length <= 1) return;
       if (e.key === 'ArrowLeft') {
-        goToPage(pageNo - 1);
+        scrollToSlide(activeIdx - 1);
       } else if (e.key === 'ArrowRight') {
-        goToPage(pageNo + 1);
+        scrollToSlide(activeIdx + 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pageNo, goToPage]);
+  }, [activeIdx, urls.length, scrollToSlide]);
 
-  const viewerSrc = useMemo(() => {
-    const sep = url.includes('#') ? '&' : '#';
-    return `${url}${sep}page=${pageNo}&toolbar=0&navpanes=0&scrollbar=0&view=Fit`;
-  }, [url, pageNo]);
+  const handleScroll = () => {
+    const track = trackRef.current;
+    if (!track || urls.length === 0) return;
+    const center = track.scrollLeft + track.clientWidth / 2;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    Array.from(track.children).forEach((child, i) => {
+      const el = child as HTMLElement;
+      const elCenter = el.offsetLeft + el.clientWidth / 2;
+      const dist = Math.abs(center - elCenter);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    });
+    setActiveIdx(bestIdx);
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="relative rounded-2xl border border-white/[0.08] bg-[#070B14] overflow-hidden flex items-center justify-center">
-        <iframe
-          key={`${url}-p${pageNo}`}
-          src={viewerSrc}
-          title={`${label} — Page ${pageNo}`}
-          className="w-full max-w-[680px] h-[860px] bg-[#070B14] border-0 block mx-auto"
-        />
+    <div className="space-y-3">
+      <div className="relative rounded-2xl border border-white/[0.08] bg-[#070B14] overflow-hidden">
+        <div
+          ref={trackRef}
+          onScroll={handleScroll}
+          className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {urls.map((url, idx) => (
+            <div
+              key={`${url}-${idx}`}
+              className="snap-start shrink-0 w-full flex flex-col"
+            >
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.06] bg-slate-950/70">
+                <span className="text-xs font-mono text-slate-300">
+                  {signLabel} Report ({idx + 1} / {urls.length})
+                </span>
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-mono text-champagne-200 hover:text-champagne-100 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
+                  Open PDF
+                </a>
+              </div>
 
-        {pageCountHint > 1 && (
+              <iframe
+                src={`${url}#toolbar=0&navpanes=0&view=FitH`}
+                title={`${signLabel} Report part ${idx + 1}`}
+                className="w-full h-[820px] bg-[#070B14] border-0 block"
+              />
+            </div>
+          ))}
+        </div>
+
+        {urls.length > 1 && (
           <>
             <button
               type="button"
-              onClick={() => goToPage(pageNo - 1)}
-              disabled={pageNo <= 1}
-              aria-label="Previous page"
+              onClick={() => scrollToSlide(activeIdx - 1)}
+              disabled={activeIdx <= 0}
+              aria-label="Previous report"
               className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-midnight-950/90 border border-champagne-400/25 text-champagne-100 hover:border-champagne-400/50 disabled:opacity-30 transition-all absolute left-4 top-1/2 -translate-y-1/2 shadow-lg"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
               type="button"
-              onClick={() => goToPage(pageNo + 1)}
-              disabled={pageNo >= pageCountHint}
-              aria-label="Next page"
+              onClick={() => scrollToSlide(activeIdx + 1)}
+              disabled={activeIdx >= urls.length - 1}
+              aria-label="Next report"
               className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-midnight-950/90 border border-champagne-400/25 text-champagne-100 hover:border-champagne-400/50 disabled:opacity-30 transition-all absolute right-4 top-1/2 -translate-y-1/2 shadow-lg"
             >
               <ChevronRight className="w-5 h-5" />
@@ -162,25 +195,25 @@ function SinglePageReportStage({ url, label, pageCountHint }: SinglePageReportSt
         )}
       </div>
 
-      {pageCountHint > 1 && (
+      {urls.length > 1 && (
         <div className="flex items-center justify-center gap-2">
           <button
             type="button"
-            onClick={() => goToPage(pageNo - 1)}
-            disabled={pageNo <= 1}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
+            onClick={() => scrollToSlide(activeIdx - 1)}
+            disabled={activeIdx <= 0}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             Prev
           </button>
           <span className="px-3 py-1.5 rounded-xl bg-black/40 border border-white/[0.06] text-xs font-mono text-champagne-200">
-            Page {pageNo} / {pageCountHint}
+            {activeIdx + 1} / {urls.length}
           </span>
           <button
             type="button"
-            onClick={() => goToPage(pageNo + 1)}
-            disabled={pageNo >= pageCountHint}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
+            onClick={() => scrollToSlide(activeIdx + 1)}
+            disabled={activeIdx >= urls.length - 1}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
           >
             Next
             <ChevronRight className="w-3.5 h-3.5" />
@@ -199,10 +232,6 @@ export function TokenReadingPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [payload, setPayload] = useState<GetReadingByTokenResponse | null>(null);
-  const [activeViewerPart, setActiveViewerPart] = useState<'cover' | 'core' | 'concl'>(
-    'cover',
-  );
-
   const fetchedTokenRef = useRef<string>('');
 
   useEffect(() => {
@@ -252,40 +281,10 @@ export function TokenReadingPage({
   }, [accessToken, payload]);
 
   const reading = payload?.reading;
-  const pdfParts = useMemo(
-    () => resolvePdfParts(reading?.pdf_url, payload?.core?.core_pdf_url),
+  const reportUrls = useMemo(
+    () => collectReportUrls(reading?.pdf_url, payload?.core?.core_pdf_url),
     [reading?.pdf_url, payload?.core?.core_pdf_url],
   );
-
-  useEffect(() => {
-    if (pdfParts.coverUrl) {
-      setActiveViewerPart('cover');
-    } else if (pdfParts.coreUrl) {
-      setActiveViewerPart('core');
-    } else if (pdfParts.conclUrl) {
-      setActiveViewerPart('concl');
-    }
-  }, [pdfParts.coverUrl, pdfParts.coreUrl, pdfParts.conclUrl]);
-
-  const activePartUrl = useMemo(() => {
-    if (activeViewerPart === 'cover' && pdfParts.coverUrl) return pdfParts.coverUrl;
-    if (activeViewerPart === 'core' && pdfParts.coreUrl) return pdfParts.coreUrl;
-    if (activeViewerPart === 'concl' && pdfParts.conclUrl) return pdfParts.conclUrl;
-    return pdfParts.primaryViewerUrl;
-  }, [activeViewerPart, pdfParts]);
-
-  const activePartLabel = useMemo(() => {
-    if (activeViewerPart === 'cover') return 'Page 1 Cover';
-    if (activeViewerPart === 'core') return '10-Page Core';
-    if (activeViewerPart === 'concl') return 'Page 12 Conclusion';
-    return 'Report';
-  }, [activeViewerPart]);
-
-  const activePageCountHint = useMemo(() => {
-    if (activeViewerPart === 'core') return 10;
-    if (activeViewerPart === 'cover' || activeViewerPart === 'concl') return 1;
-    return 12;
-  }, [activeViewerPart]);
 
   const signLabel = reading?.zodiac_sign ? reading.zodiac_sign : 'Your Sign';
 
@@ -301,7 +300,7 @@ export function TokenReadingPage({
     );
   }
 
-  if (error || !reading || !activePartUrl) {
+  if (error || !reading || reportUrls.length === 0) {
     return (
       <div className="relative min-h-screen text-slate-100 flex items-center justify-center p-4">
         <StarryBackground />
@@ -357,69 +356,11 @@ export function TokenReadingPage({
           </button>
         </header>
 
-        <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-8 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h1 className="text-xl sm:text-2xl font-serif text-champagne-50">
-              {signLabel} Report Viewer
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {pdfParts.coverUrl && (
-                <button
-                  type="button"
-                  onClick={() => setActiveViewerPart('cover')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-mono transition-all border ${
-                    activeViewerPart === 'cover'
-                      ? 'bg-champagne-400/20 border-champagne-400/45 text-champagne-100'
-                      : 'bg-white/[0.03] border-white/[0.08] text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Page 1 Cover
-                </button>
-              )}
-              {pdfParts.coreUrl && (
-                <button
-                  type="button"
-                  onClick={() => setActiveViewerPart('core')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-mono transition-all border ${
-                    activeViewerPart === 'core'
-                      ? 'bg-champagne-400/20 border-champagne-400/45 text-champagne-100'
-                      : 'bg-white/[0.03] border-white/[0.08] text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  10-Page Core
-                </button>
-              )}
-              {pdfParts.conclUrl && (
-                <button
-                  type="button"
-                  onClick={() => setActiveViewerPart('concl')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-mono transition-all border ${
-                    activeViewerPart === 'concl'
-                      ? 'bg-champagne-400/20 border-champagne-400/45 text-champagne-100'
-                      : 'bg-white/[0.03] border-white/[0.08] text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Page 12 Conclusion
-                </button>
-              )}
-              <a
-                href={activePartUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 transition-all"
-              >
-                <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
-                Open PDF
-              </a>
-            </div>
-          </div>
-
-          <SinglePageReportStage
-            url={activePartUrl}
-            label={activePartLabel}
-            pageCountHint={activePageCountHint}
-          />
+        <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-8 space-y-4">
+          <h1 className="text-xl sm:text-2xl font-serif text-champagne-50">
+            {signLabel} Report Viewer
+          </h1>
+          <SwipeReportDeck urls={reportUrls} signLabel={signLabel} />
         </section>
       </div>
     </div>
