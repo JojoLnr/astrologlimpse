@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Compass,
   Download,
+  ExternalLink,
   Loader2,
   Sparkles,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ interface ReadingPayload {
   user_query?: string | null;
   edition_date?: string | null;
   status?: string | null;
+  pdf_url?: string | null;
   pdf_downloaded_at?: string | null;
   created_at?: string | null;
 }
@@ -91,7 +93,8 @@ function normalizeSections(value: unknown): Array<{ title: string; body: string 
       }
       if (item && typeof item === 'object' && !Array.isArray(item)) {
         const obj = item as Record<string, unknown>;
-        const rawTitle = formatValue(obj.title) || formatValue(obj.heading) || formatValue(obj.name);
+        const rawTitle =
+          formatValue(obj.title) || formatValue(obj.heading) || formatValue(obj.name);
         const rawBody =
           formatValue(obj.body) ||
           formatValue(obj.content) ||
@@ -227,7 +230,7 @@ export function TokenReadingPage({
       }
     }
 
-    loadReadingAndMembership();
+    void loadReadingAndMembership();
     return () => {
       active = false;
     };
@@ -240,23 +243,28 @@ export function TokenReadingPage({
       ),
     [payload],
   );
+
   const reading = payload?.reading;
   const focusText = (reading?.personal_focus || reading?.user_query || '').trim();
+  const pdfUrl = (reading?.pdf_url || payload?.core?.core_pdf_url || '').trim();
 
-  const isReadingAvailable = useMemo(() => {
+  // In reading_requests: 'pending' = not yet sent; null/other = updated/sent
+  const isPending = (reading?.status || '').trim().toLowerCase() === 'pending';
+  const isReadingReady = useMemo(() => {
     if (!reading) return false;
-    const status = (reading.status || '').toLowerCase();
+    if (pdfUrl) return true;
+    if (!isPending && reading.status !== undefined) return true;
+    const normalizedStatus = (reading.status || '').trim().toLowerCase();
     return (
-      status === 'ready' ||
-      status === 'fulfilled' ||
-      status === 'completed' ||
-      sections.length > 0 ||
-      Boolean(payload?.core?.core_pdf_url)
+      normalizedStatus === 'ready' ||
+      normalizedStatus === 'fulfilled' ||
+      normalizedStatus === 'completed' ||
+      sections.length > 0
     );
-  }, [reading, sections.length, payload?.core?.core_pdf_url]);
+  }, [reading, pdfUrl, isPending, sections.length]);
 
   const handleDownloadPdf = async () => {
-    if (!reading || !isReadingAvailable) return;
+    if (!reading || !isReadingReady) return;
     setPdfMarking(true);
 
     try {
@@ -264,9 +272,9 @@ export function TokenReadingPage({
         p_access_token: accessToken.trim(),
       });
 
-      if (payload?.core?.core_pdf_url) {
+      if (pdfUrl) {
         const link = document.createElement('a');
-        link.href = payload.core.core_pdf_url;
+        link.href = pdfUrl;
         link.download = `${reading.zodiac_sign.toLowerCase()}-reading.pdf`;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
@@ -334,9 +342,9 @@ export function TokenReadingPage({
           </button>
 
           <div className="flex items-center gap-3">
-            {!loading && !error && reading && isReadingAvailable && (
+            {!loading && !error && reading && isReadingReady && (
               <button
-                onClick={handleDownloadPdf}
+                onClick={() => void handleDownloadPdf()}
                 disabled={pdfMarking}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-champagne-400/15 border border-champagne-400/35 text-xs font-mono text-champagne-100 hover:bg-champagne-400/25 transition-all disabled:opacity-50"
               >
@@ -381,7 +389,7 @@ export function TokenReadingPage({
 
         {!loading && !error && reading && (
           <div className="space-y-8">
-            {/* 1. First Section: 10-Page Analytical Report Is on the Way + 3 to 5 Days */}
+            {/* Status Section: Ready vs. On the Way */}
             <section
               ref={firstSectionRef}
               className="rounded-3xl border border-champagne-400/30 bg-slate-900/70 backdrop-blur-xl p-6 sm:p-10 space-y-6"
@@ -401,17 +409,28 @@ export function TokenReadingPage({
 
               <div className="space-y-2.5">
                 <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
-                  Your {reading.zodiac_sign} 10-page analytical report is{' '}
-                  {isReadingAvailable ? 'ready' : 'on the way'}
+                  Your {reading.zodiac_sign} analytical report is{' '}
+                  {isReadingReady ? 'ready' : 'on the way'}
                 </h1>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                  Our analysts and astrologers are examining your request against active planetary positions, solar house sectors, and transit timing so your 10-page analytical report gives you a clear, grounded answer. Reports usually take between 3 and 5 days to complete.
-                </p>
-                <p className="text-sm text-champagne-200/90 leading-relaxed">
-                  {isReadingAvailable
-                    ? 'Your completed analytical report is available below and ready to download.'
-                    : 'We are actively working on your report right now. Watch your email inbox so you catch it as soon as it is delivered.'}
-                </p>
+
+                {isReadingReady ? (
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                    Your report has been delivered and is ready to view or download below.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                      Our analysts and astrologers are examining your request against active planetary
+                      positions, solar house sectors, and transit timing so your analytical report
+                      gives you a clear, grounded answer. Reports usually take between 3 and 5 days
+                      to complete.
+                    </p>
+                    <p className="text-sm text-champagne-200/90 leading-relaxed">
+                      We are actively working on your report right now. Watch your email inbox so
+                      you catch it as soon as it is delivered.
+                    </p>
+                  </>
+                )}
               </div>
 
               <div className="rounded-2xl bg-black/50 border border-white/[0.08] p-5 space-y-1.5">
@@ -423,28 +442,76 @@ export function TokenReadingPage({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1.5">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-                    How We Prepare Your Analysis
-                  </p>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    We review sign-level celestial alignments, house emphasis, and multi-day planetary motion, then connect those findings directly to what you asked.
-                  </p>
+              {!isReadingReady && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1.5">
+                    <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                      How We Prepare Your Analysis
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      We review sign-level celestial alignments, house emphasis, and multi-day
+                      planetary motion, then connect those findings directly to what you asked.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1.5">
+                    <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                      Turnaround Window
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Because each report is carefully put together, completion normally takes between
+                      3 and 5 days, and your link delivers straight to your inbox.
+                    </p>
+                  </div>
                 </div>
-                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1.5">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-                    Turnaround Window
-                  </p>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Because each report is carefully put together, completion normally takes between 3 and 5 days, and your link delivers straight to your inbox.
-                  </p>
-                </div>
-              </div>
+              )}
             </section>
 
-            {/* Ready Reading Sections (only when ready & present) */}
-            {isReadingAvailable && sections.length > 0 && (
+            {/* Embedded PDF Viewer when ready & PDF URL exists */}
+            {isReadingReady && pdfUrl && (
+              <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-5 sm:p-7 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                      Delivered PDF Report
+                    </p>
+                    <h2 className="text-xl sm:text-2xl font-serif text-champagne-50">
+                      {reading.zodiac_sign} Celestial Dossier
+                    </h2>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <a
+                      href={pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-mono text-champagne-100 transition-colors"
+                    >
+                      <span>Open in New Tab</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <button
+                      onClick={() => void handleDownloadPdf()}
+                      disabled={pdfMarking}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 text-xs font-mono font-medium transition-colors disabled:opacity-50"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="w-full h-[78vh] min-h-[540px] rounded-2xl overflow-hidden border border-white/10 bg-black/70">
+                  <iframe
+                    src={`${pdfUrl}#toolbar=1&navpanes=0`}
+                    title={`${reading.zodiac_sign} Reading PDF`}
+                    className="w-full h-full border-0"
+                  />
+                </div>
+              </section>
+            )}
+
+            {/* Optional JSON Sections fallback */}
+            {isReadingReady && !pdfUrl && sections.length > 0 && (
               <section className="space-y-4">
                 {sections.map((sec, idx) => (
                   <article
@@ -460,331 +527,180 @@ export function TokenReadingPage({
               </section>
             )}
 
-            {/* 2. Add This to Your Routine + Example of a Daily Reading */}
+            {/* Routine / Daily Horoscope Upsell */}
             {!isSubscriber && (
-              <section className="rounded-3xl border border-champagne-400/40 bg-gradient-to-br from-slate-900/95 via-indigo-950/50 to-slate-900/95 p-6 sm:p-8 space-y-7 print:hidden">
-                {/* Clear Routine Offer Banner */}
-                <div className="space-y-3 border-b border-white/[0.08] pb-6">
+              <section className="rounded-3xl border border-champagne-400/40 bg-gradient-to-br from-slate-900/95 via-indigo-950/50 to-slate-900/95 p-6 sm:p-8 space-y-6 print:hidden">
+                <div className="space-y-2 border-b border-white/[0.08] pb-5">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
                     <Sparkles className="w-3.5 h-3.5" />
                     Add This to Your Routine
                   </span>
-                  <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 leading-tight">
-                    A new query every week, a daily horoscope, and one 10-page report per week
+                  <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50">
+                    Follow Daily Celestial Shifts Between Full Reports
                   </h2>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    You can also add a weekly personal query, a daily horoscope for your sign, and one 10-page report every week. Here is what your daily horoscope would look like:
+                    Track planetary pace, lunar illumination, and key house focus each day.
                   </p>
                 </div>
 
-                {/* Example of a Daily Reading Header + Date */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                      Sample Dispatch
-                    </span>
-                    <h3 className="text-2xl font-serif text-champagne-50">
-                      Example of a Daily Reading
-                    </h3>
-                  </div>
-                  <span className="text-xs font-mono text-champagne-200">
-                    Monday, November 12, 2024
-                  </span>
-                </div>
-
-                {/* Three Distinct Figures with Progressive Footnotes */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-                  {/* Figure 1: Lunar Phase Progression */}
-                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Lunar Phase</span>
-                      <span className="text-champagne-200">Illumination</span>
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-1.5 py-1">
-                      {LUNAR_PHASE_STOPS.map((stop) => (
-                        <div
-                          key={stop.label}
-                          className="flex flex-col items-center gap-1.5 rounded-xl bg-white/[0.03] border border-champagne-400/15 py-2.5 px-1"
-                        >
-                          <svg viewBox="0 0 44 44" className="w-9 h-9 overflow-visible">
-                            <defs>
-                              <radialGradient id={`moonGlow-${stop.label}`} cx="50%" cy="50%" r="55%">
-                                <stop offset="0%" stopColor="rgba(247, 226, 184, 0.28)" />
-                                <stop offset="100%" stopColor="rgba(247, 226, 184, 0)" />
-                              </radialGradient>
-                            </defs>
-                            <circle cx="22" cy="22" r="21" fill={`url(#moonGlow-${stop.label})`} />
-                            <circle
-                              cx="22"
-                              cy="22"
-                              r="15.5"
-                              fill="rgba(10, 15, 29, 0.95)"
-                              stroke="rgba(229, 190, 123, 0.55)"
-                              strokeWidth="1.2"
-                            />
-                            <path
-                              d={
-                                stop.illum > 0.75
-                                  ? 'M 22 6.5 A 15.5 15.5 0 1 1 21.9 6.5 Z'
-                                  : `M 22 6.5 A 15.5 15.5 0 0 1 22 37.5 A ${Math.max(
-                                      2,
-                                      Math.abs(stop.illum * 2 - 1) * 15.5,
-                                    )} 15.5 0 0 ${stop.illum >= 0.5 ? 1 : 0} 22 6.5 Z`
-                              }
-                              fill="#e8c37e"
-                            />
-                          </svg>
-                          <span className="text-[9px] font-mono tracking-wide text-champagne-100">
-                            {stop.label}
-                          </span>
-                          <span className="text-[9px] font-mono text-champagne-300/80">
-                            {Math.round(stop.illum * 100)}%
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Lunar Phase Stop */}
+                  <div className="rounded-2xl bg-black/40 border border-white/[0.08] p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono uppercase text-champagne-300">
+                        Lunar Rhythm
+                      </span>
                       <button
                         type="button"
                         onClick={() => toggleLegend('lunar')}
-                        aria-expanded={openLegends.lunar}
-                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
+                        className="inline-flex items-center gap-1 text-[10px] font-mono text-champagne-200"
                       >
-                        <span>{openLegends.lunar ? 'Hide note' : 'Read note'}</span>
+                        <span>{openLegends.lunar ? 'Hide' : 'Note'}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
-                            openLegends.lunar ? 'rotate-180' : 'animate-pulse'
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            openLegends.lunar ? 'rotate-180' : ''
                           }`}
                         />
                       </button>
-                      <div
-                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
-                          openLegends.lunar ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <p
-                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
-                              openLegends.lunar
-                                ? 'opacity-100 translate-y-0 delay-75'
-                                : 'opacity-0 -translate-y-2'
-                            }`}
-                          >
-                            This figure shows how the sunlit portion of the Moon changes from New (14%) to Waxing (45%), Full (92%), and Waning (58%). We look at it because lunar illumination reflects how emotional sensitivity builds, peaks, and settles over a cycle, helping you read daily mood shifts in context.
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5 text-center">
+                      {LUNAR_PHASE_STOPS.map((stop) => (
+                        <div
+                          key={stop.label}
+                          className="rounded-lg bg-white/[0.03] border border-white/[0.06] py-2 px-1"
+                        >
+                          <p className="text-[10px] font-mono text-slate-400">{stop.label}</p>
+                          <p className="text-xs font-mono text-champagne-200">
+                            {Math.round(stop.illum * 100)}%
                           </p>
                         </div>
-                      </div>
+                      ))}
                     </div>
+                    {openLegends.lunar && (
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        Tracks lunar illumination across phases so you can pace outward action vs.
+                        review.
+                      </p>
+                    )}
                   </div>
 
-                  {/* Figure 2: Ecliptic Degree-Per-Day Ruler */}
-                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Ecliptic Motion</span>
-                      <span className="text-champagne-200">Deg / Day</span>
+                  {/* Planetary Pace */}
+                  <div className="rounded-2xl bg-black/40 border border-white/[0.08] p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono uppercase text-champagne-300">
+                        Planetary Pace
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleLegend('pace')}
+                        className="inline-flex items-center gap-1 text-[10px] font-mono text-champagne-200"
+                      >
+                        <span>{openLegends.pace ? 'Hide' : 'Note'}</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            openLegends.pace ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
                     </div>
-
-                    <div className="space-y-3 py-1">
+                    <div className="space-y-2">
                       {PLANET_PACE_METRICS.map((m) => (
                         <div key={m.body} className="space-y-1">
-                          <div className="flex items-center justify-between text-[10px] font-mono">
-                            <span className="text-champagne-100 font-medium">{m.body}</span>
-                            <span className="text-champagne-300/85">{m.rate}</span>
+                          <div className="flex justify-between text-[11px] font-mono text-slate-300">
+                            <span>{m.body}</span>
+                            <span>{m.rate}</span>
                           </div>
-                          <div className="relative h-3 flex items-center">
-                            <div className="w-full border-b border-dashed border-champagne-400/30" />
-                            <span
-                              className="absolute -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-champagne-200 ring-4 ring-champagne-400/20"
-                              style={{ left: `${m.posPct}%` }}
+                          <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                            <div
+                              className="h-full bg-champagne-400/80 rounded-full"
+                              style={{ width: `${m.posPct}%` }}
                             />
                           </div>
                         </div>
                       ))}
                     </div>
-
-                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
-                      <button
-                        type="button"
-                        onClick={() => toggleLegend('pace')}
-                        aria-expanded={openLegends.pace}
-                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
-                      >
-                        <span>{openLegends.pace ? 'Hide note' : 'Read note'}</span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
-                            openLegends.pace ? 'rotate-180' : 'animate-pulse'
-                          }`}
-                        />
-                      </button>
-                      <div
-                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
-                          openLegends.pace ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <p
-                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
-                              openLegends.pace
-                                ? 'opacity-100 translate-y-0 delay-75'
-                                : 'opacity-0 -translate-y-2'
-                            }`}
-                          >
-                            This scale compares how many degrees each body travels per day across the zodiac belt, from the fast Moon (13.2 deg/day) down to steady Saturn (0.1 deg/day). We look at these speeds to separate quick day-to-day reactions from slower, longer-lasting shifts in focus and commitment.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                    {openLegends.pace && (
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        Faster bodies shift daily moods and short tasks; slower bodies shape
+                        multi-week arcs.
+                      </p>
+                    )}
                   </div>
 
-                  {/* Figure 3: House Sector Polar Web */}
-                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Sector Web</span>
-                      <span className="text-champagne-200">House Axes</span>
-                    </div>
-
-                    <div className="flex items-center justify-center py-0.5">
-                      <svg viewBox="0 0 140 132" className="w-36 h-32 overflow-visible">
-                        <defs>
-                          <radialGradient id="webCenterGlow" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stopColor="rgba(229, 190, 123, 0.24)" />
-                            <stop offset="100%" stopColor="rgba(229, 190, 123, 0)" />
-                          </radialGradient>
-                        </defs>
-                        <circle cx="70" cy="70" r="46" fill="url(#webCenterGlow)" />
-                        <polygon
-                          points={radarOuterCoords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')}
-                          fill="rgba(15, 23, 42, 0.45)"
-                          stroke="rgba(226, 194, 138, 0.28)"
-                          strokeWidth="1"
-                        />
-                        <polygon
-                          points={radarOuterCoords
-                            .map((c) => `${c.midX.toFixed(1)},${c.midY.toFixed(1)}`)
-                            .join(' ')}
-                          fill="none"
-                          stroke="rgba(226, 194, 138, 0.16)"
-                          strokeWidth="0.8"
-                          strokeDasharray="2 2"
-                        />
-                        {radarOuterCoords.map((c) => (
-                          <line
-                            key={c.lx}
-                            x1="70"
-                            y1="70"
-                            x2={c.x}
-                            y2={c.y}
-                            stroke="rgba(226, 194, 138, 0.22)"
-                            strokeWidth="0.9"
-                          />
-                        ))}
-                        <polygon
-                          points={radarDataPolygon}
-                          fill="rgba(229, 190, 123, 0.3)"
-                          stroke="#f0cb86"
-                          strokeWidth="1.7"
-                        />
-                        {HOUSE_RADAR_POINTS.map((pt, idx) => {
-                          const angle = (-90 + idx * 120) * (Math.PI / 180);
-                          const r = 44 * pt.value;
-                          const px = 70 + r * Math.cos(angle);
-                          const py = 70 + r * Math.sin(angle);
-                          const c = radarOuterCoords[idx];
-                          return (
-                            <g key={pt.label}>
-                              <circle cx={px} cy={py} r="2.8" fill="#fff1d0" />
-                              <text
-                                x={c.lx}
-                                y={c.ly}
-                                textAnchor="middle"
-                                dominantBaseline="central"
-                                className="fill-champagne-200 text-[8.5px] font-mono"
-                              >
-                                {pt.label} {Math.round(pt.value * 100)}%
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </svg>
-                    </div>
-
-                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
+                  {/* House Balance */}
+                  <div className="rounded-2xl bg-black/40 border border-white/[0.08] p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono uppercase text-champagne-300">
+                        House Emphasis
+                      </span>
                       <button
                         type="button"
                         onClick={() => toggleLegend('sectors')}
-                        aria-expanded={openLegends.sectors}
-                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
+                        className="inline-flex items-center gap-1 text-[10px] font-mono text-champagne-200"
                       >
-                        <span>{openLegends.sectors ? 'Hide note' : 'Read note'}</span>
+                        <span>{openLegends.sectors ? 'Hide' : 'Note'}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
-                            openLegends.sectors ? 'rotate-180' : 'animate-pulse'
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            openLegends.sectors ? 'rotate-180' : ''
                           }`}
                         />
                       </button>
-                      <div
-                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
-                          openLegends.sectors ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <p
-                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
-                              openLegends.sectors
-                                ? 'opacity-100 translate-y-0 delay-75'
-                                : 'opacity-0 -translate-y-2'
-                            }`}
-                          >
-                            This web plots relative weight across three house pairs: 1st/10th (self and direction), 7th/4th (relationships and home base), and 2nd/8th (resources and shared value). We look at it to see which life areas carry stronger emphasis so you know where your attention goes first.
-                          </p>
-                        </div>
-                      </div>
                     </div>
+                    <div className="flex items-center justify-center">
+                      <svg viewBox="0 0 140 140" className="w-32 h-32">
+                        <polygon
+                          points={radarOuterCoords.map((c) => `${c.x},${c.y}`).join(' ')}
+                          fill="none"
+                          stroke="rgba(255,255,255,0.14)"
+                          strokeWidth="1"
+                        />
+                        <polygon
+                          points={radarDataPolygon}
+                          fill="rgba(229,190,123,0.22)"
+                          stroke="rgba(229,190,123,0.85)"
+                          strokeWidth="1.5"
+                        />
+                        {radarOuterCoords.map((c, i) => (
+                          <text
+                            key={HOUSE_RADAR_POINTS[i].label}
+                            x={c.lx}
+                            y={c.ly}
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            className="fill-slate-300 text-[9px] font-mono"
+                          >
+                            {HOUSE_RADAR_POINTS[i].label}
+                          </text>
+                        ))}
+                      </svg>
+                    </div>
+                    {openLegends.sectors && (
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        Highlights relative emphasis across self/direction (1st/10th), resources
+                        (2nd/8th), and partnership/home (7th/4th).
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {/* Concise Conclusion with Gold-Highlighted Metrics */}
-                <div className="space-y-2.5 rounded-2xl bg-black/45 border border-white/[0.08] p-5 sm:p-6">
-                  <h4 className="text-xl font-serif text-champagne-100">
-                    Steady Ground Before You Push Forward
-                  </h4>
-                  <p className="text-sm text-slate-300 leading-relaxed">
-                    Looking at lunar illumination across <span className="text-champagne-300 font-medium">14% to 92%</span>, daily motion for the Moon (<span className="text-champagne-300 font-medium">13.2 deg/day</span>), Mercury (<span className="text-champagne-300 font-medium">1.4 deg/day</span>), Venus (<span className="text-champagne-300 font-medium">0.7 deg/day</span>), and Saturn (<span className="text-champagne-300 font-medium">0.1 deg/day</span>), and house emphasis across 1st/10th (<span className="text-champagne-300 font-medium">82%</span>), 7th/4th (<span className="text-champagne-300 font-medium">75%</span>), and 2nd/8th (<span className="text-champagne-300 font-medium">67%</span>), today brings quick emotional cues balanced by steady long-term structure, rewarding calm, measured steps.
-                  </p>
-                </div>
-
                 {checkoutError && (
-                  <p className="text-xs font-mono text-red-300">{checkoutError}</p>
+                  <p className="text-xs font-mono text-rose-300">{checkoutError}</p>
                 )}
 
-                <p className="text-sm font-serif text-slate-300">
-                  Get a new query every week, a daily horoscope, and one 10-page report per week.
-                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleUpgrade()}
+                  disabled={checkoutLoading}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 text-sm font-medium transition-colors disabled:opacity-50"
+                >
+                  {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{ctaLabel}</span>
+                </button>
               </section>
             )}
           </div>
         )}
       </main>
-
-      {/* Single Always-Visible Floating CTA Button */}
-      {!loading && !error && reading && !isSubscriber && (
-        <div className="fixed bottom-5 right-5 z-30 print:hidden">
-          <button
-            onClick={handleUpgrade}
-            disabled={checkoutLoading}
-            className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider shadow-[0_10px_30px_rgba(0,0,0,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_14px_34px_rgba(229,190,123,0.32)] active:translate-y-0 disabled:opacity-50"
-          >
-            {checkoutLoading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="w-3.5 h-3.5" />
-            )}
-            {ctaLabel}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
