@@ -55,11 +55,17 @@ interface NormalizedSection {
   body: string;
 }
 
+interface PdfPartItem {
+  key: 'cover' | 'core' | 'conclusion';
+  label: string;
+  url: string;
+}
+
 interface ParsedPdfParts {
   coverUrl: string;
   coreUrl: string;
   conclUrl: string;
-  allUrls: string[];
+  parts: PdfPartItem[];
   primaryViewerUrl: string;
 }
 
@@ -115,36 +121,80 @@ function normalizeSections(raw: unknown): NormalizedSection[] {
   return [];
 }
 
+function buildFallbackBucketParts(reading?: ReadingPayload | null): {
+  coverUrl: string;
+  coreUrl: string;
+  conclUrl: string;
+} {
+  const baseUrl = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const edDate = String(reading?.edition_date || '').trim();
+  const signRaw = String(reading?.zodiac_sign || '').trim();
+  const reqId = String(reading?.id || '').trim();
+
+  if (!baseUrl || !edDate || !signRaw) {
+    return { coverUrl: '', coreUrl: '', conclUrl: '' };
+  }
+
+  const signCap = signRaw.charAt(0).toUpperCase() + signRaw.slice(1).toLowerCase();
+  const bucketRoot = `${baseUrl}/storage/v1/object/public/reading-pdfs`;
+
+  return {
+    coverUrl: reqId ? `${bucketRoot}/users/${edDate}/${reqId}_p01_cover.pdf` : '',
+    coreUrl: `${bucketRoot}/cores/${edDate}/${signCap}_${edDate}_core10.pdf`,
+    conclUrl: reqId ? `${bucketRoot}/users/${edDate}/${reqId}_p12_conclusion.pdf` : '',
+  };
+}
+
 function resolvePdfParts(
-  rawPdfUrl?: string | null,
+  reading?: ReadingPayload | null,
   fallbackCoreUrl?: string | null,
 ): ParsedPdfParts {
-  const trimmed = (rawPdfUrl || '').trim();
+  const trimmed = (reading?.pdf_url || '').trim();
   const coreFallback = (fallbackCoreUrl || '').trim();
+  const status = (reading?.status || '').toLowerCase();
+  const isFulfilled =
+    status === 'ready' || status === 'fulfilled' || status === 'completed';
+
+  let coverUrl = '';
+  let coreUrl = '';
+  let conclUrl = '';
 
   if (trimmed.includes('||')) {
     const [rawCover = '', rawCore = '', rawConcl = ''] = trimmed
       .split('||')
       .map((part) => part.trim());
-    const effectiveCore = rawCore || coreFallback;
-    const allUrls = [rawCover, effectiveCore, rawConcl].filter(Boolean);
-    const primaryViewerUrl = effectiveCore || rawCover || rawConcl || '';
-    return {
-      coverUrl: rawCover,
-      coreUrl: effectiveCore,
-      conclUrl: rawConcl,
-      allUrls,
-      primaryViewerUrl,
-    };
+    coverUrl = rawCover;
+    coreUrl = rawCore || coreFallback;
+    conclUrl = rawConcl;
+  } else if (trimmed) {
+    coreUrl = trimmed;
+  } else if (coreFallback) {
+    coreUrl = coreFallback;
   }
 
-  const singleUrl = trimmed || coreFallback;
+  if (!coverUrl && !coreUrl && !conclUrl && isFulfilled) {
+    const inferred = buildFallbackBucketParts(reading);
+    coverUrl = inferred.coverUrl;
+    coreUrl = inferred.coreUrl;
+    conclUrl = inferred.conclUrl;
+  }
+
+  const parts: PdfPartItem[] = [
+    ...(coverUrl ? [{ key: 'cover' as const, label: 'Page 1 Cover', url: coverUrl }] : []),
+    ...(coreUrl ? [{ key: 'core' as const, label: '10-Page Core', url: coreUrl }] : []),
+    ...(conclUrl
+      ? [{ key: 'conclusion' as const, label: 'Page 12 Conclusion', url: conclUrl }]
+      : []),
+  ];
+
+  const primaryViewerUrl = coverUrl || coreUrl || conclUrl || '';
+
   return {
-    coverUrl: '',
-    coreUrl: singleUrl,
-    conclUrl: '',
-    allUrls: singleUrl ? [singleUrl] : [],
-    primaryViewerUrl: singleUrl,
+    coverUrl,
+    coreUrl,
+    conclUrl,
+    parts,
+    primaryViewerUrl,
   };
 }
 
@@ -156,6 +206,7 @@ export function TokenReadingPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [payload, setPayload] = useState<GetReadingByTokenResponse | null>(null);
+  const [selectedPartUrl, setSelectedPartUrl] = useState<string>('');
   const [pdfMarking, setPdfMarking] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
@@ -270,9 +321,16 @@ export function TokenReadingPage({
   const reading = payload?.reading;
   const focusText = (reading?.personal_focus || reading?.user_query || '').trim();
   const pdfParts = useMemo(
-    () => resolvePdfParts(reading?.pdf_url, payload?.core?.core_pdf_url),
-    [reading?.pdf_url, payload?.core?.core_pdf_url],
+    () => resolvePdfParts(reading, payload?.core?.core_pdf_url),
+    [reading, payload?.core?.core_pdf_url],
   );
+
+  const activeViewerUrl = useMemo(() => {
+    if (selectedPartUrl && pdfParts.parts.some((p) => p.url === selectedPartUrl)) {
+      return selectedPartUrl;
+    }
+    return pdfParts.primaryViewerUrl;
+  }, [selectedPartUrl, pdfParts]);
 
   const isReadingAvailable = useMemo(() => {
     if (!reading) return false;
@@ -282,9 +340,9 @@ export function TokenReadingPage({
       status === 'fulfilled' ||
       status === 'completed' ||
       sections.length > 0 ||
-      pdfParts.allUrls.length > 0
+      pdfParts.parts.length > 0
     );
-  }, [reading, sections.length, pdfParts.allUrls.length]);
+  }, [reading, sections.length, pdfParts.parts.length]);
 
   const handleDownloadPdf = async () => {
     if (!reading || !isReadingAvailable) return;
@@ -295,7 +353,7 @@ export function TokenReadingPage({
         p_access_token: String(accessToken || '').trim(),
       });
 
-      const targetUrl = pdfParts.primaryViewerUrl || pdfParts.allUrls[0] || '';
+      const targetUrl = activeViewerUrl || pdfParts.primaryViewerUrl;
       if (targetUrl) {
         const link = document.createElement('a');
         link.href = targetUrl;
@@ -429,8 +487,9 @@ export function TokenReadingPage({
                     Your {signLabel} reading is ready
                   </h1>
                   <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                    Your analytical report is available below. Open your personalized cover,
-                    shared 10-page sign core, and tailored conclusion directly or download the PDF.
+                    Your analytical report is available below. Switch between your personalized
+                    cover, 10-page sign core, and tailored conclusion or open any part in a new
+                    tab.
                   </p>
                 </div>
               ) : (
@@ -482,7 +541,7 @@ export function TokenReadingPage({
               </div>
             </section>
 
-            {isReadingAvailable && pdfParts.allUrls.length > 0 && (
+            {isReadingAvailable && pdfParts.parts.length > 0 && (
               <section className="rounded-3xl border border-champagne-400/25 bg-slate-900/75 p-6 sm:p-8 space-y-4 shadow-xl">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -494,40 +553,37 @@ export function TokenReadingPage({
                     </h2>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {pdfParts.coverUrl && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {pdfParts.parts.map((part) => {
+                      const isSelected = activeViewerUrl === part.url;
+                      return (
+                        <button
+                          key={part.key}
+                          type="button"
+                          onClick={() => setSelectedPartUrl(part.url)}
+                          className={`px-3 py-2 rounded-xl border text-xs font-mono transition-colors ${
+                            isSelected
+                              ? 'bg-champagne-400/20 border-champagne-300/60 text-champagne-100'
+                              : 'bg-white/[0.04] border-white/[0.1] text-slate-300 hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          {part.label}
+                        </button>
+                      );
+                    })}
+
+                    {activeViewerUrl && (
                       <a
-                        href={pdfParts.coverUrl}
+                        href={activeViewerUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:bg-white/[0.08] transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
-                        Page 1 Cover
+                        Open Tab
                       </a>
                     )}
-                    {pdfParts.coreUrl && (
-                      <a
-                        href={pdfParts.coreUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:bg-white/[0.08] transition-colors"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
-                        10-Page Core
-                      </a>
-                    )}
-                    {pdfParts.conclUrl && (
-                      <a
-                        href={pdfParts.conclUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:bg-white/[0.08] transition-colors"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
-                        Page 12 Conclusion
-                      </a>
-                    )}
+
                     <button
                       onClick={handleDownloadPdf}
                       disabled={pdfMarking}
@@ -543,10 +599,11 @@ export function TokenReadingPage({
                   </div>
                 </div>
 
-                {pdfParts.primaryViewerUrl && (
+                {activeViewerUrl && (
                   <div className="rounded-2xl overflow-hidden border border-white/[0.1] bg-[#090D16]">
                     <iframe
-                      src={pdfParts.primaryViewerUrl}
+                      key={activeViewerUrl}
+                      src={activeViewerUrl}
                       title={`${signLabel} Astrology Report`}
                       className="w-full h-[78vh] min-h-[560px]"
                     />
