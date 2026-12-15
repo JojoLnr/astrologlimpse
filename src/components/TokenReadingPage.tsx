@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PDFDocument } from 'pdf-lib';
 import {
   ArrowLeft,
+  CheckCircle2,
   ChevronDown,
+  Clock,
   Compass,
   Download,
   ExternalLink,
-  FileText,
   Loader2,
   Sparkles,
 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { createCheckoutSession } from '@/lib/stripe';
-import { StarryBackground } from '@/components/StarryBackground';
+import { supabase } from '../lib/supabase';
+import { createCheckoutSession } from '../lib/stripe';
+import { StarryBackground } from './StarryBackground';
 
 interface TokenReadingPageProps {
   accessToken: string;
@@ -27,6 +29,10 @@ interface ReadingPayload {
   edition_date?: string | null;
   status?: string | null;
   pdf_url?: string | null;
+  conclusion_json?: Record<string, unknown> | null;
+  view_count?: number | null;
+  first_viewed_at?: string | null;
+  last_viewed_at?: string | null;
   pdf_downloaded_at?: string | null;
   created_at?: string | null;
 }
@@ -36,12 +42,18 @@ interface CorePayload {
   edition_date?: string | null;
   zodiac_sign?: string | null;
   sections_json?: unknown;
+  telemetry_json?: Record<string, unknown> | null;
   core_pdf_url?: string | null;
 }
 
 interface GetReadingByTokenResponse {
   reading: ReadingPayload;
   core: CorePayload | null;
+}
+
+interface NormalizedSection {
+  title: string;
+  body: string;
 }
 
 const PLANET_PACE_METRICS = [
@@ -55,77 +67,87 @@ const LUNAR_PHASE_STOPS = [
   { label: 'New', illum: 0.14 },
   { label: 'Waxing', illum: 0.45 },
   { label: 'Full', illum: 0.92 },
-  { label: 'Waning', illum: 0.58 },
+  { label: 'Waning', illum: 0.34 },
 ];
 
 const HOUSE_RADAR_POINTS = [
-  { label: '1st/10th', value: 0.82 },
-  { label: '2nd/8th', value: 0.67 },
-  { label: '7th/4th', value: 0.75 },
+  { label: '1st / 10th', value: 86 },
+  { label: '7th / 4th', value: 74 },
+  { label: '2nd / 8th', value: 65 },
 ];
 
-function formatValue(val: unknown): string {
-  if (val === null || val === undefined) return '';
-  if (typeof val === 'string') return val;
-  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
-  try {
-    return JSON.stringify(val, null, 2) ?? '';
-  } catch {
-    return '';
-  }
-}
+const INTRO_SUBSCRIPTION_PRICE_ID =
+  import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
+  'price_1U2UjIHtzNB13yyaN1rnf69N';
 
-function normalizeSections(value: unknown): Array<{ title: string; body: string }> {
-  let parsed: unknown = value;
-  if (typeof parsed === 'string') {
-    const rawString = parsed;
-    try {
-      parsed = JSON.parse(rawString);
-    } catch {
-      return rawString ? [{ title: 'Core Reading', body: rawString }] : [];
-    }
+function normalizeSections(raw: unknown): NormalizedSection[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item, idx) => {
+        if (typeof item === 'string') {
+          return { title: `Section ${idx + 1}`, body: item };
+        }
+        if (item && typeof item === 'object') {
+          const obj = item as Record<string, unknown>;
+          return {
+            title: String(obj.title || obj.heading || `Section ${idx + 1}`),
+            body: String(obj.body || obj.text || obj.content || obj.synthesis || ''),
+          };
+        }
+        return null;
+      })
+      .filter((x): x is NormalizedSection => Boolean(x && (x.title || x.body)));
   }
-
-  if (Array.isArray(parsed)) {
-    return parsed.map((item, idx) => {
-      const fallbackTitle = `Section ${idx + 1}`;
-      if (typeof item === 'string') {
-        return { title: fallbackTitle, body: item };
-      }
-      if (item && typeof item === 'object' && !Array.isArray(item)) {
-        const obj = item as Record<string, unknown>;
-        const rawTitle =
-          formatValue(obj.title) || formatValue(obj.heading) || formatValue(obj.name);
-        const rawBody =
-          formatValue(obj.body) ||
-          formatValue(obj.content) ||
-          formatValue(obj.text) ||
-          formatValue(obj.summary) ||
-          formatValue(obj);
-        return {
-          title: rawTitle || fallbackTitle,
-          body: rawBody,
-        };
-      }
-      return { title: fallbackTitle, body: formatValue(item) };
-    });
-  }
-
-  if (parsed && typeof parsed === 'object') {
-    return Object.entries(parsed as Record<string, unknown>).map(([key, val]) => ({
-      title: key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      body: formatValue(val),
+  if (typeof raw === 'object') {
+    return Object.entries(raw as Record<string, unknown>).map(([k, v]) => ({
+      title: k,
+      body: typeof v === 'string' ? v : JSON.stringify(v),
     }));
   }
-
   return [];
 }
 
-const INTRO_SUBSCRIPTION_PRICE_ID: string = String(
-  import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
-    import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
-    'price_1U2UjIHtzNB13yyaN1rnf69N',
-);
+function parsePartUrls(rawUrl?: string | null, fallbackCoreUrl?: string | null): string[] {
+  const trimmed = (rawUrl || '').trim();
+  if (trimmed.includes('||')) {
+    return trimmed
+      .split('||')
+      .map((u) => u.trim())
+      .filter(Boolean);
+  }
+  if (trimmed) {
+    return [trimmed];
+  }
+  const coreFallback = (fallbackCoreUrl || '').trim();
+  return coreFallback ? [coreFallback] : [];
+}
+
+async function mergePdfUrlsToBlobUrl(urls: string[]): Promise<string> {
+  if (urls.length === 1) {
+    const res = await fetch(urls[0]);
+    if (!res.ok) throw new Error(`Failed to fetch PDF (${res.status})`);
+    const bytes = await res.arrayBuffer();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    return URL.createObjectURL(blob);
+  }
+
+  const mergedPdf = await PDFDocument.create();
+  for (const partUrl of urls) {
+    const res = await fetch(partUrl);
+    if (!res.ok) {
+      throw new Error(`Failed to fetch PDF part: ${partUrl} (${res.status})`);
+    }
+    const bytes = await res.arrayBuffer();
+    const srcDoc = await PDFDocument.load(bytes);
+    const copiedPages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+    copiedPages.forEach((p) => mergedPdf.addPage(p));
+  }
+
+  const mergedBytes = await mergedPdf.save();
+  const blob = new Blob([mergedBytes], { type: 'application/pdf' });
+  return URL.createObjectURL(blob);
+}
 
 export function TokenReadingPage({
   accessToken,
@@ -135,6 +157,9 @@ export function TokenReadingPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [payload, setPayload] = useState<GetReadingByTokenResponse | null>(null);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState('');
+  const [pdfBuilding, setPdfBuilding] = useState(false);
+  const [pdfBuildError, setPdfBuildError] = useState('');
   const [pdfMarking, setPdfMarking] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
@@ -150,6 +175,7 @@ export function TokenReadingPage({
     sectors: false,
   });
 
+  const fetchedTokenRef = useRef<string>('');
   const firstSectionRef = useRef<HTMLElement | null>(null);
 
   const toggleLegend = (key: 'lunar' | 'pace' | 'sectors') => {
@@ -157,26 +183,10 @@ export function TokenReadingPage({
   };
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (firstSectionRef.current) {
-        const rect = firstSectionRef.current.getBoundingClientRect();
-        setPastFirstSection(rect.bottom < window.innerHeight * 0.55);
-      }
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  useEffect(() => {
     let active = true;
+    const cleanToken = String(accessToken || '').trim();
 
     async function loadReadingAndMembership() {
-      setLoading(true);
-      setError('');
-
-      const cleanToken = accessToken.trim();
       if (!cleanToken || cleanToken.length < 16) {
         if (active) {
           setError('Invalid or missing reading access token.');
@@ -185,42 +195,44 @@ export function TokenReadingPage({
         return;
       }
 
+      if (fetchedTokenRef.current === cleanToken && payload) {
+        setLoading(false);
+        return;
+      }
+      fetchedTokenRef.current = cleanToken;
+
+      setLoading(true);
+      setError('');
+
       const { data, error: rpcError } = await supabase.rpc('get_reading_by_token', {
         p_access_token: cleanToken,
       });
 
       if (!active) return;
 
-      if (rpcError) {
-        setError(rpcError.message || 'Failed to load reading.');
+      if (rpcError || !data) {
+        setError('We could not find a reading for this link. Check the URL or visit your dashboard.');
         setLoading(false);
         return;
       }
 
-      const parsed = data as GetReadingByTokenResponse | null;
-      if (!parsed?.reading) {
-        setError('No reading found for this access link.');
-        setLoading(false);
-        return;
-      }
+      setPayload(data as GetReadingByTokenResponse);
 
-      setPayload(parsed);
-
-      const { data: userData } = await supabase.auth.getUser();
-      const authUser = userData?.user;
-
-      if (authUser && active) {
-        const { data: profileRow } = await supabase
+      const { data: authData } = await supabase.auth.getUser();
+      const user = authData?.user;
+      if (user && active) {
+        const { data: profile } = await supabase
           .from('profiles')
           .select('subscription_status, weekly_unlocked_until')
-          .eq('id', authUser.id)
+          .eq('id', user.id)
           .maybeSingle();
 
-        const hasMonthly = profileRow?.subscription_status === 'monthly';
-        const hasWeekly =
-          Boolean(profileRow?.weekly_unlocked_until) &&
-          new Date(String(profileRow?.weekly_unlocked_until)) > new Date();
-
+        const statusVal = String(profile?.subscription_status || '').toLowerCase();
+        const hasMonthly = statusVal === 'active' || statusVal === 'trialing';
+        const hasWeekly = Boolean(
+          profile?.weekly_unlocked_until &&
+            new Date(String(profile.weekly_unlocked_until)).getTime() > Date.now(),
+        );
         if (active) {
           setIsSubscriber(Boolean(hasMonthly || hasWeekly));
         }
@@ -235,7 +247,23 @@ export function TokenReadingPage({
     return () => {
       active = false;
     };
-  }, [accessToken]);
+  }, [accessToken, payload]);
+
+  useEffect(() => {
+    const el = firstSectionRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const passed = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        setPastFirstSection(passed);
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading, payload]);
 
   const sections = useMemo(
     () =>
@@ -244,21 +272,69 @@ export function TokenReadingPage({
       ),
     [payload],
   );
+
   const reading = payload?.reading;
   const focusText = (reading?.personal_focus || reading?.user_query || '').trim();
-  const pdfUrl = (reading?.pdf_url || payload?.core?.core_pdf_url || '').trim();
+  const partUrls = useMemo(
+    () => parsePartUrls(reading?.pdf_url, payload?.core?.core_pdf_url),
+    [reading?.pdf_url, payload?.core?.core_pdf_url],
+  );
 
   const isReadingAvailable = useMemo(() => {
     if (!reading) return false;
     const status = (reading.status || '').toLowerCase();
     return (
-      Boolean(pdfUrl) ||
       status === 'ready' ||
       status === 'fulfilled' ||
       status === 'completed' ||
-      sections.length > 0
+      status === '' ||
+      sections.length > 0 ||
+      partUrls.length > 0
     );
-  }, [reading, pdfUrl, sections.length]);
+  }, [reading, sections.length, partUrls.length]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let createdObjectUrl = '';
+
+    async function assembleParts() {
+      setPdfBuildError('');
+      if (!isReadingAvailable || partUrls.length === 0) {
+        setPdfBlobUrl('');
+        return;
+      }
+
+      setPdfBuilding(true);
+      try {
+        const blobUrl = await mergePdfUrlsToBlobUrl(partUrls);
+        if (cancelled) {
+          URL.revokeObjectURL(blobUrl);
+          return;
+        }
+        createdObjectUrl = blobUrl;
+        setPdfBlobUrl(blobUrl);
+      } catch (err) {
+        if (!cancelled) {
+          setPdfBuildError(
+            err instanceof Error ? err.message : 'Unable to assemble PDF parts right now.',
+          );
+          setPdfBlobUrl('');
+        }
+      } finally {
+        if (!cancelled) {
+          setPdfBuilding(false);
+        }
+      }
+    }
+
+    assembleParts();
+    return () => {
+      cancelled = true;
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
+    };
+  }, [isReadingAvailable, partUrls]);
 
   const handleDownloadPdf = async () => {
     if (!reading || !isReadingAvailable) return;
@@ -266,18 +342,18 @@ export function TokenReadingPage({
 
     try {
       await supabase.rpc('mark_reading_pdf_downloaded', {
-        p_access_token: accessToken.trim(),
+        p_access_token: String(accessToken || '').trim(),
       });
 
-      if (pdfUrl) {
+      if (pdfBlobUrl) {
         const link = document.createElement('a');
-        link.href = pdfUrl;
-        link.download = `${reading.zodiac_sign.toLowerCase()}-reading.pdf`;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
+        link.href = pdfBlobUrl;
+        link.download = `${(reading.zodiac_sign || 'reading').toLowerCase()}-reading.pdf`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+      } else if (partUrls[0]) {
+        window.open(partUrls[0], '_blank', 'noopener,noreferrer');
       } else {
         window.print();
       }
@@ -296,35 +372,20 @@ export function TokenReadingPage({
       });
       window.location.href = url;
     } catch (err) {
-      setCheckoutError(err instanceof Error ? err.message : 'Unable to start checkout.');
+      setCheckoutError(
+        err instanceof Error ? err.message : 'Could not start checkout session.',
+      );
       setCheckoutLoading(false);
     }
   };
 
-  const ctaLabel = pastFirstSection
-    ? 'Subscribe to my daily horoscope'
-    : 'Get a daily horoscope too';
-
-  const radarOuterCoords = HOUSE_RADAR_POINTS.map((_, idx) => {
-    const angle = (-90 + idx * 120) * (Math.PI / 180);
-    return {
-      x: 70 + 44 * Math.cos(angle),
-      y: 70 + 44 * Math.sin(angle),
-      midX: 70 + 22 * Math.cos(angle),
-      midY: 70 + 22 * Math.sin(angle),
-      lx: 70 + 57 * Math.cos(angle),
-      ly: 70 + 57 * Math.sin(angle),
-    };
-  });
-
-  const radarDataPolygon = HOUSE_RADAR_POINTS.map((pt, idx) => {
-    const angle = (-90 + idx * 120) * (Math.PI / 180);
-    const r = 44 * pt.value;
-    return `${(70 + r * Math.cos(angle)).toFixed(1)},${(70 + r * Math.sin(angle)).toFixed(1)}`;
-  }).join(' ');
+  const signLabel = reading?.zodiac_sign ? reading.zodiac_sign : 'Your Sign';
+  const ctaLabel = isSubscriber
+    ? 'Go to Dashboard & Daily Horoscopes'
+    : 'Unlock Daily Guidance — $1 for 30 Days';
 
   return (
-    <div className="relative min-h-screen text-slate-100 bg-[#04060b] selection:bg-champagne-400/20 overflow-hidden">
+    <div className="min-h-screen bg-[#070B14] text-slate-100 relative overflow-hidden">
       <StarryBackground />
 
       <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-10 pb-28">
@@ -341,10 +402,10 @@ export function TokenReadingPage({
             {!loading && !error && reading && isReadingAvailable && (
               <button
                 onClick={handleDownloadPdf}
-                disabled={pdfMarking}
+                disabled={pdfMarking || pdfBuilding}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-champagne-400/15 border border-champagne-400/35 text-xs font-mono text-champagne-100 hover:bg-champagne-400/25 transition-all disabled:opacity-50"
               >
-                {pdfMarking ? (
+                {pdfMarking || pdfBuilding ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <Download className="w-3.5 h-3.5" />
@@ -366,17 +427,16 @@ export function TokenReadingPage({
         {loading && (
           <div className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-12 text-center">
             <Loader2 className="w-7 h-7 animate-spin text-champagne-300 mx-auto mb-3" />
-            <p className="text-sm font-mono text-slate-300">Loading your reading page...</p>
+            <p className="text-sm font-mono text-slate-300">Loading your reading...</p>
           </div>
         )}
 
         {!loading && error && (
-          <div className="rounded-3xl border border-red-400/25 bg-red-950/20 p-10 text-center">
-            <p className="text-base font-serif text-champagne-100 mb-2">Reading Unavailable</p>
-            <p className="text-xs font-mono text-red-300 mb-6">{error}</p>
+          <div className="rounded-3xl border border-rose-500/25 bg-rose-950/20 p-8 text-center space-y-4">
+            <p className="text-base text-rose-200">{error}</p>
             <button
               onClick={onNavigateDashboard}
-              className="px-5 py-2.5 rounded-xl bg-champagne-400/15 border border-champagne-400/30 text-xs font-mono text-champagne-100"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-champagne-400 text-slate-950 font-semibold text-sm"
             >
               Go to Dashboard
             </button>
@@ -387,94 +447,120 @@ export function TokenReadingPage({
           <div className="space-y-8">
             <section
               ref={firstSectionRef}
-              className="rounded-3xl border border-champagne-400/30 bg-slate-900/70 backdrop-blur-xl p-6 sm:p-10 space-y-6"
+              className="rounded-3xl border border-champagne-400/20 bg-gradient-to-b from-slate-900/90 to-[#0B101B]/95 p-6 sm:p-8 shadow-2xl"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {reading.zodiac_sign} Reading
-                </span>
-
+              <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono uppercase tracking-[0.16em] text-champagne-300 mb-3">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{signLabel}</span>
                 {reading.edition_date && (
-                  <span className="text-xs font-mono text-slate-400">
-                    Edition: {reading.edition_date}
-                  </span>
+                  <>
+                    <span className="text-slate-600">•</span>
+                    <span>Edition {reading.edition_date}</span>
+                  </>
+                )}
+                {typeof reading.view_count === 'number' && (
+                  <>
+                    <span className="text-slate-600">•</span>
+                    <span>
+                      {reading.view_count} {reading.view_count === 1 ? 'visit' : 'visits'}
+                    </span>
+                  </>
                 )}
               </div>
 
-              <div className="space-y-2.5">
-                <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
-                  Your {reading.zodiac_sign} 10-page analytical report is{' '}
-                  {isReadingAvailable ? 'ready' : 'on the way'}
-                </h1>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                  Our analysts and astrologers are examining your request against active planetary
-                  positions, solar house sectors, and transit timing so your 10-page analytical
-                  report gives you a clear, grounded answer. Reports usually take between 3 and 5 days
-                  to complete.
-                </p>
-                <p className="text-sm text-champagne-200/90 leading-relaxed">
-                  {isReadingAvailable
-                    ? 'Your completed analytical report is available below and ready to download.'
-                    : 'We are actively working on your report right now. Watch your email inbox so you catch it as soon as it is delivered.'}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-black/50 border border-white/[0.08] p-5 space-y-1.5">
-                <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                  What You Asked Us to Look Into
-                </p>
-                <p className="text-base sm:text-lg text-slate-100 font-serif leading-relaxed">
-                  {focusText ? `"${focusText}"` : 'Your personal reading request'}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1.5">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-                    How We Prepare Your Analysis
-                  </p>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    We review sign-level celestial alignments, house emphasis, and multi-day
-                    planetary motion, then connect those findings directly to what you asked.
+              {isReadingAvailable ? (
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-xs font-mono">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Reading Ready
+                  </div>
+                  <h1 className="text-2xl sm:text-3xl font-display text-white">
+                    Your {signLabel} 12-page analytical report is ready
+                  </h1>
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                    Your cover, 10-page sign core, and tailored conclusion are combined below. You
+                    can read directly on this page or download the full 12-page PDF.
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-1.5">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+              ) : (
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/25 text-amber-200 text-xs font-mono">
+                    <Clock className="w-3.5 h-3.5" />
+                    On The Way
+                  </div>
+                  <h1 className="text-2xl sm:text-3xl font-display text-white">
+                    Your {signLabel} reading is on the way
+                  </h1>
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                    We prepare each reading thoughtfully and deliver it within{' '}
+                    <strong className="text-champagne-200">3 to 5 days</strong>. As soon as it is
+                    ready, it will appear right here and we will also send you an email link.
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-6 grid sm:grid-cols-3 gap-4 pt-6 border-t border-white/[0.07]">
+                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4">
+                  <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                    What You Asked Us to Look Into
+                  </p>
+                  <p className="text-sm text-slate-100 leading-relaxed">
+                    {focusText || 'General guidance and timing for your current cycle.'}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4">
+                  <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                    How We Prepare Your Analysis
+                  </p>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    We review current planetary cycles, lunar rhythm, and house themes alongside
+                    your {signLabel} focus.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4">
+                  <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
                     Turnaround Window
                   </p>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Because each report is carefully put together, completion normally takes between 3
-                    and 5 days, and your link delivers straight to your inbox.
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    Typical delivery is 3 to 5 days. Bookmark this page or check your dashboard any
+                    time.
                   </p>
                 </div>
               </div>
             </section>
 
-            {/* Embedded PDF Viewer when Ready */}
-            {isReadingAvailable && pdfUrl && (
-              <section className="rounded-3xl border border-champagne-400/25 bg-slate-900/65 p-5 sm:p-7 space-y-4">
+            {isReadingAvailable && partUrls.length > 0 && (
+              <section className="rounded-3xl border border-champagne-400/25 bg-slate-900/75 p-6 sm:p-8 space-y-4 shadow-xl">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-champagne-200">
-                    <FileText className="w-4 h-4 text-champagne-300" />
-                    <span>Completed Analytical Report (PDF)</span>
+                  <div>
+                    <p className="text-xs font-mono uppercase tracking-[0.18em] text-champagne-300">
+                      Full 12-Page Report
+                    </p>
+                    <h2 className="text-xl font-display text-white mt-0.5">
+                      {signLabel} Report Viewer
+                    </h2>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={pdfUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-champagne-100 hover:bg-white/[0.08] transition-colors"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
-                      Open PDF
-                    </a>
+
+                  <div className="flex items-center gap-3">
+                    {pdfBlobUrl && (
+                      <a
+                        href={pdfBlobUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:bg-white/[0.08] transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
+                        Open in Tab
+                      </a>
+                    )}
                     <button
                       onClick={handleDownloadPdf}
-                      disabled={pdfMarking}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-champagne-400 text-slate-950 text-xs font-mono font-semibold hover:bg-champagne-300 transition-colors disabled:opacity-50"
+                      disabled={pdfMarking || pdfBuilding}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-champagne-400 text-slate-950 font-semibold text-xs font-mono hover:bg-champagne-300 transition-colors disabled:opacity-50"
                     >
-                      {pdfMarking ? (
+                      {pdfMarking || pdfBuilding ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <Download className="w-3.5 h-3.5" />
@@ -484,340 +570,250 @@ export function TokenReadingPage({
                   </div>
                 </div>
 
-                <div className="rounded-2xl overflow-hidden border border-white/[0.1] bg-black/60">
-                  <iframe
-                    src={pdfUrl}
-                    title={`${reading.zodiac_sign} Celestial Reading PDF`}
-                    className="w-full h-[78vh] min-h-[540px]"
-                  />
-                </div>
-              </section>
-            )}
-
-            {/* Ready Reading Sections (only when ready & present) */}
-            {isReadingAvailable && sections.length > 0 && (
-              <section className="space-y-4">
-                {sections.map((sec, idx) => (
-                  <article
-                    key={`${sec.title}-${idx}`}
-                    className="rounded-2xl border border-white/[0.08] bg-slate-900/50 p-6"
-                  >
-                    <h2 className="text-xl font-serif text-champagne-100 mb-2.5">{sec.title}</h2>
-                    <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
-                      {sec.body}
+                {pdfBuilding && (
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#090D16] p-10 text-center space-y-2">
+                    <Loader2 className="w-6 h-6 animate-spin text-champagne-300 mx-auto" />
+                    <p className="text-sm font-mono text-slate-300">
+                      Combining your cover, 10-page sign core, and conclusion...
                     </p>
-                  </article>
-                ))}
-              </section>
-            )}
-
-            {/* Non-Subscriber Daily Horoscope Preview & Offer */}
-            {!isSubscriber && (
-              <section className="rounded-3xl border border-champagne-400/25 bg-slate-900/60 p-6 sm:p-8 space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                      Daily Horoscope Preview
-                    </p>
-                    <h3 className="text-2xl font-serif text-champagne-50 mt-1">
-                      Inside a Daily Reading
-                    </h3>
                   </div>
-                  <span className="text-xs font-mono text-champagne-200">
-                    Monday, November 12, 2024
-                  </span>
-                </div>
+                )}
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-                  {/* Figure 1: Lunar Phase Progression */}
-                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Lunar Phase</span>
-                      <span className="text-champagne-200">Illumination</span>
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-1.5 py-1">
-                      {LUNAR_PHASE_STOPS.map((stop) => (
-                        <div
-                          key={stop.label}
-                          className="flex flex-col items-center gap-1.5 rounded-xl bg-white/[0.03] border border-champagne-400/15 py-2.5 px-1"
+                {!pdfBuilding && pdfBuildError && (
+                  <div className="rounded-2xl border border-rose-500/25 bg-rose-950/20 p-5 text-sm text-rose-200 space-y-2">
+                    <p>{pdfBuildError}</p>
+                    <div className="flex flex-wrap gap-3 pt-1">
+                      {partUrls.map((u, idx) => (
+                        <a
+                          key={u}
+                          href={u}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline text-champagne-300 hover:text-champagne-200 text-xs font-mono"
                         >
-                          <svg viewBox="0 0 44 44" className="w-9 h-9 overflow-visible">
-                            <defs>
-                              <radialGradient
-                                id={`moonGlow-${stop.label}`}
-                                cx="50%"
-                                cy="50%"
-                                r="55%"
-                              >
-                                <stop offset="0%" stopColor="rgba(247, 226, 184, 0.28)" />
-                                <stop offset="100%" stopColor="rgba(247, 226, 184, 0)" />
-                              </radialGradient>
-                            </defs>
-                            <circle cx="22" cy="22" r="21" fill={`url(#moonGlow-${stop.label})`} />
-                            <circle
-                              cx="22"
-                              cy="22"
-                              r="14"
-                              fill="#141b2d"
-                              stroke="rgba(247, 226, 184, 0.45)"
-                              strokeWidth="1.2"
-                            />
-                            <circle
-                              cx={22 + (1 - stop.illum) * 10}
-                              cy="22"
-                              r={13.5 * Math.sqrt(stop.illum)}
-                              fill="#f7e2b8"
-                            />
-                          </svg>
-                          <span className="text-[10px] font-mono text-slate-200">{stop.label}</span>
-                          <span className="text-[9px] font-mono text-champagne-300/80">
+                          Open Part {idx + 1}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {!pdfBuilding && pdfBlobUrl && (
+                  <div className="rounded-2xl overflow-hidden border border-white/[0.1] bg-[#090D16]">
+                    <iframe
+                      src={pdfBlobUrl}
+                      title={`${signLabel} 12-Page Astrology Report`}
+                      className="w-full h-[78vh] min-h-[560px]"
+                    />
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 p-6 sm:p-8 space-y-6">
+              <div>
+                <p className="text-xs font-mono uppercase tracking-[0.18em] text-champagne-300">
+                  Daily Reading
+                </p>
+                <h2 className="text-xl font-display text-white mt-1">
+                  Sky Rhythm &amp; Timing Notes
+                </h2>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-4">
+                <div className="rounded-2xl border border-white/[0.07] bg-[#0B101B]/80 p-4 flex flex-col justify-between">
+                  <div>
+                    <p className="text-xs font-mono uppercase tracking-wider text-champagne-300 mb-3">
+                      Lunar Phase Arc
+                    </p>
+                    <div className="grid grid-cols-4 gap-2 text-center py-2">
+                      {LUNAR_PHASE_STOPS.map((stop) => (
+                        <div key={stop.label} className="space-y-1">
+                          <div className="w-8 h-8 rounded-full mx-auto border border-champagne-300/40 bg-slate-900 flex items-center justify-center text-[10px] font-mono text-champagne-200">
                             {Math.round(stop.illum * 100)}%
-                          </span>
+                          </div>
+                          <p className="text-[11px] text-slate-300">{stop.label}</p>
                         </div>
                       ))}
                     </div>
+                  </div>
 
-                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
-                      <button
-                        type="button"
-                        onClick={() => toggleLegend('lunar')}
-                        aria-expanded={openLegends.lunar}
-                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
-                      >
-                        <span>{openLegends.lunar ? 'Hide note' : 'Read note'}</span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
-                            openLegends.lunar ? 'rotate-180' : 'animate-pulse'
-                          }`}
-                        />
-                      </button>
-                      <div
-                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
-                          openLegends.lunar ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                  <div className="mt-3 pt-2 border-t border-white/[0.06]">
+                    <button
+                      type="button"
+                      onClick={() => toggleLegend('lunar')}
+                      className="w-full flex items-center justify-between text-xs font-mono text-champagne-300 hover:text-champagne-100"
+                    >
+                      <span>Why we track this</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                          openLegends.lunar ? 'rotate-180' : ''
                         }`}
-                      >
-                        <div className="overflow-hidden">
-                          <p
-                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
-                              openLegends.lunar
-                                ? 'opacity-100 translate-y-0 delay-75'
-                                : 'opacity-0 -translate-y-2'
-                            }`}
-                          >
-                            The sunlit portion of the Moon changes from New (14%) to Waxing (45%),
-                            Full (92%), and Waning (58%). We look at it because lunar illumination
-                            reflects how emotional sensitivity builds, peaks, and settles over a
-                            cycle, helping you read daily mood shifts in context.
-                          </p>
-                        </div>
+                      />
+                    </button>
+                    <div
+                      className={`grid transition-all duration-500 ease-out ${
+                        openLegends.lunar ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <p className="pt-1.5 text-xs text-slate-300 leading-relaxed text-left">
+                          Lunar illumination shows how emotional sensitivity and visibility shift across
+                          the cycle so you can time outreach versus quiet rest.
+                        </p>
                       </div>
                     </div>
                   </div>
+                </div>
 
-                  {/* Figure 2: Ecliptic Degree-Per-Day Ruler */}
-                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Ecliptic Motion</span>
-                      <span className="text-champagne-200">Deg / Day</span>
-                    </div>
-
-                    <div className="space-y-3 py-1">
+                <div className="rounded-2xl border border-white/[0.07] bg-[#0B101B]/80 p-4 flex flex-col justify-between">
+                  <div>
+                    <p className="text-xs font-mono uppercase tracking-wider text-champagne-300 mb-3">
+                      Planetary Pace
+                    </p>
+                    <div className="space-y-2.5">
                       {PLANET_PACE_METRICS.map((m) => (
                         <div key={m.body} className="space-y-1">
-                          <div className="flex justify-between text-[11px] font-mono">
-                            <span className="text-slate-300">{m.body}</span>
+                          <div className="flex justify-between text-xs font-mono">
+                            <span className="text-slate-200">{m.body}</span>
                             <span className="text-champagne-200">{m.rate}</span>
                           </div>
-                          <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                          <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
                             <div
-                              className="h-full bg-champagne-400/80 rounded-full"
+                              className="h-full rounded-full bg-champagne-400/80"
                               style={{ width: `${m.posPct}%` }}
                             />
                           </div>
                         </div>
                       ))}
                     </div>
-
-                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
-                      <button
-                        type="button"
-                        onClick={() => toggleLegend('pace')}
-                        aria-expanded={openLegends.pace}
-                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
-                      >
-                        <span>{openLegends.pace ? 'Hide note' : 'Read note'}</span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
-                            openLegends.pace ? 'rotate-180' : 'animate-pulse'
-                          }`}
-                        />
-                      </button>
-                      <div
-                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
-                          openLegends.pace ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <p
-                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
-                              openLegends.pace
-                                ? 'opacity-100 translate-y-0 delay-75'
-                                : 'opacity-0 -translate-y-2'
-                            }`}
-                          >
-                            This scale compares how many degrees each body travels per day across the
-                            zodiac belt, from the fast Moon (13.2 deg/day) down to steady Saturn
-                            (0.1 deg/day). We look at these speeds to separate quick day-to-day
-                            reactions from slower, longer-lasting shifts in focus and commitment.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
                   </div>
 
-                  {/* Figure 3: House Sector Emphasis Radar */}
-                  <div className="rounded-2xl bg-gradient-to-b from-[#0b1020] to-[#060912] border border-champagne-400/30 p-4 space-y-3 shadow-[inset_0_1px_0_rgba(247,226,184,0.12)]">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span>Sector Weight</span>
-                      <span className="text-champagne-200">Solar Houses</span>
-                    </div>
-
-                    <div className="flex justify-center py-0.5">
-                      <svg viewBox="0 0 140 140" className="w-36 h-36 overflow-visible">
-                        <polygon
-                          points={radarOuterCoords.map((c) => `${c.x},${c.y}`).join(' ')}
-                          fill="rgba(247, 226, 184, 0.04)"
-                          stroke="rgba(247, 226, 184, 0.25)"
-                          strokeWidth="1"
-                        />
-                        <polygon
-                          points={radarOuterCoords.map((c) => `${c.midX},${c.midY}`).join(' ')}
-                          fill="none"
-                          stroke="rgba(247, 226, 184, 0.14)"
-                          strokeWidth="0.8"
-                        />
-                        {radarOuterCoords.map((c, idx) => (
-                          <line
-                            key={idx}
-                            x1="70"
-                            y1="70"
-                            x2={c.x}
-                            y2={c.y}
-                            stroke="rgba(247, 226, 184, 0.2)"
-                            strokeWidth="0.8"
-                          />
-                        ))}
-                        <polygon
-                          points={radarDataPolygon}
-                          fill="rgba(247, 226, 184, 0.22)"
-                          stroke="#f7e2b8"
-                          strokeWidth="1.5"
-                        />
-                        {HOUSE_RADAR_POINTS.map((pt, idx) => {
-                          const angle = (-90 + idx * 120) * (Math.PI / 180);
-                          const r = 44 * pt.value;
-                          const px = 70 + r * Math.cos(angle);
-                          const py = 70 + r * Math.sin(angle);
-                          const c = radarOuterCoords[idx];
-                          return (
-                            <g key={pt.label}>
-                              <circle cx={px} cy={py} r="2.8" fill="#fff1d0" />
-                              <text
-                                x={c.lx}
-                                y={c.ly}
-                                textAnchor="middle"
-                                dominantBaseline="central"
-                                className="fill-champagne-200 text-[8.5px] font-mono"
-                              >
-                                {pt.label} {Math.round(pt.value * 100)}%
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </svg>
-                    </div>
-
-                    <div className="pt-1 border-t border-white/[0.06] flex flex-col items-center">
-                      <button
-                        type="button"
-                        onClick={() => toggleLegend('sectors')}
-                        aria-expanded={openLegends.sectors}
-                        className="group inline-flex flex-col items-center gap-0.5 py-1 text-[10px] font-mono text-champagne-200/90 hover:text-champagne-100 transition-colors"
-                      >
-                        <span>{openLegends.sectors ? 'Hide note' : 'Read note'}</span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-champagne-300 drop-shadow-[0_0_6px_rgba(229,190,123,0.65)] transition-transform duration-300 ease-out ${
-                            openLegends.sectors ? 'rotate-180' : 'animate-pulse'
-                          }`}
-                        />
-                      </button>
-                      <div
-                        className={`grid w-full transition-[grid-template-rows] duration-500 ease-out ${
-                          openLegends.sectors ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                  <div className="mt-3 pt-2 border-t border-white/[0.06]">
+                    <button
+                      type="button"
+                      onClick={() => toggleLegend('pace')}
+                      className="w-full flex items-center justify-between text-xs font-mono text-champagne-300 hover:text-champagne-100"
+                    >
+                      <span>How to read speed</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                          openLegends.pace ? 'rotate-180' : ''
                         }`}
-                      >
-                        <div className="overflow-hidden">
-                          <p
-                            className={`pt-1.5 text-xs text-slate-300 leading-relaxed text-left transition-all duration-500 ease-out ${
-                              openLegends.sectors
-                                ? 'opacity-100 translate-y-0 delay-75'
-                                : 'opacity-0 -translate-y-2'
-                            }`}
-                          >
-                            Whole-sign solar sectors map active transit emphasis across core life
-                            areas—identity and public standing (1st/10th), shared resources and
-                            depth (2nd/8th), and partnership and home (7th/4th).
-                          </p>
-                        </div>
+                      />
+                    </button>
+                    <div
+                      className={`grid transition-all duration-500 ease-out ${
+                        openLegends.pace ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <p className="pt-1.5 text-xs text-slate-300 leading-relaxed text-left">
+                          Faster daily motion signals shifting day-to-day mood and conversations, while
+                          slower bodies set longer-lasting background pressure.
+                        </p>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-2.5 rounded-2xl bg-black/45 border border-white/[0.08] p-5 sm:p-6">
-                  <h4 className="text-xl font-serif text-champagne-100">
-                    Steady Ground Before You Push Forward
-                  </h4>
-                  <p className="text-sm text-slate-300 leading-relaxed">
-                    Looking at lunar illumination across{' '}
-                    <span className="text-champagne-300 font-medium">14% to 92%</span>, daily
-                    motion for the Moon{' '}
-                    <span className="text-champagne-300 font-medium">(13.2 deg/day)</span>, Mercury{' '}
-                    <span className="text-champagne-300 font-medium">(1.4 deg/day)</span>, Venus{' '}
-                    <span className="text-champagne-300 font-medium">(0.7 deg/day)</span>, and
-                    Saturn <span className="text-champagne-300 font-medium">(0.1 deg/day)</span>,
-                    and house emphasis across 1st/10th{' '}
-                    <span className="text-champagne-300 font-medium">(82%)</span>, 7th/4th{' '}
-                    <span className="text-champagne-300 font-medium">(75%)</span>, and 2nd/8th{' '}
-                    <span className="text-champagne-300 font-medium">(67%)</span>, today brings quick
-                    emotional cues balanced by steady long-term structure, rewarding calm, measured
-                    steps.
-                  </p>
+                <div className="rounded-2xl border border-white/[0.07] bg-[#0B101B]/80 p-4 flex flex-col justify-between">
+                  <div>
+                    <p className="text-xs font-mono uppercase tracking-wider text-champagne-300 mb-3">
+                      House Axis Emphasis
+                    </p>
+                    <div className="space-y-2.5">
+                      {HOUSE_RADAR_POINTS.map((pt) => (
+                        <div key={pt.label} className="space-y-1">
+                          <div className="flex justify-between text-xs font-mono">
+                            <span className="text-slate-200">{pt.label}</span>
+                            <span className="text-sky-300">{pt.value}%</span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-sky-400/80"
+                              style={{ width: `${pt.value}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 pt-2 border-t border-white/[0.06]">
+                    <button
+                      type="button"
+                      onClick={() => toggleLegend('sectors')}
+                      className="w-full flex items-center justify-between text-xs font-mono text-champagne-300 hover:text-champagne-100"
+                    >
+                      <span>Life areas covered</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                          openLegends.sectors ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    <div
+                      className={`grid transition-all duration-500 ease-out ${
+                        openLegends.sectors
+                          ? 'grid-rows-[1fr] opacity-100'
+                          : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <p className="pt-1.5 text-xs text-slate-300 leading-relaxed text-left">
+                          This web plots relative weight across three house pairs: 1st/10th (self and
+                          direction), 7th/4th (relationships and home base), and 2nd/8th (resources
+                          and shared value). We look at it to see which life areas carry stronger
+                          emphasis so you know where your attention goes first.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
+              </div>
+            </section>
 
-                {checkoutError && (
-                  <p className="text-xs font-mono text-red-300">{checkoutError}</p>
-                )}
-
-                <p className="text-sm font-serif text-slate-300">
-                  Get a new query every week, a daily horoscope, and one 10-page report per week.
+            <section className="rounded-3xl border border-champagne-400/25 bg-gradient-to-r from-slate-900/95 via-[#11192C] to-slate-900/95 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+              <div className="space-y-1.5 max-w-xl">
+                <p className="text-xs font-mono uppercase tracking-[0.18em] text-champagne-300">
+                  Ongoing Guidance
                 </p>
-              </section>
-            )}
+                <h2 className="text-xl font-display text-white">
+                  {isSubscriber
+                    ? 'Your daily guidance pass is active'
+                    : 'Stay aligned with daily horoscopes & timing'}
+                </h2>
+                <p className="text-sm text-slate-300">
+                  {isSubscriber
+                    ? 'Open your dashboard to read daily updates and check your readings.'
+                    : 'Start with $1 for 30 days, then $10/month. Cancel anytime from your account.'}
+                </p>
+                {checkoutError && <p className="text-xs text-rose-300 pt-1">{checkoutError}</p>}
+              </div>
+
+              <button
+                onClick={isSubscriber ? onNavigateDashboard : handleUpgrade}
+                disabled={checkoutLoading}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-champagne-400 text-slate-950 font-semibold text-sm hover:bg-champagne-300 transition-all shrink-0 disabled:opacity-50"
+              >
+                {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {ctaLabel}
+              </button>
+            </section>
           </div>
         )}
       </main>
 
-      {!loading && !error && reading && !isSubscriber && (
-        <div className="fixed bottom-5 right-5 z-30 print:hidden">
+      {!loading && !error && reading && pastFirstSection && (
+        <div className="fixed bottom-5 right-5 z-40 print:hidden">
           <button
-            onClick={handleUpgrade}
+            onClick={isSubscriber ? onNavigateDashboard : handleUpgrade}
             disabled={checkoutLoading}
-            className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-champagne-400 text-slate-950 font-mono text-xs font-semibold shadow-xl hover:bg-champagne-300 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-champagne-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-2xl border border-champagne-200/50 hover:bg-champagne-300 transition-all disabled:opacity-50"
           >
             {checkoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-            {ctaLabel}
+            <span>{ctaLabel}</span>
           </button>
         </div>
       )}
