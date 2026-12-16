@@ -3,12 +3,10 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Columns,
   Compass,
   ExternalLink,
   Home,
   Loader2,
-  Rows,
 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -106,13 +104,6 @@ function buildCombinedPdfBlob(pages: RenderedPage[]): Blob {
     offset += buf.length;
   };
 
-  // Objects:
-  // 1: Catalog
-  // 2: Pages
-  // For each page i (0..N-1):
-  //   pageObjId = 3 + i * 3
-  //   imgObjId  = 4 + i * 3
-  //   cntObjId  = 5 + i * 3
   const numPages = pages.length;
   const totalObjects = 2 + numPages * 3;
   const offsets: number[] = new Array(totalObjects + 1).fill(0);
@@ -124,13 +115,13 @@ function buildCombinedPdfBlob(pages: RenderedPage[]): Blob {
 
   pushStr('%PDF-1.4\n');
 
-  // 1: Catalog
   offsets[1] = offset;
   pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
-  // 2: Pages
   offsets[2] = offset;
-  pushStr(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${numPages} >>\nendobj\n`);
+  pushStr(
+    `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${numPages} >>\nendobj\n`,
+  );
 
   for (let i = 0; i < numPages; i += 1) {
     const p = pages[i];
@@ -138,17 +129,14 @@ function buildCombinedPdfBlob(pages: RenderedPage[]): Blob {
     const imgObjId = 4 + i * 3;
     const cntObjId = 5 + i * 3;
 
-    // Convert px at 96dpi to PDF points (72dpi)
     const ptW = Math.max(72, Math.round((p.widthPx * 72) / 96));
     const ptH = Math.max(72, Math.round((p.heightPx * 72) / 96));
 
-    // Page object
     offsets[pageObjId] = offset;
     pushStr(
       `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im${i} ${imgObjId} 0 R >> >> /Contents ${cntObjId} 0 R >>\nendobj\n`,
     );
 
-    // Image XObject
     offsets[imgObjId] = offset;
     pushStr(
       `${imgObjId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.widthPx} /Height ${p.heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpegBytes.length} >>\nstream\n`,
@@ -156,7 +144,6 @@ function buildCombinedPdfBlob(pages: RenderedPage[]): Blob {
     pushBytes(p.jpegBytes);
     pushStr('\nendstream\nendobj\n');
 
-    // Content stream drawing image full-page
     const streamCmd = `q ${ptW} 0 0 ${ptH} 0 0 cm /Im${i} Do Q\n`;
     const streamBytes = encoder.encode(streamCmd);
     offsets[cntObjId] = offset;
@@ -196,7 +183,6 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
   const [pages, setPages] = useState<RenderedPage[]>([]);
   const [rendering, setRendering] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
-  const [horizontalMode, setHorizontalMode] = useState<boolean>(false);
   const [activeIdx, setActiveIdx] = useState<number>(0);
   const [combinedPdfUrl, setCombinedPdfUrl] = useState<string>('');
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -219,6 +205,7 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
     async function convertAllPdfsToImages() {
       setRendering(true);
       const collected: RenderedPage[] = [];
+      const dprScale = Math.max(3, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) * 1.5);
 
       try {
         for (const url of urls) {
@@ -227,17 +214,21 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
           for (let pageNum = 1; pageNum <= doc.numPages; pageNum += 1) {
             if (cancelled) return;
             const page = await doc.getPage(pageNum);
-            const viewport = page.getViewport({ scale: 2.2 });
+            const viewport = page.getViewport({ scale: dprScale });
             const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
+            const ctx = canvas.getContext('2d', { alpha: false });
             if (!ctx) continue;
             canvas.width = Math.floor(viewport.width);
             canvas.height = Math.floor(viewport.height);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
             await page.render({ canvasContext: ctx, viewport }).promise;
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+            const pngSrc = canvas.toDataURL('image/png');
+            const pdfJpegDataUrl = canvas.toDataURL('image/jpeg', 0.96);
             collected.push({
-              src: dataUrl,
-              jpegBytes: dataUrlToJpegBytes(dataUrl),
+              src: pngSrc,
+              jpegBytes: dataUrlToJpegBytes(pdfJpegDataUrl),
               widthPx: canvas.width,
               heightPx: canvas.height,
             });
@@ -295,7 +286,6 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
   );
 
   useEffect(() => {
-    if (!horizontalMode) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (pages.length <= 1) return;
       if (e.key === 'ArrowLeft') {
@@ -306,7 +296,7 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeIdx, horizontalMode, pages.length, scrollToSlide]);
+  }, [activeIdx, pages.length, scrollToSlide]);
 
   const handleHorizontalScroll = () => {
     const track = trackRef.current;
@@ -328,7 +318,7 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
 
   if (rendering) {
     return (
-      <div className="w-full h-[520px] flex flex-col items-center justify-center gap-3 text-slate-300 px-4">
+      <div className="w-full h-[520px] rounded-2xl border border-white/[0.08] bg-[#070B14] flex flex-col items-center justify-center gap-3 text-slate-300 px-4">
         <Loader2 className="w-6 h-6 animate-spin text-champagne-300" />
         <p className="text-xs font-mono uppercase tracking-wider text-slate-400">
           Preparing pages...
@@ -339,7 +329,7 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
 
   if (errorMsg || pages.length === 0) {
     return (
-      <div className="w-full p-6 text-center space-y-3">
+      <div className="w-full rounded-2xl border border-white/[0.08] bg-[#070B14] p-6 text-center space-y-3">
         <p className="text-xs font-mono text-slate-400">
           {errorMsg || 'No pages available.'}
         </p>
@@ -362,63 +352,41 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-0">
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-0">
         <h1 className="text-lg sm:text-2xl font-serif text-champagne-50">
           {signLabel} Report Viewer
         </h1>
 
-        <div className="flex items-center gap-2">
-          {pages.length > 1 && (
-            <button
-              type="button"
-              onClick={() => {
-                setHorizontalMode((prev) => !prev);
-                setActiveIdx(0);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 transition-all"
-            >
-              {horizontalMode ? (
-                <>
-                  <Rows className="w-3.5 h-3.5 text-champagne-300" />
-                  Vertical Scroll
-                </>
-              ) : (
-                <>
-                  <Columns className="w-3.5 h-3.5 text-champagne-300" />
-                  Horizontal Swipe
-                </>
-              )}
-            </button>
-          )}
-
-          <a
-            href={openPdfHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            download={`${signLabel.toLowerCase().replace(/\s+/g, '-')}-full-report.pdf`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 transition-all"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
-            Open PDF
-          </a>
-        </div>
+        <a
+          href={openPdfHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          download={`${signLabel.toLowerCase().replace(/\s+/g, '-')}-full-report.pdf`}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 transition-all"
+        >
+          <ExternalLink className="w-3.5 h-3.5 text-champagne-300" />
+          Open PDF
+        </a>
       </div>
 
-      {!horizontalMode ? (
-        <div className="flex flex-col items-center gap-3 sm:gap-5">
-          {pages.map((pageItem, idx) => (
+      {/* Vertical scroll container */}
+      <div className="sm:rounded-2xl sm:border sm:border-white/[0.08] bg-[#070B14] p-0 sm:p-5 space-y-3 sm:space-y-5">
+        {pages.map((pageItem, idx) => (
+          <div key={`v-page-${idx + 1}`} className="w-full flex items-center justify-center">
             <img
-              key={`v-page-${idx + 1}`}
               src={pageItem.src}
               alt={`${signLabel} — Page ${idx + 1}`}
-              className="w-full sm:max-w-[1040px] h-auto sm:rounded-2xl shadow-2xl select-none block"
+              className="w-full sm:max-w-[1040px] h-auto sm:rounded-xl shadow-2xl select-none block"
               draggable={false}
             />
-          ))}
-        </div>
-      ) : (
+          </div>
+        ))}
+      </div>
+
+      {/* Horizontal swipe track */}
+      {pages.length > 1 && (
         <div className="space-y-3">
-          <div className="relative">
+          <div className="relative sm:rounded-2xl sm:border sm:border-white/[0.08] bg-[#070B14] overflow-hidden">
             <div
               ref={trackRef}
               onScroll={handleHorizontalScroll}
@@ -427,67 +395,61 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
               {pages.map((pageItem, idx) => (
                 <div
                   key={`h-slide-${idx + 1}`}
-                  className="snap-start shrink-0 w-full flex items-center justify-center"
+                  className="snap-start shrink-0 w-full flex items-center justify-center p-0 sm:p-5"
                 >
                   <img
                     src={pageItem.src}
                     alt={`${signLabel} — Page ${idx + 1}`}
-                    className="w-full sm:max-w-[1040px] h-auto sm:rounded-2xl shadow-2xl select-none block"
+                    className="w-full sm:max-w-[1040px] h-auto sm:rounded-xl shadow-2xl select-none block"
                     draggable={false}
                   />
                 </div>
               ))}
             </div>
 
-            {pages.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => scrollToSlide(activeIdx - 1)}
-                  disabled={activeIdx <= 0}
-                  aria-label="Previous page"
-                  className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-midnight-950/90 border border-champagne-400/30 text-champagne-100 hover:border-champagne-400/60 disabled:opacity-30 transition-all absolute left-3 top-1/2 -translate-y-1/2 shadow-xl"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToSlide(activeIdx + 1)}
-                  disabled={activeIdx >= pages.length - 1}
-                  aria-label="Next page"
-                  className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-midnight-950/90 border border-champagne-400/30 text-champagne-100 hover:border-champagne-400/60 disabled:opacity-30 transition-all absolute right-3 top-1/2 -translate-y-1/2 shadow-xl"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={() => scrollToSlide(activeIdx - 1)}
+              disabled={activeIdx <= 0}
+              aria-label="Previous page"
+              className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-midnight-950/90 border border-champagne-400/30 text-champagne-100 hover:border-champagne-400/60 disabled:opacity-30 transition-all absolute left-3 top-1/2 -translate-y-1/2 shadow-xl"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSlide(activeIdx + 1)}
+              disabled={activeIdx >= pages.length - 1}
+              aria-label="Next page"
+              className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-midnight-950/90 border border-champagne-400/30 text-champagne-100 hover:border-champagne-400/60 disabled:opacity-30 transition-all absolute right-3 top-1/2 -translate-y-1/2 shadow-xl"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
           </div>
 
-          {pages.length > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-1 px-3">
-              <button
-                type="button"
-                onClick={() => scrollToSlide(activeIdx - 1)}
-                disabled={activeIdx <= 0}
-                className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Prev
-              </button>
-              <span className="px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-champagne-200">
-                {activeIdx + 1} / {pages.length}
-              </span>
-              <button
-                type="button"
-                onClick={() => scrollToSlide(activeIdx + 1)}
-                disabled={activeIdx >= pages.length - 1}
-                className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
-              >
-                Next
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
+          <div className="flex items-center justify-center gap-2 pt-1 px-3">
+            <button
+              type="button"
+              onClick={() => scrollToSlide(activeIdx - 1)}
+              disabled={activeIdx <= 0}
+              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Prev
+            </button>
+            <span className="px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-champagne-200">
+              {activeIdx + 1} / {pages.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => scrollToSlide(activeIdx + 1)}
+              disabled={activeIdx >= pages.length - 1}
+              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
+            >
+              Next
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
     </div>
