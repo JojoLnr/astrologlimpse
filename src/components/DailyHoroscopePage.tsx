@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Loader2,
   Lock,
@@ -10,6 +14,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { zodiacSigns } from '@/lib/zodiac';
+import { ZodiacSymbol } from '@/components/ZodiacArt';
 import { StarryBackground } from '@/components/StarryBackground';
 import { PaywallModal } from '@/components/PaywallModal';
 
@@ -82,10 +87,11 @@ export function DailyHoroscopePage({
   onNavigateDashboard,
 }: DailyHoroscopePageProps) {
   const { user, profile, loading: authLoading, signInWithGoogle } = useAuth();
-  const [userSign, setUserSign] = useState<string | null>(null);
-  const [loadingSign, setLoadingSign] = useState<boolean>(true);
-  const [todayTemplate, setTodayTemplate] = useState<HoroscopeTemplateRow | null>(null);
-  const [loadingTemplate, setLoadingTemplate] = useState<boolean>(false);
+  const [selectedSign, setSelectedSign] = useState<string>('Taurus');
+  const [signDropdownOpen, setSignDropdownOpen] = useState(false);
+  const [templates, setTemplates] = useState<HoroscopeTemplateRow[]>([]);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [loadingTemplates, setLoadingTemplates] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string>('');
   const [showPaywall, setShowPaywall] = useState<boolean>(false);
 
@@ -98,69 +104,44 @@ export function DailyHoroscopePage({
     return Boolean(isMonthly || hasWeekly);
   }, [profile]);
 
-  // Resolve the signed-in user's Sun sign from their reading history
   useEffect(() => {
+    if (!user) return;
     let active = true;
 
-    async function resolveUserSign() {
-      if (!user) {
-        if (active) {
-          setUserSign(null);
-          setLoadingSign(false);
-        }
-        return;
-      }
-
-      setLoadingSign(true);
-
+    async function detectUserSign() {
       const { data: readingRow } = await supabase
         .from('user_readings')
         .select('zodiac_sign')
-        .eq('user_id', user.id)
+        .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
 
-      if (!active) return;
-      if (readingRow?.zodiac_sign) {
-        setUserSign(readingRow.zodiac_sign);
-        setLoadingSign(false);
-        return;
+      if (active && readingRow?.zodiac_sign) {
+        setSelectedSign(readingRow.zodiac_sign);
       }
-
-      const { data: reqRow } = await supabase
-        .from('reading_requests')
-        .select('zodiac_sign')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!active) return;
-      setUserSign(reqRow?.zodiac_sign ?? 'Aries');
-      setLoadingSign(false);
     }
 
-    void resolveUserSign();
+    void detectUserSign();
     return () => {
       active = false;
     };
   }, [user]);
 
-  // Fetch ONLY today's daily horoscope for the user's sign once verified as a subscriber
   useEffect(() => {
     let active = true;
 
-    async function loadTodayHoroscope() {
-      if (!user || !isSubscriber || !userSign || loadingSign) {
+    async function loadHoroscopeTemplates() {
+      if (!user || !isSubscriber) {
         if (active) {
-          setTodayTemplate(null);
-          setLoadingTemplate(false);
+          setTemplates([]);
+          setLoadingTemplates(false);
+          setFetchError('');
         }
         return;
       }
 
-      setLoadingTemplate(true);
+      setLoadingTemplates(true);
       setFetchError('');
 
       const { data, error } = await supabase
@@ -168,56 +149,57 @@ export function DailyHoroscopePage({
         .select(
           'id, zodiac_sign, cadence, slot_index, title, sky_strip_json, payload_json, created_at',
         )
-        .eq('zodiac_sign', userSign)
+        .eq('zodiac_sign', selectedSign)
         .eq('cadence', 'daily')
         .order('slot_index', { ascending: true });
 
       if (!active) return;
 
       if (error) {
-        setFetchError(error.message || 'Unable to load today’s horoscope.');
-        setTodayTemplate(null);
-        setLoadingTemplate(false);
+        setFetchError(error.message || 'Unable to load daily sky telemetry.');
+        setTemplates([]);
+        setLoadingTemplates(false);
         return;
       }
 
       const rows = (data ?? []) as HoroscopeTemplateRow[];
-      if (rows.length === 0) {
-        setTodayTemplate(null);
-        setLoadingTemplate(false);
-        return;
-      }
+      setTemplates(rows);
 
-      const todayStr = getTodayIsoDate();
-      const matchedToday =
-        rows.find(
+      if (rows.length > 0) {
+        const todayStr = getTodayIsoDate();
+        const exactDateIdx = rows.findIndex(
           (r) =>
             r.sky_strip_json?.date === todayStr ||
             r.payload_json?.date === todayStr,
-        ) ?? rows[(new Date().getDate() - 1) % rows.length];
+        );
+        if (exactDateIdx >= 0) {
+          setActiveIndex(exactDateIdx);
+        } else {
+          const dayRotationIdx = (new Date().getDate() - 1) % rows.length;
+          setActiveIndex(dayRotationIdx);
+        }
+      } else {
+        setActiveIndex(0);
+      }
 
-      setTodayTemplate(matchedToday);
-      setLoadingTemplate(false);
+      setLoadingTemplates(false);
     }
 
-    void loadTodayHoroscope();
+    void loadHoroscopeTemplates();
     return () => {
       active = false;
     };
-  }, [user, isSubscriber, userSign, loadingSign]);
+  }, [user, isSubscriber, selectedSign]);
 
-  const signMeta = useMemo(
-    () => zodiacSigns.find((z) => z.name === (userSign || 'Aries')) ?? zodiacSigns[0],
-    [userSign],
-  );
-
-  const skyStrip = todayTemplate?.sky_strip_json ?? {};
-  const payload = todayTemplate?.payload_json ?? {};
+  const currentTemplate = templates[activeIndex] ?? null;
+  const skyStrip = currentTemplate?.sky_strip_json ?? {};
+  const payload = currentTemplate?.payload_json ?? {};
   const figures = Array.isArray(payload.figures) ? payload.figures : [];
   const highlights = Array.isArray(skyStrip.highlights) ? skyStrip.highlights : [];
-  const displayDate = skyStrip.date || payload.date || getTodayIsoDate();
+  const signMeta =
+    zodiacSigns.find((z) => z.name === selectedSign) ?? zodiacSigns[0];
 
-  if (authLoading || (user && loadingSign)) {
+  if (authLoading) {
     return (
       <div className="min-h-screen bg-midnight-950 flex items-center justify-center">
         <StarryBackground />
@@ -230,7 +212,6 @@ export function DailyHoroscopePage({
     <div className="min-h-screen bg-midnight-950 text-champagne-100 relative overflow-x-hidden">
       <StarryBackground />
 
-      {/* Top Navigation */}
       <header className="relative z-20 border-b border-white/[0.06] bg-midnight-950/70 backdrop-blur-xl">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -250,231 +231,278 @@ export function DailyHoroscopePage({
             </button>
           </div>
 
-          {user && isSubscriber && (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-champagne-400/25 bg-midnight-800/80 text-xs font-mono text-champagne-200">
-              <span>{signMeta.name}</span>
-              <span className="text-white/20">·</span>
-              <span>{displayDate}</span>
-            </div>
-          )}
+          <div className="relative">
+            <button
+              onClick={() => setSignDropdownOpen((o) => !o)}
+              className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-champagne-400/25 bg-midnight-800/80 hover:border-champagne-400/50 text-xs sm:text-sm text-champagne-100 transition-all"
+            >
+              <ZodiacSymbol sign={signMeta} className="w-4 h-4 text-champagne-400" />
+              <span className="font-medium">{signMeta.name}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-champagne-400/70" />
+            </button>
+
+            {signDropdownOpen && (
+              <div className="absolute right-0 mt-2 w-52 rounded-xl border border-white/10 bg-midnight-900/95 backdrop-blur-xl shadow-2xl py-1.5 z-50 max-h-80 overflow-y-auto">
+                {zodiacSigns.map((sign) => (
+                  <button
+                    key={sign.name}
+                    onClick={() => {
+                      setSelectedSign(sign.name);
+                      setSignDropdownOpen(false);
+                    }}
+                    className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between hover:bg-white/[0.06] transition-colors ${
+                      sign.name === selectedSign
+                        ? 'text-champagne-300 bg-champagne-400/10'
+                        : 'text-slate-300'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-400" />
+                      {sign.name}
+                    </span>
+                    <span className="text-[10px] text-slate-500">{sign.element}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-        {/* Strict Access Gate for Non-Subscribers / Signed-Out Visitors */}
-        {!user || !isSubscriber ? (
-          <section className="rounded-3xl border border-champagne-400/25 bg-midnight-900/85 backdrop-blur-xl p-8 sm:p-12 text-center space-y-5 max-w-2xl mx-auto mt-6">
-            <div className="w-12 h-12 rounded-2xl border border-champagne-400/30 bg-champagne-400/10 flex items-center justify-center mx-auto">
-              <Lock className="w-5 h-5 text-champagne-300" />
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-champagne-400/25 bg-champagne-400/10 text-champagne-300 text-xs mb-3">
+              <Telescope className="w-3.5 h-3.5" />
+              <span>DAILY EPHEMERIS BRIEFING</span>
             </div>
-            <div className="space-y-2">
-              <p className="text-xs font-mono uppercase tracking-widest text-champagne-400">
-                Subscriber Access Only
-              </p>
-              <h1 className="font-serif text-2xl sm:text-3xl text-champagne-50">
-                Daily Horoscopes Are Reserved for Subscribers
-              </h1>
-              <p className="text-sm text-slate-300 leading-relaxed max-w-lg mx-auto">
-                Your daily sky figures, explanations, and takeaways are available exclusively to active subscribers.
-              </p>
-            </div>
+            <h1 className="font-serif text-3xl sm:text-4xl text-champagne-50 tracking-tight">
+              {signMeta.name} Daily Sky Pulse
+            </h1>
+            <p className="text-sm text-slate-400 mt-1">
+              {signMeta.dates} · {signMeta.element} Sign · Ruled by {signMeta.planet}
+            </p>
+          </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              {user ? (
-                <button
-                  onClick={() => setShowPaywall(true)}
-                  className="px-6 py-3 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 font-medium text-sm transition-colors"
-                >
-                  Subscribe to Unlock Daily Readings
-                </button>
-              ) : (
-                <button
-                  onClick={() => void signInWithGoogle()}
-                  className="px-6 py-3 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 font-medium text-sm transition-colors"
-                >
-                  Sign In with Google
-                </button>
-              )}
+          {isSubscriber && templates.length > 1 && (
+            <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-midnight-900/80 px-2 py-1.5 self-start sm:self-auto">
               <button
-                onClick={onNavigateDashboard}
-                className="px-5 py-3 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-sm text-champagne-100 transition-colors"
+                onClick={() =>
+                  setActiveIndex((prev) =>
+                    prev > 0 ? prev - 1 : templates.length - 1,
+                  )
+                }
+                className="p-1.5 rounded-lg hover:bg-white/10 text-champagne-300 transition-colors"
+                aria-label="Previous day"
               >
-                Back to Dashboard
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="px-2 text-xs font-mono text-champagne-200 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-champagne-400" />
+                <span>
+                  {skyStrip.date ||
+                    payload.date ||
+                    `Day ${currentTemplate?.slot_index ?? activeIndex + 1}`}
+                </span>
+              </div>
+              <button
+                onClick={() =>
+                  setActiveIndex((prev) =>
+                    prev < templates.length - 1 ? prev + 1 : 0,
+                  )
+                }
+                className="p-1.5 rounded-lg hover:bg-white/10 text-champagne-300 transition-colors"
+                aria-label="Next day"
+              >
+                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
-          </section>
-        ) : (
-          <>
-            {/* Header for Today's Reading in User's Sign */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-champagne-400/25 bg-champagne-400/10 text-champagne-300 text-xs mb-3">
-                  <Telescope className="w-3.5 h-3.5" />
-                  <span>TODAY’S HOROSCOPE · {signMeta.name.toUpperCase()}</span>
-                </div>
-                <h1 className="font-serif text-3xl sm:text-4xl text-champagne-50 tracking-tight">
-                  {signMeta.name} — {displayDate}
-                </h1>
-                <p className="text-sm text-slate-400 mt-1">
-                  {signMeta.element} Sign · Ruled by {signMeta.planet}
-                </p>
-              </div>
+          )}
+        </div>
+
+        {!isSubscriber ? (
+          <section className="rounded-2xl border border-champagne-400/25 bg-midnight-900/80 p-6 sm:p-10 text-center space-y-5">
+            <div className="w-12 h-12 rounded-2xl border border-champagne-400/30 bg-champagne-400/10 flex items-center justify-center mx-auto text-champagne-300">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div className="space-y-2 max-w-lg mx-auto">
+              <p className="text-xs font-mono uppercase tracking-widest text-champagne-400">
+                Subscription Required
+              </p>
+              <h2 className="font-serif text-2xl sm:text-3xl text-champagne-50">
+                Subscribe to Read {signMeta.name} Daily Horoscopes
+              </h2>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Your profile is currently on the free plan. Subscribe to unlock daily sky
+                telemetry, planetary figures, and daily takeaways.
+              </p>
             </div>
 
-            {loadingTemplate ? (
-              <div className="rounded-2xl border border-white/10 bg-midnight-900/60 p-12 flex flex-col items-center justify-center gap-3">
-                <Loader2 className="w-7 h-7 animate-spin text-champagne-400" />
-                <p className="text-sm text-slate-400">
-                  Loading today’s sky figures for {signMeta.name}...
-                </p>
-              </div>
-            ) : fetchError ? (
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-6 text-sm text-rose-200">
-                {fetchError}
-              </div>
-            ) : !todayTemplate ? (
-              <div className="rounded-2xl border border-white/10 bg-midnight-900/60 p-10 text-center space-y-2">
-                <p className="font-serif text-xl text-champagne-200">
-                  Today’s horoscope for {signMeta.name} is not available yet
-                </p>
-                <p className="text-sm text-slate-400">
-                  Check back once today’s template is published for {signMeta.name}.
-                </p>
-              </div>
+            {user ? (
+              <button
+                onClick={() => setShowPaywall(true)}
+                className="px-6 py-3 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 font-semibold text-sm transition-colors"
+              >
+                Subscribe Now
+              </button>
             ) : (
-              <div className="space-y-6">
-                {/* Sky Strip */}
-                {(highlights.length > 0 || skyStrip.hook) && (
-                  <section className="rounded-2xl border border-champagne-400/25 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 p-6 sm:p-7 shadow-xl space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-mono uppercase tracking-wider text-champagne-400">
-                        {todayTemplate.title || 'Today’s Sky Overview'}
-                      </span>
-                      <span className="text-xs font-mono text-slate-400">
-                        {displayDate}
-                      </span>
+              <button
+                onClick={() => void signInWithGoogle()}
+                className="px-6 py-3 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 font-semibold text-sm transition-colors"
+              >
+                Sign In to Subscribe
+              </button>
+            )}
+          </section>
+        ) : loadingTemplates ? (
+          <div className="rounded-2xl border border-white/10 bg-midnight-900/60 p-12 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-champagne-400" />
+            <p className="text-sm text-slate-400">
+              Loading celestial figures for {selectedSign}...
+            </p>
+          </div>
+        ) : fetchError ? (
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-6 text-sm text-rose-200">
+            {fetchError}
+          </div>
+        ) : !currentTemplate ? (
+          <div className="rounded-2xl border border-white/10 bg-midnight-900/60 p-10 text-center space-y-2">
+            <p className="font-serif text-xl text-champagne-200">
+              No daily templates published for {selectedSign} yet
+            </p>
+            <p className="text-sm text-slate-400">
+              Once your batch runs into <code>horoscope_templates</code>, today’s sky figures will appear here automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <section className="rounded-2xl border border-champagne-400/25 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 p-6 sm:p-7 shadow-xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-mono uppercase tracking-wider text-champagne-400">
+                  {currentTemplate.title || `Day ${currentTemplate.slot_index} Sky Pulse`}
+                </span>
+                {(skyStrip.date || payload.date) && (
+                  <span className="text-xs font-mono text-slate-400">
+                    Edition: {skyStrip.date || payload.date}
+                  </span>
+                )}
+              </div>
+
+              {highlights.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {highlights.map((item, idx) => (
+                    <span
+                      key={idx}
+                      className="px-3 py-1.5 rounded-lg border border-white/10 bg-midnight-950/70 text-xs font-mono text-champagne-200"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {skyStrip.hook && (
+                <p className="font-serif text-lg sm:text-xl text-champagne-100 leading-relaxed">
+                  {skyStrip.hook}
+                </p>
+              )}
+            </section>
+
+            <div className="space-y-6">
+              {figures.map((fig, idx) => {
+                const numEntries = fig.numbers ? Object.entries(fig.numbers) : [];
+                const objects = Array.isArray(fig.celestial_objects)
+                  ? fig.celestial_objects
+                  : [];
+
+                return (
+                  <article
+                    key={idx}
+                    className="rounded-2xl border border-white/10 bg-midnight-900/75 backdrop-blur-md p-6 sm:p-7 space-y-5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
+                      <div>
+                        <div className="text-[11px] font-mono uppercase tracking-widest text-champagne-400 mb-1">
+                          Figure 0{fig.figure_number ?? idx + 1}
+                        </div>
+                        <h2 className="font-serif text-xl sm:text-2xl text-champagne-50">
+                          {fig.title || `Celestial Figure ${idx + 1}`}
+                        </h2>
+                      </div>
+
+                      {objects.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {objects.map((obj, oIdx) => (
+                            <span
+                              key={oIdx}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-champagne-400/10 border border-champagne-400/25 text-xs text-champagne-200"
+                            >
+                              <Compass className="w-3 h-3 text-champagne-400" />
+                              {obj}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
-                    {highlights.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {highlights.map((item, idx) => (
-                          <span
-                            key={idx}
-                            className="px-3 py-1.5 rounded-lg border border-white/10 bg-midnight-950/70 text-xs font-mono text-champagne-200"
+                    {numEntries.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {numEntries.map(([k, v]) => (
+                          <div
+                            key={k}
+                            className="rounded-xl border border-white/[0.07] bg-midnight-950/70 px-4 py-3"
                           >
-                            {item}
-                          </span>
+                            <div className="text-[11px] font-mono text-slate-400">
+                              {formatMetricLabel(k)}
+                            </div>
+                            <div className="text-base sm:text-lg font-mono font-semibold text-champagne-300 mt-0.5">
+                              {formatMetricValue(k, v)}
+                            </div>
+                          </div>
                         ))}
                       </div>
                     )}
 
-                    {skyStrip.hook && (
-                      <p className="font-serif text-lg sm:text-xl text-champagne-100 leading-relaxed">
-                        {skyStrip.hook}
-                      </p>
-                    )}
-                  </section>
-                )}
-
-                {/* Today's Celestial Figures */}
-                {figures.map((fig, idx) => {
-                  const numEntries = fig.numbers
-                    ? Object.entries(fig.numbers)
-                    : [];
-                  const objects = Array.isArray(fig.celestial_objects)
-                    ? fig.celestial_objects
-                    : [];
-
-                  return (
-                    <article
-                      key={idx}
-                      className="rounded-2xl border border-white/10 bg-midnight-900/75 backdrop-blur-md p-6 sm:p-7 space-y-5"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
-                        <div>
-                          <div className="text-[11px] font-mono uppercase tracking-widest text-champagne-400 mb-1">
-                            Figure 0{fig.figure_number ?? idx + 1}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {fig.why_we_look && (
+                        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-1.5">
+                          <div className="text-xs font-mono uppercase tracking-wider text-champagne-400">
+                            Why We Look at This
                           </div>
-                          <h2 className="font-serif text-xl sm:text-2xl text-champagne-50">
-                            {fig.title || `Celestial Figure ${idx + 1}`}
-                          </h2>
-                        </div>
-
-                        {objects.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {objects.map((obj, oIdx) => (
-                              <span
-                                key={oIdx}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-champagne-400/10 border border-champagne-400/25 text-xs text-champagne-200"
-                              >
-                                <Compass className="w-3 h-3 text-champagne-400" />
-                                {obj}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {numEntries.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          {numEntries.map(([k, v]) => (
-                            <div
-                              key={k}
-                              className="rounded-xl border border-white/[0.07] bg-midnight-950/70 px-4 py-3"
-                            >
-                              <div className="text-[11px] font-mono text-slate-400">
-                                {formatMetricLabel(k)}
-                              </div>
-                              <div className="text-base sm:text-lg font-mono font-semibold text-champagne-300 mt-0.5">
-                                {formatMetricValue(k, v)}
-                              </div>
-                            </div>
-                          ))}
+                          <p className="text-sm text-slate-200 leading-relaxed">
+                            {fig.why_we_look}
+                          </p>
                         </div>
                       )}
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {fig.why_we_look && (
-                          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-1.5">
-                            <div className="text-xs font-mono uppercase tracking-wider text-champagne-400">
-                              Why We Look at This
-                            </div>
-                            <p className="text-sm text-slate-200 leading-relaxed">
-                              {fig.why_we_look}
-                            </p>
+                      {fig.what_numbers_mean && (
+                        <div className="rounded-xl border border-champagne-400/15 bg-champagne-400/[0.04] p-4 space-y-1.5">
+                          <div className="text-xs font-mono uppercase tracking-wider text-champagne-300">
+                            What the Numbers Mean
                           </div>
-                        )}
-
-                        {fig.what_numbers_mean && (
-                          <div className="rounded-xl border border-champagne-400/15 bg-champagne-400/[0.04] p-4 space-y-1.5">
-                            <div className="text-xs font-mono uppercase tracking-wider text-champagne-300">
-                              What the Numbers Mean
-                            </div>
-                            <p className="text-sm text-champagne-100/95 leading-relaxed">
-                              {fig.what_numbers_mean}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-
-                {/* Today's Takeaway */}
-                {payload.takeaway && (
-                  <section className="rounded-2xl border border-champagne-400/30 bg-gradient-to-r from-champagne-500/10 via-midnight-800/90 to-champagne-500/10 p-6 sm:p-7 space-y-2">
-                    <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Today’s Takeaway</span>
+                          <p className="text-sm text-champagne-100/95 leading-relaxed">
+                            {fig.what_numbers_mean}
+                          </p>
+                        </div>
+                      )}
                     </div>
-                    <p className="font-serif text-lg sm:text-xl text-champagne-50 leading-relaxed">
-                      {payload.takeaway}
-                    </p>
-                  </section>
-                )}
-              </div>
-            )}
-          </>
+                  </article>
+                );
+              })}
+
+              {payload.takeaway && (
+                <section className="rounded-2xl border border-champagne-400/30 bg-gradient-to-r from-champagne-500/10 via-midnight-800/90 to-champagne-500/10 p-6 sm:p-7 space-y-2">
+                  <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Daily Takeaway</span>
+                  </div>
+                  <p className="font-serif text-lg sm:text-xl text-champagne-50 leading-relaxed">
+                    {payload.takeaway}
+                  </p>
+                </section>
+              )}
+            </div>
+          </div>
         )}
       </main>
 
