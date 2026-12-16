@@ -1174,12 +1174,12 @@ export function Dashboard({
 
         <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
           {isFreeUser
-            ? 'Daily Horoscope Locked (Free Account)'
+            ? `Daily Sky & Timing for ${previewSignName}`
             : dailyTemplate?.title || `${previewSignName} Sky & Timing Brief`}
         </h2>
         <p className="text-sm text-slate-300 max-w-2xl">
           {isFreeUser
-            ? 'Your account is set to free. Upgrade to access daily horoscopes.'
+            ? 'Follow day-by-day sky shifts, timing windows, and practical takeaways tailored to your rhythm.'
             : previewHook}
         </p>
       </div>
@@ -1191,11 +1191,11 @@ export function Dashboard({
       {isFreeUser ? (
         <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-6 text-center space-y-2">
           <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
-            <Lock className="w-4 h-4" />
-            <span>Free Tier — Access Restricted</span>
+            <Sparkles className="w-4 h-4" />
+            <span>Included with Daily Horoscope Pass</span>
           </div>
-          <p className="text-sm text-slate-300 max-w-lg mx-auto">
-            Daily horoscope content is locked for free accounts.
+          <p className="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+            Unlock daily sky highlights, timing windows, and takeaways whenever you want a fresh daily check-in.
           </p>
         </div>
       ) : loadingDailyTemplate ? (
@@ -1242,7 +1242,7 @@ export function Dashboard({
           {isFreeUser
             ? checkoutLoading
               ? 'Opening Checkout...'
-              : 'Subscribe to Access'
+              : 'Unlock Daily Horoscopes'
             : 'Open Daily Horoscope'}
           <ArrowRight className="w-4 h-4" />
         </button>
