@@ -794,14 +794,7 @@ export function Dashboard({
   const requestSectionRef = useRef<HTMLElement | null>(null);
   const accountSectionRef = useRef<HTMLElement | null>(null);
 
-  // Strict subscriber check: requires subscription_status === 'monthly'
-  // or an active future weekly_unlocked_until timestamp.
-  const isSubscriber = Boolean(
-    profile &&
-      (profile.subscription_status === 'monthly' ||
-        (Boolean(profile.weekly_unlocked_until) &&
-          new Date(String(profile.weekly_unlocked_until)) > new Date())),
-  );
+  const isFreeUser = profile?.subscription_status === 'free';
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.pathname === '/dashboard') {
@@ -870,6 +863,12 @@ export function Dashboard({
   }, [user]);
 
   useEffect(() => {
+    if (isFreeUser) {
+      setDailyTemplate(null);
+      setLoadingDailyTemplate(false);
+      return;
+    }
+
     let active = true;
     const signToLoad =
       selectedSign ||
@@ -912,7 +911,7 @@ export function Dashboard({
     return () => {
       active = false;
     };
-  }, [selectedSign, latestReading?.zodiac_sign]);
+  }, [isFreeUser, selectedSign, latestReading?.zodiac_sign]);
 
   const executeReadingSubmission = useCallback(
     async (signValue: string, focusValue: string) => {
@@ -974,9 +973,6 @@ export function Dashboard({
   );
   const activeToken = (submittedToken || latestReading?.access_token || '').trim() || null;
 
-  // Accurate ready vs. "Reading Is on the Way" check:
-  // Completed/ready readings or readings with a pdf_url are ready;
-  // "Reading Is on the Way" only shows when a reading exists and is not yet ready.
   const latestStatus = String(latestReading?.status ?? '').toLowerCase().trim();
   const isReadingReady = Boolean(
     latestReading &&
@@ -1040,7 +1036,7 @@ export function Dashboard({
 
   const handleDailyHoroscopeClick = async () => {
     setCheckoutError('');
-    if (!isSubscriber) {
+    if (isFreeUser) {
       if (!user) {
         setShowPaywall(true);
         return;
@@ -1177,14 +1173,14 @@ export function Dashboard({
         </div>
 
         <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-          {isSubscriber
-            ? dailyTemplate?.title || `${previewSignName} Sky & Timing Brief`
-            : `Subscribe for Today’s ${previewSignName} Daily Horoscope`}
+          {isFreeUser
+            ? 'Daily Horoscope Locked (Free Account)'
+            : dailyTemplate?.title || `${previewSignName} Sky & Timing Brief`}
         </h2>
         <p className="text-sm text-slate-300 max-w-2xl">
-          {isSubscriber
-            ? previewHook
-            : 'Subscribe to unlock your daily horoscope figures, timing cues, and daily takeaway.'}
+          {isFreeUser
+            ? 'Your account is set to free. Upgrade to access daily horoscopes.'
+            : previewHook}
         </p>
       </div>
 
@@ -1192,12 +1188,22 @@ export function Dashboard({
         <p className="text-xs font-mono text-red-300">{checkoutError}</p>
       )}
 
-      {loadingDailyTemplate ? (
+      {isFreeUser ? (
+        <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-6 text-center space-y-2">
+          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
+            <Lock className="w-4 h-4" />
+            <span>Free Tier — Access Restricted</span>
+          </div>
+          <p className="text-sm text-slate-300 max-w-lg mx-auto">
+            Daily horoscope content is locked for free accounts.
+          </p>
+        </div>
+      ) : loadingDailyTemplate ? (
         <div className="py-4 flex items-center gap-2.5 text-xs font-mono text-slate-400">
           <Loader2 className="w-4 h-4 animate-spin text-champagne-300" />
           Loading daily sky strip...
         </div>
-      ) : isSubscriber ? (
+      ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {previewHighlights.slice(0, 3).map((item, i) => (
@@ -1219,40 +1225,6 @@ export function Dashboard({
             </p>
           </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-          <div className="rounded-2xl bg-black/45 border border-white/[0.07] p-4 space-y-2">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-              Subscription Required
-            </p>
-            <p className="text-xs text-slate-200 leading-relaxed">
-              You are not currently subscribed. Subscribe to read today’s full {previewSignName} daily horoscope and sky telemetry.
-            </p>
-          </div>
-
-          <div className="relative rounded-2xl bg-black/45 border border-white/[0.07] p-4 space-y-2 overflow-hidden">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-              Daily Figures & Numbers
-            </p>
-            <p className="text-xs text-slate-300 blur-[3px] select-none">
-              Phase separation angle, orbital speed shifts, and exact daily timing notes for{' '}
-              {previewSignName}.
-            </p>
-            <div className="pt-1 inline-flex items-center gap-1.5 text-[11px] font-mono text-champagne-200">
-              <Lock className="w-3 h-3 text-champagne-300" />
-              $0.99 first month, then $9.99/mo
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-champagne-400/[0.08] border border-champagne-400/25 p-4 space-y-1">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-              Why Subscribe
-            </p>
-            <p className="text-xs text-slate-200 leading-relaxed">
-              Unlock daily timing cues, planetary pace shifts, and a clear takeaway without waiting for a full custom report.
-            </p>
-          </div>
-        </div>
       )}
 
       <div className="flex justify-center pt-1">
@@ -1265,13 +1237,13 @@ export function Dashboard({
           {checkoutLoading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
-            !isSubscriber && <Lock className="w-3.5 h-3.5" />
+            isFreeUser && <Lock className="w-3.5 h-3.5" />
           )}
-          {isSubscriber
-            ? 'Open Daily Horoscope'
-            : checkoutLoading
+          {isFreeUser
+            ? checkoutLoading
               ? 'Opening Checkout...'
-              : 'Subscribe Now'}
+              : 'Subscribe to Access'
+            : 'Open Daily Horoscope'}
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
