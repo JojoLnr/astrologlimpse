@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   ExternalLink,
   Home,
@@ -183,14 +181,11 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
   const [pages, setPages] = useState<RenderedPage[]>([]);
   const [rendering, setRendering] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
-  const [activeIdx, setActiveIdx] = useState<number>(0);
   const [combinedPdfUrl, setCombinedPdfUrl] = useState<string>('');
-  const trackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setPages([]);
-    setActiveIdx(0);
     setErrorMsg('');
     setCombinedPdfUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -205,7 +200,10 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
     async function convertAllPdfsToImages() {
       setRendering(true);
       const collected: RenderedPage[] = [];
-      const dprScale = Math.max(3, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) * 1.5);
+      const dprScale = Math.max(
+        3,
+        (typeof window !== 'undefined' ? window.devicePixelRatio : 1) * 1.5,
+      );
 
       try {
         for (const url of urls) {
@@ -267,55 +265,6 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
     };
   }, [combinedPdfUrl]);
 
-  const scrollToSlide = useCallback(
-    (targetIdx: number) => {
-      const clamped = Math.max(0, Math.min(targetIdx, pages.length - 1));
-      setActiveIdx(clamped);
-      const track = trackRef.current;
-      if (!track) return;
-      const slide = track.children[clamped] as HTMLElement | undefined;
-      if (slide) {
-        slide.scrollIntoView({
-          behavior: 'smooth',
-          block: 'nearest',
-          inline: 'start',
-        });
-      }
-    },
-    [pages.length],
-  );
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (pages.length <= 1) return;
-      if (e.key === 'ArrowLeft') {
-        scrollToSlide(activeIdx - 1);
-      } else if (e.key === 'ArrowRight') {
-        scrollToSlide(activeIdx + 1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeIdx, pages.length, scrollToSlide]);
-
-  const handleHorizontalScroll = () => {
-    const track = trackRef.current;
-    if (!track || pages.length === 0) return;
-    const center = track.scrollLeft + track.clientWidth / 2;
-    let bestIdx = 0;
-    let bestDist = Infinity;
-    Array.from(track.children).forEach((child, i) => {
-      const el = child as HTMLElement;
-      const elCenter = el.offsetLeft + el.clientWidth / 2;
-      const dist = Math.abs(center - elCenter);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestIdx = i;
-      }
-    });
-    setActiveIdx(bestIdx);
-  };
-
   if (rendering) {
     return (
       <div className="w-full h-[520px] rounded-2xl border border-white/[0.08] bg-[#070B14] flex flex-col items-center justify-center gap-3 text-slate-300 px-4">
@@ -369,7 +318,6 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
         </a>
       </div>
 
-      {/* Vertical scroll container */}
       <div className="sm:rounded-2xl sm:border sm:border-white/[0.08] bg-[#070B14] p-0 sm:p-5 space-y-3 sm:space-y-5">
         {pages.map((pageItem, idx) => (
           <div key={`v-page-${idx + 1}`} className="w-full flex items-center justify-center">
@@ -382,76 +330,6 @@ function ReportPagesViewer({ urls, signLabel }: ReportPagesViewerProps) {
           </div>
         ))}
       </div>
-
-      {/* Horizontal swipe track */}
-      {pages.length > 1 && (
-        <div className="space-y-3">
-          <div className="relative sm:rounded-2xl sm:border sm:border-white/[0.08] bg-[#070B14] overflow-hidden">
-            <div
-              ref={trackRef}
-              onScroll={handleHorizontalScroll}
-              className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {pages.map((pageItem, idx) => (
-                <div
-                  key={`h-slide-${idx + 1}`}
-                  className="snap-start shrink-0 w-full flex items-center justify-center p-0 sm:p-5"
-                >
-                  <img
-                    src={pageItem.src}
-                    alt={`${signLabel} — Page ${idx + 1}`}
-                    className="w-full sm:max-w-[1040px] h-auto sm:rounded-xl shadow-2xl select-none block"
-                    draggable={false}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => scrollToSlide(activeIdx - 1)}
-              disabled={activeIdx <= 0}
-              aria-label="Previous page"
-              className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-midnight-950/90 border border-champagne-400/30 text-champagne-100 hover:border-champagne-400/60 disabled:opacity-30 transition-all absolute left-3 top-1/2 -translate-y-1/2 shadow-xl"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSlide(activeIdx + 1)}
-              disabled={activeIdx >= pages.length - 1}
-              aria-label="Next page"
-              className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-midnight-950/90 border border-champagne-400/30 text-champagne-100 hover:border-champagne-400/60 disabled:opacity-30 transition-all absolute right-3 top-1/2 -translate-y-1/2 shadow-xl"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-center gap-2 pt-1 px-3">
-            <button
-              type="button"
-              onClick={() => scrollToSlide(activeIdx - 1)}
-              disabled={activeIdx <= 0}
-              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              Prev
-            </button>
-            <span className="px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-champagne-200">
-              {activeIdx + 1} / {pages.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => scrollToSlide(activeIdx + 1)}
-              disabled={activeIdx >= pages.length - 1}
-              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
-            >
-              Next
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
