@@ -794,7 +794,7 @@ export function Dashboard({
   const requestSectionRef = useRef<HTMLElement | null>(null);
   const accountSectionRef = useRef<HTMLElement | null>(null);
 
-  const isFreeUser = profile?.subscription_status === 'free';
+  const isFreeUser = profile?.subscription_status !== 'monthly';
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.pathname === '/dashboard') {
