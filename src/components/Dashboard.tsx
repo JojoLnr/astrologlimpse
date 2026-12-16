@@ -26,6 +26,7 @@ import {
   Star,
   Telescope,
   Lock,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface DashboardProps {
@@ -39,6 +40,7 @@ interface UserReadingSummary {
   zodiac_sign: string;
   personal_focus?: string | null;
   status?: string | null;
+  pdf_url?: string | null;
   access_token?: string | null;
   created_at?: string | null;
 }
@@ -792,10 +794,12 @@ export function Dashboard({
   const requestSectionRef = useRef<HTMLElement | null>(null);
   const accountSectionRef = useRef<HTMLElement | null>(null);
 
+  // Strict subscriber check: requires subscription_status === 'monthly'
+  // or an active future weekly_unlocked_until timestamp.
   const isSubscriber = Boolean(
     profile &&
       (profile.subscription_status === 'monthly' ||
-        (profile.weekly_unlocked_until &&
+        (Boolean(profile.weekly_unlocked_until) &&
           new Date(String(profile.weekly_unlocked_until)) > new Date())),
   );
 
@@ -822,7 +826,7 @@ export function Dashboard({
 
       const { data: readingRow } = await supabase
         .from('user_readings')
-        .select('id, zodiac_sign, personal_focus, status, access_token, created_at')
+        .select('id, zodiac_sign, personal_focus, status, pdf_url, access_token, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(1)
@@ -931,7 +935,7 @@ export function Dashboard({
             status: 'pending',
             access_token: generatedToken,
           })
-          .select('id, zodiac_sign, personal_focus, status, access_token, created_at')
+          .select('id, zodiac_sign, personal_focus, status, pdf_url, access_token, created_at')
           .single();
 
         if (error) {
@@ -968,7 +972,20 @@ export function Dashboard({
   const readingAlreadyRequested = Boolean(
     user && (hasExistingRequest || submittedToken || latestReading?.id),
   );
-  const activeToken = submittedToken || latestReading?.access_token || null;
+  const activeToken = (submittedToken || latestReading?.access_token || '').trim() || null;
+
+  // Accurate ready vs. "Reading Is on the Way" check:
+  // Completed/ready readings or readings with a pdf_url are ready;
+  // "Reading Is on the Way" only shows when a reading exists and is not yet ready.
+  const latestStatus = String(latestReading?.status ?? '').toLowerCase().trim();
+  const isReadingReady = Boolean(
+    latestReading &&
+      (latestStatus === 'completed' ||
+        latestStatus === 'ready' ||
+        latestStatus === 'fulfilled' ||
+        latestStatus === '' ||
+        Boolean(latestReading.pdf_url)),
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -1014,40 +1031,44 @@ export function Dashboard({
       }
       return;
     }
+    if (latestReading?.pdf_url && typeof window !== 'undefined') {
+      window.open(latestReading.pdf_url, '_blank', 'noopener,noreferrer');
+      return;
+    }
     dailyReadingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleDailyHoroscopeClick = async () => {
     setCheckoutError('');
-    if (isSubscriber) {
-      if (onNavigateDaily) {
-        onNavigateDaily();
+    if (!isSubscriber) {
+      if (!user) {
+        setShowPaywall(true);
         return;
       }
-      if (typeof window !== 'undefined') {
-        window.history.pushState(null, '', '/daily');
-        window.dispatchEvent(new PopStateEvent('popstate'));
+
+      setCheckoutLoading(true);
+      try {
+        const url = await createCheckoutSession(DAILY_SUBSCRIPTION_PRICE_ID, {
+          mode: 'subscription',
+          priceType: 'intro_monthly',
+        });
+        window.location.href = url;
+      } catch (err) {
+        setCheckoutError(
+          err instanceof Error ? err.message : 'Unable to start checkout session.',
+        );
+        setCheckoutLoading(false);
       }
       return;
     }
 
-    if (!user) {
-      setShowPaywall(true);
+    if (onNavigateDaily) {
+      onNavigateDaily();
       return;
     }
-
-    setCheckoutLoading(true);
-    try {
-      const url = await createCheckoutSession(DAILY_SUBSCRIPTION_PRICE_ID, {
-        mode: 'subscription',
-        priceType: 'intro_monthly',
-      });
-      window.location.href = url;
-    } catch (err) {
-      setCheckoutError(
-        err instanceof Error ? err.message : 'Unable to start checkout session.',
-      );
-      setCheckoutLoading(false);
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', '/daily');
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
   };
 
@@ -1158,9 +1179,13 @@ export function Dashboard({
         <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
           {isSubscriber
             ? dailyTemplate?.title || `${previewSignName} Sky & Timing Brief`
-            : `Today’s ${previewSignName} Daily Horoscope Preview`}
+            : `Subscribe for Today’s ${previewSignName} Daily Horoscope`}
         </h2>
-        <p className="text-sm text-slate-300 max-w-2xl">{previewHook}</p>
+        <p className="text-sm text-slate-300 max-w-2xl">
+          {isSubscriber
+            ? previewHook
+            : 'Subscribe to unlock your daily horoscope figures, timing cues, and daily takeaway.'}
+        </p>
       </div>
 
       {checkoutError && (
@@ -1198,13 +1223,10 @@ export function Dashboard({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
           <div className="rounded-2xl bg-black/45 border border-white/[0.07] p-4 space-y-2">
             <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-              Today’s Sky Strip
+              Subscription Required
             </p>
             <p className="text-xs text-slate-200 leading-relaxed">
-              {previewHighlights[0]}
-            </p>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              {previewHighlights[1] || 'Daily degrees, speeds, and lunar timing windows.'}
+              You are not currently subscribed. Subscribe to read today’s full {previewSignName} daily horoscope and sky telemetry.
             </p>
           </div>
 
@@ -1224,10 +1246,10 @@ export function Dashboard({
 
           <div className="rounded-2xl bg-champagne-400/[0.08] border border-champagne-400/25 p-4 space-y-1">
             <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-              Why Open Today’s Edition
+              Why Subscribe
             </p>
             <p className="text-xs text-slate-200 leading-relaxed">
-              Get daily timing cues, planetary pace shifts, and a clear takeaway without waiting for a full custom report.
+              Unlock daily timing cues, planetary pace shifts, and a clear takeaway without waiting for a full custom report.
             </p>
           </div>
         </div>
@@ -1249,7 +1271,7 @@ export function Dashboard({
             ? 'Open Daily Horoscope'
             : checkoutLoading
               ? 'Opening Checkout...'
-              : 'Get Daily Horoscope'}
+              : 'Subscribe Now'}
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
@@ -1308,44 +1330,83 @@ export function Dashboard({
             {dailyHoroscopeSection}
 
             <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-6 sm:p-10 shadow-2xl space-y-6">
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
-                  <Mail className="w-3.5 h-3.5" />
-                  Reading On the Way
-                </span>
-                <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
-                  Your Reading Is on the Way
-                </h1>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                  You should have received an email already, and your full report will be there soon. In the meantime, you can explore your reading page and daily reading above.
-                </p>
-              </div>
+              {isReadingReady ? (
+                <>
+                  <div className="space-y-2.5">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-mono uppercase tracking-widest text-emerald-200">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Reading Ready
+                    </span>
+                    <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
+                      Your Reading Is Ready
+                    </h1>
+                    <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                      Your personalized reading is ready to open. Jump straight into your reading page to view your report and PDF.
+                    </p>
+                  </div>
 
-              {latestReading?.personal_focus && (
-                <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-4 space-y-1">
-                  <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                    {latestReading.zodiac_sign ? `${latestReading.zodiac_sign} Request` : 'Your Request'}
-                  </p>
-                  <p className="text-sm text-slate-200">{latestReading.personal_focus}</p>
-                </div>
+                  {latestReading?.personal_focus && (
+                    <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-4 space-y-1">
+                      <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                        {latestReading.zodiac_sign ? `${latestReading.zodiac_sign} Request` : 'Your Request'}
+                      </p>
+                      <p className="text-sm text-slate-200">{latestReading.personal_focus}</p>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap justify-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => openReadingPage(activeToken)}
+                      className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0"
+                    >
+                      Open Reading
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2.5">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+                      <Mail className="w-3.5 h-3.5" />
+                      Reading On the Way
+                    </span>
+                    <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
+                      Your Reading Is on the Way
+                    </h1>
+                    <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                      You should have received an email already, and your full report will be there soon. In the meantime, you can explore your reading page and daily reading above.
+                    </p>
+                  </div>
+
+                  {latestReading?.personal_focus && (
+                    <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-4 space-y-1">
+                      <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                        {latestReading.zodiac_sign ? `${latestReading.zodiac_sign} Request` : 'Your Request'}
+                      </p>
+                      <p className="text-sm text-slate-200">{latestReading.personal_focus}</p>
+                    </div>
+                  )}
+
+                  <div className="space-y-4 pt-2 text-center">
+                    <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
+                      Please allow <span className="text-champagne-200 font-medium">3 to 5 days</span> for your full report. We use that window to gather and calibrate all the planetary, lunar, and house alignment metrics necessary for your reading.
+                    </p>
+
+                    <div className="flex flex-wrap justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openReadingPage(activeToken)}
+                        className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0"
+                      >
+                        My Astrological Report
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </>
               )}
-
-              <div className="space-y-4 pt-2 text-center">
-                <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
-                  Please allow <span className="text-champagne-200 font-medium">3 to 5 days</span> for your full report. We use that window to gather and calibrate all the planetary, lunar, and house alignment metrics necessary for your reading.
-                </p>
-
-                <div className="flex flex-wrap justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => openReadingPage(activeToken)}
-                    className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0"
-                  >
-                    My Astrological Report
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
             </section>
           </>
         ) : (
