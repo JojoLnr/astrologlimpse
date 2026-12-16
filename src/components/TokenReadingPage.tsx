@@ -105,7 +105,7 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
           for (let pageNum = 1; pageNum <= doc.numPages; pageNum += 1) {
             if (cancelled) return;
             const page = await doc.getPage(pageNum);
-            const viewport = page.getViewport({ scale: 1.6 });
+            const viewport = page.getViewport({ scale: 2.2 });
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
             if (!ctx) continue;
@@ -113,7 +113,7 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
             canvas.height = Math.floor(viewport.height);
             await page.render({ canvasContext: ctx, viewport }).promise;
             collected.push({
-              src: canvas.toDataURL('image/jpeg', 0.92),
+              src: canvas.toDataURL('image/jpeg', 0.94),
               sourceUrl: url,
             });
           }
@@ -190,7 +190,7 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
 
   if (rendering) {
     return (
-      <div className="w-full h-[520px] rounded-2xl border border-white/[0.08] bg-[#070B14] flex flex-col items-center justify-center gap-3 text-slate-300">
+      <div className="w-full h-[520px] flex flex-col items-center justify-center gap-3 text-slate-300">
         <Loader2 className="w-6 h-6 animate-spin text-champagne-300" />
         <p className="text-xs font-mono uppercase tracking-wider text-slate-400">
           Preparing pages...
@@ -201,7 +201,7 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
 
   if (errorMsg || pages.length === 0) {
     return (
-      <div className="w-full rounded-2xl border border-white/[0.08] bg-[#070B14] p-6 text-center space-y-3">
+      <div className="w-full p-6 text-center space-y-3">
         <p className="text-xs font-mono text-slate-400">
           {errorMsg || 'No pages available.'}
         </p>
@@ -223,8 +223,12 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
   const currentPageObj = pages[activeIdx] || pages[0];
 
   return (
-    <div className="space-y-3">
-      <div className="flex justify-end">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl sm:text-2xl font-serif text-champagne-50">
+          {signLabel} Report Viewer
+        </h1>
+
         <a
           href={currentPageObj.sourceUrl}
           target="_blank"
@@ -236,7 +240,7 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
         </a>
       </div>
 
-      <div className="relative rounded-2xl border border-white/[0.08] bg-[#070B14] overflow-hidden">
+      <div className="relative">
         <div
           ref={trackRef}
           onScroll={handleScroll}
@@ -245,12 +249,12 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
           {pages.map((pageItem, idx) => (
             <div
               key={`slide-${idx + 1}`}
-              className="snap-start shrink-0 w-full flex items-center justify-center p-3 sm:p-5"
+              className="snap-start shrink-0 w-full flex items-center justify-center"
             >
               <img
                 src={pageItem.src}
                 alt={`${signLabel} — Page ${idx + 1}`}
-                className="max-h-[820px] w-auto max-w-full rounded-xl shadow-2xl select-none block"
+                className="w-full max-w-[960px] h-auto rounded-2xl shadow-2xl select-none block"
                 draggable={false}
               />
             </div>
@@ -264,7 +268,7 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
               onClick={() => scrollToSlide(activeIdx - 1)}
               disabled={activeIdx <= 0}
               aria-label="Previous page"
-              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-midnight-950/90 border border-champagne-400/25 text-champagne-100 hover:border-champagne-400/50 disabled:opacity-30 transition-all absolute left-4 top-1/2 -translate-y-1/2 shadow-lg"
+              className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-midnight-950/90 border border-champagne-400/30 text-champagne-100 hover:border-champagne-400/60 disabled:opacity-30 transition-all absolute left-3 top-1/2 -translate-y-1/2 shadow-xl"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -273,7 +277,7 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
               onClick={() => scrollToSlide(activeIdx + 1)}
               disabled={activeIdx >= pages.length - 1}
               aria-label="Next page"
-              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-midnight-950/90 border border-champagne-400/25 text-champagne-100 hover:border-champagne-400/50 disabled:opacity-30 transition-all absolute right-4 top-1/2 -translate-y-1/2 shadow-lg"
+              className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-midnight-950/90 border border-champagne-400/30 text-champagne-100 hover:border-champagne-400/60 disabled:opacity-30 transition-all absolute right-3 top-1/2 -translate-y-1/2 shadow-xl"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -282,24 +286,24 @@ function ImagePageCarousel({ urls, signLabel }: ImagePageCarouselProps) {
       </div>
 
       {pages.length > 1 && (
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2 pt-1">
           <button
             type="button"
             onClick={() => scrollToSlide(activeIdx - 1)}
             disabled={activeIdx <= 0}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
+            className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             Prev
           </button>
-          <span className="px-3 py-1.5 rounded-xl bg-black/40 border border-white/[0.06] text-xs font-mono text-champagne-200">
+          <span className="px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-champagne-200">
             {activeIdx + 1} / {pages.length}
           </span>
           <button
             type="button"
             onClick={() => scrollToSlide(activeIdx + 1)}
             disabled={activeIdx >= pages.length - 1}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
+            className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-slate-200 hover:border-champagne-400/35 disabled:opacity-35 transition-all"
           >
             Next
             <ChevronRight className="w-3.5 h-3.5" />
@@ -418,10 +422,10 @@ export function TokenReadingPage({
   }
 
   return (
-    <div className="relative min-h-screen text-slate-100 pb-12">
+    <div className="relative min-h-screen text-slate-100 pb-14">
       <StarryBackground />
 
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+      <div className="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-7 space-y-5">
         <header className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -442,12 +446,7 @@ export function TokenReadingPage({
           </button>
         </header>
 
-        <section className="rounded-3xl border border-white/[0.08] bg-slate-900/65 backdrop-blur-xl p-6 sm:p-8 space-y-4">
-          <h1 className="text-xl sm:text-2xl font-serif text-champagne-50">
-            {signLabel} Report Viewer
-          </h1>
-          <ImagePageCarousel urls={reportUrls} signLabel={signLabel} />
-        </section>
+        <ImagePageCarousel urls={reportUrls} signLabel={signLabel} />
       </div>
     </div>
   );
