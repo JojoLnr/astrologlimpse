@@ -79,6 +79,13 @@ function getTodayIsoDate(): string {
   return `${y}-${m}-${d}`;
 }
 
+function ensureSentencePunctuation(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  if (/[.!?]["')\]]*$/.test(trimmed)) return trimmed;
+  return `${trimmed}.`;
+}
+
 function getWholeSignHouse(userSign: string, transitSign: string): number | null {
   const uIdx = SIGN_ORDER.findIndex((s) => s.toLowerCase() === userSign.toLowerCase());
   const tIdx = SIGN_ORDER.findIndex((s) => s.toLowerCase() === transitSign.toLowerCase());
@@ -86,43 +93,54 @@ function getWholeSignHouse(userSign: string, transitSign: string): number | null
   return ((tIdx - uIdx + 12) % 12) + 1;
 }
 
-function inferHouseBadge(text: string, userSign: string): string | null {
+function inferHouseNumber(text: string, userSign: string): number | null {
   const houseMatch = text.match(/\b([1-9]|1[0-2])(?:st|nd|rd|th)\s+house\b/i);
   if (houseMatch) {
-    const num = Number(houseMatch[1]);
-    return WHOLE_SIGN_HOUSE_FOCUS[num] ?? `${num}th House`;
+    return Number(houseMatch[1]);
   }
   for (const sign of SIGN_ORDER) {
     if (new RegExp(`\\b${sign}\\b`, 'i').test(text)) {
-      const h = getWholeSignHouse(userSign, sign);
-      if (h) return WHOLE_SIGN_HOUSE_FOCUS[h];
+      return getWholeSignHouse(userSign, sign);
+    }
+  }
+  return null;
+}
+
+function inferHouseBadge(text: string, userSign: string): string | null {
+  const num = inferHouseNumber(text, userSign);
+  if (!num) return null;
+  return WHOLE_SIGN_HOUSE_FOCUS[num] ?? `${num}th House`;
+}
+
+function parseNumeric(val: unknown): number | null {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string') {
+    const match = val.match(/-?\d+(?:\.\d+)?/);
+    if (match) {
+      const n = Number(match[0]);
+      if (Number.isFinite(n)) return n;
     }
   }
   return null;
 }
 
 function extractDegreeValue(val: unknown): number | null {
-  if (typeof val === 'number' && Number.isFinite(val)) {
-    return ((val % 30) + 30) % 30;
-  }
-  if (typeof val === 'string') {
-    const match = val.match(/(-?\d+(?:\.\d+)?)\s*°?/);
-    if (match) {
-      const n = Number(match[1]);
-      if (Number.isFinite(n)) return ((n % 30) + 30) % 30;
-    }
-  }
-  return null;
+  const n = parseNumeric(val);
+  if (n === null) return null;
+  return ((n % 30) + 30) % 30;
+}
+
+function extractAngle360(val: unknown): number | null {
+  const n = parseNumeric(val);
+  if (n === null) return null;
+  return ((n % 360) + 360) % 360;
 }
 
 function extractIlluminationPct(numbers: Record<string, unknown>): number | null {
   for (const [k, v] of Object.entries(numbers)) {
     if (/illum|phase|moon/i.test(k)) {
-      if (typeof v === 'number' && v >= 0 && v <= 100) return v;
-      if (typeof v === 'string') {
-        const m = v.match(/(\d+(?:\.\d+)?)\s*%/);
-        if (m) return Math.min(100, Math.max(0, Number(m[1])));
-      }
+      const n = parseNumeric(v);
+      if (n !== null && n >= 0 && n <= 100) return n;
     }
   }
   return null;
@@ -173,6 +191,73 @@ function DegreeArcMarker({ deg }: { deg: number }) {
         <span
           className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-champagne-200 border border-slate-950 shadow"
           style={{ left: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function OppositionAxisIndicator({ angleDeg }: { angleDeg: number }) {
+  const isOpposition = Math.abs(angleDeg - 180) <= 15;
+  return (
+    <div className="mt-2.5 flex items-center gap-3 text-[10px] font-mono text-slate-300">
+      <svg viewBox="0 0 120 20" className="w-24 h-5 shrink-0" aria-hidden="true">
+        <line
+          x1="12"
+          y1="10"
+          x2="108"
+          y2="10"
+          stroke="rgba(226, 194, 134, 0.35)"
+          strokeWidth="1.5"
+          strokeDasharray="2 2"
+        />
+        <circle cx="12" cy="10" r="4" fill="#e5be7b" />
+        <line x1="60" y1="4" x2="60" y2="16" stroke="rgba(148, 163, 184, 0.45)" strokeWidth="1" />
+        <circle cx="108" cy="10" r="4" fill="#fbbf24" />
+      </svg>
+      <span className="text-champagne-300">
+        {isOpposition ? `180° Opposition Axis (${angleDeg.toFixed(0)}°)` : `${angleDeg.toFixed(1)}° Axis`}
+      </span>
+    </div>
+  );
+}
+
+function ElongationArcIndicator({ deg }: { deg: number }) {
+  const pct = Math.min(100, Math.max(0, (deg / 360) * 100));
+  return (
+    <div className="mt-2.5 space-y-1">
+      <div className="flex justify-between text-[10px] font-mono text-slate-400">
+        <span>0° Conj.</span>
+        <span className="text-champagne-300">{deg.toFixed(1)}° from Sun</span>
+        <span>360°</span>
+      </div>
+      <div className="relative h-1.5 w-full rounded-full bg-white/[0.08]">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-amber-300/60 to-champagne-300"
+          style={{ width: `${pct}%` }}
+        />
+        <span
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-champagne-200 border border-slate-950"
+          style={{ left: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function IlluminationBarIndicator({ pct }: { pct: number }) {
+  const clamped = Math.min(100, Math.max(0, pct));
+  return (
+    <div className="mt-2.5 space-y-1">
+      <div className="flex justify-between text-[10px] font-mono text-slate-400">
+        <span>0% New</span>
+        <span className="text-champagne-300">{clamped.toFixed(1)}% Lit</span>
+        <span>100% Full</span>
+      </div>
+      <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-champagne-400/50 to-champagne-200"
+          style={{ width: `${clamped}%` }}
         />
       </div>
     </div>
@@ -309,11 +394,62 @@ export function DailyHoroscopePage({
   const currentTemplate = templates[activeIndex] ?? null;
   const skyStrip = currentTemplate?.sky_strip_json ?? {};
   const payload = currentTemplate?.payload_json ?? {};
-  const figures = Array.isArray(payload.figures) ? payload.figures : [];
-  const highlights = Array.isArray(skyStrip.highlights) ? skyStrip.highlights : [];
   const signMeta =
     zodiacSigns.find((z) => z.name.toLowerCase() === userSign.toLowerCase()) ??
     zodiacSigns[0];
+
+  const figures = useMemo(() => {
+    const raw = Array.isArray(payload.figures) ? payload.figures : [];
+    return [...raw].sort(
+      (a, b) => (a.figure_number ?? 999) - (b.figure_number ?? 999),
+    );
+  }, [payload.figures]);
+
+  const alignedHighlights = useMemo(() => {
+    const raw = Array.isArray(skyStrip.highlights) ? skyStrip.highlights : [];
+    const figureHouseOrder: number[] = [];
+    for (const fig of figures) {
+      const h = inferHouseNumber(
+        `${fig.title ?? ''} ${fig.why_we_look ?? ''} ${fig.what_numbers_mean ?? ''}`,
+        signMeta.name,
+      );
+      if (h !== null && !figureHouseOrder.includes(h)) {
+        figureHouseOrder.push(h);
+      }
+    }
+
+    const mapped = raw.map((text, idx) => {
+      const houseNum = inferHouseNumber(text, signMeta.name);
+      const badge = houseNum ? WHOLE_SIGN_HOUSE_FOCUS[houseNum] ?? `${houseNum}th House` : null;
+      return {
+        text: ensureSentencePunctuation(text),
+        houseNum,
+        badge,
+        idx,
+      };
+    });
+
+    // Exclude any highlight whose house already matches a figure's house so it doesn't duplicate the figure card,
+    // and order remaining highlights to match the figure house order first.
+    const deduplicated = mapped.filter(
+      (item) => item.houseNum === null || !figureHouseOrder.includes(item.houseNum),
+    );
+
+    const sourceList = deduplicated.length > 0 ? deduplicated : mapped;
+
+    return [...sourceList].sort((a, b) => {
+      const aRank =
+        a.houseNum !== null && figureHouseOrder.includes(a.houseNum)
+          ? figureHouseOrder.indexOf(a.houseNum)
+          : a.houseNum ?? 99;
+      const bRank =
+        b.houseNum !== null && figureHouseOrder.includes(b.houseNum)
+          ? figureHouseOrder.indexOf(b.houseNum)
+          : b.houseNum ?? 99;
+      if (aRank !== bRank) return aRank - bRank;
+      return a.idx - b.idx;
+    });
+  }, [skyStrip.highlights, figures, signMeta.name]);
 
   if (authLoading) {
     return (
@@ -379,14 +515,14 @@ export function DailyHoroscopePage({
                   `Today's Sky for ${signMeta.name}`}
               </h1>
               <p className="text-xs font-mono text-slate-400 mt-0.5">
-                {signMeta.name} ({signMeta.element} · Ruled by {signMeta.planet}) · Locked to {todayIso}
+                {signMeta.name} ({signMeta.element} · Ruled by {signMeta.planet}) · Locked to {todayIso}.
               </p>
             </div>
           </div>
 
           {skyStrip.hook && (
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-              {skyStrip.hook}
+              {ensureSentencePunctuation(skyStrip.hook)}
             </p>
           )}
         </header>
@@ -395,7 +531,7 @@ export function DailyHoroscopePage({
           <div className="rounded-2xl bg-slate-900/75 border border-white/[0.08] p-8 text-center space-y-4">
             <Compass className="w-8 h-8 text-champagne-400 mx-auto" />
             <h2 className="text-xl font-serif text-champagne-100">
-              Sign in to view today&apos;s reading for {signMeta.name}
+              Sign in to view today&apos;s reading for {signMeta.name}.
             </h2>
             <button
               type="button"
@@ -409,7 +545,7 @@ export function DailyHoroscopePage({
           <div className="rounded-2xl bg-slate-900/75 border border-champagne-400/25 p-8 text-center space-y-4">
             <Lock className="w-8 h-8 text-champagne-400 mx-auto" />
             <h2 className="text-xl font-serif text-champagne-100">
-              Unlock today&apos;s {signMeta.name} horoscope
+              Unlock today&apos;s {signMeta.name} horoscope.
             </h2>
             <button
               type="button"
@@ -427,7 +563,7 @@ export function DailyHoroscopePage({
           </div>
         ) : fetchError ? (
           <div className="rounded-2xl bg-red-950/40 border border-red-400/25 p-6 text-xs font-mono text-red-200">
-            {fetchError}
+            {ensureSentencePunctuation(fetchError)}
           </div>
         ) : !currentTemplate ? (
           <div className="rounded-2xl bg-slate-900/75 border border-white/[0.08] p-8 text-center text-sm text-slate-400">
@@ -435,26 +571,23 @@ export function DailyHoroscopePage({
           </div>
         ) : (
           <div className="space-y-6">
-            {highlights.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {highlights.slice(0, 3).map((item, idx) => {
-                  const houseTag = inferHouseBadge(item, signMeta.name);
-                  return (
-                    <div
-                      key={`${item}-${idx}`}
-                      className="rounded-2xl bg-slate-900/75 border border-champagne-400/20 p-4 space-y-1.5"
-                    >
-                      {houseTag && (
-                        <span className="inline-block text-[10px] font-mono uppercase tracking-wider text-champagne-300">
-                          {houseTag}
-                        </span>
-                      )}
-                      <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                        {item}
-                      </p>
-                    </div>
-                  );
-                })}
+            {alignedHighlights.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {alignedHighlights.map((item, idx) => (
+                  <div
+                    key={`${item.idx}-${idx}`}
+                    className="rounded-2xl bg-slate-900/75 border border-champagne-400/20 p-4 space-y-1.5"
+                  >
+                    {item.badge && (
+                      <span className="inline-block text-[10px] font-mono uppercase tracking-wider text-champagne-300">
+                        {item.badge}
+                      </span>
+                    )}
+                    <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                      {item.text}
+                    </p>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -485,7 +618,7 @@ export function DailyHoroscopePage({
                         </h2>
                       </div>
 
-                      {figNum === 1 && illum !== null && (
+                      {illum !== null && (
                         <MoonDiscVisual pct={illum} />
                       )}
                     </div>
@@ -493,11 +626,13 @@ export function DailyHoroscopePage({
                     {Object.keys(nums).length > 0 && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                         {Object.entries(nums).map(([key, val]) => {
-                          const deg = extractDegreeValue(val);
-                          const showArc =
-                            figNum === 1 &&
-                            deg !== null &&
-                            !/pct|illumination|phase|angle/i.test(key);
+                          const isAngleOrAxis = /angle|opposition/i.test(key);
+                          const isElongation = /elongation/i.test(key);
+                          const isIllum = /illum|phase/i.test(key);
+                          const degInSign = extractDegreeValue(val);
+                          const angle360 = extractAngle360(val);
+                          const numVal = parseNumeric(val);
+
                           return (
                             <div
                               key={key}
@@ -509,7 +644,16 @@ export function DailyHoroscopePage({
                               <div className="text-sm font-mono text-champagne-100 mt-0.5">
                                 {String(val)}
                               </div>
-                              {showArc && <DegreeArcMarker deg={deg} />}
+
+                              {isAngleOrAxis && angle360 !== null ? (
+                                <OppositionAxisIndicator angleDeg={angle360} />
+                              ) : isElongation && numVal !== null ? (
+                                <ElongationArcIndicator deg={((numVal % 360) + 360) % 360} />
+                              ) : isIllum && numVal !== null ? (
+                                <IlluminationBarIndicator pct={numVal} />
+                              ) : degInSign !== null ? (
+                                <DegreeArcMarker deg={degInSign} />
+                              ) : null}
                             </div>
                           );
                         })}
@@ -518,13 +662,13 @@ export function DailyHoroscopePage({
 
                     {fig.why_we_look && (
                       <p className="text-sm text-slate-300 leading-relaxed">
-                        {fig.why_we_look}
+                        {ensureSentencePunctuation(fig.why_we_look)}
                       </p>
                     )}
 
                     {fig.what_numbers_mean && (
                       <p className="text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/[0.06] pt-3">
-                        {fig.what_numbers_mean}
+                        {ensureSentencePunctuation(fig.what_numbers_mean)}
                       </p>
                     )}
                   </article>
@@ -538,7 +682,7 @@ export function DailyHoroscopePage({
                   {signMeta.name} Takeaway · {todayIso}
                 </div>
                 <p className="text-sm sm:text-base text-champagne-50 leading-relaxed">
-                  {payload.takeaway}
+                  {ensureSentencePunctuation(payload.takeaway)}
                 </p>
               </div>
             )}
