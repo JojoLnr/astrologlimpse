@@ -2,9 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   Loader2,
   Lock,
@@ -27,22 +24,23 @@ interface HoroscopeFigure {
   figure_number?: number;
   title?: string;
   celestial_objects?: string[];
-  numbers?: Record<string, number | string>;
+  numbers?: Record<string, unknown>;
   why_we_look?: string;
   what_numbers_mean?: string;
 }
 
-interface SkyStripJson {
+interface HoroscopePayload {
+  date?: string;
+  slot_index?: number;
+  figures?: HoroscopeFigure[];
+  takeaway?: string;
+}
+
+interface HoroscopeSkyStrip {
   date?: string;
   slot_index?: number;
   highlights?: string[];
   hook?: string;
-}
-
-interface HoroscopePayloadJson {
-  date?: string;
-  figures?: HoroscopeFigure[];
-  takeaway?: string;
 }
 
 interface HoroscopeTemplateRow {
@@ -51,28 +49,27 @@ interface HoroscopeTemplateRow {
   cadence: string;
   slot_index: number;
   title: string | null;
-  sky_strip_json: SkyStripJson | null;
-  payload_json: HoroscopePayloadJson | null;
-  created_at: string;
+  sky_strip_json: HoroscopeSkyStrip | null;
+  payload_json: HoroscopePayload | null;
+  created_at?: string;
 }
 
-function formatMetricLabel(key: string): string {
-  return key
-    .replace(/_deg_per_day$/i, ' pace')
-    .replace(/_deg_in_/i, ' in ')
-    .replace(/_deg$/i, '')
-    .replace(/_pct$/i, '')
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
+const SIGN_ORDER = zodiacSigns.map((z) => z.name);
 
-function formatMetricValue(key: string, val: number | string): string {
-  if (typeof val === 'string') return val;
-  if (key.endsWith('_deg_per_day')) return `${val}°/day`;
-  if (key.endsWith('_pct')) return `${val}%`;
-  if (key.includes('_deg')) return `${val}°`;
-  return String(val);
-}
+const WHOLE_SIGN_HOUSE_FOCUS: Record<number, string> = {
+  1: '1st House (Self & Presence)',
+  2: '2nd House (Values & Resources)',
+  3: '3rd House (Voice & Daily Pace)',
+  4: '4th House (Home & Roots)',
+  5: '5th House (Creativity & Joy)',
+  6: '6th House (Routines & Well-Being)',
+  7: '7th House (Partnerships & Bonds)',
+  8: '8th House (Shared Stakes & Depth)',
+  9: '9th House (Perspective & Horizon)',
+  10: '10th House (Career & Standing)',
+  11: '11th House (Community & Aims)',
+  12: '12th House (Rest & Quiet Renewal)',
+};
 
 function getTodayIsoDate(): string {
   const now = new Date();
@@ -82,18 +79,119 @@ function getTodayIsoDate(): string {
   return `${y}-${m}-${d}`;
 }
 
+function getWholeSignHouse(userSign: string, transitSign: string): number | null {
+  const uIdx = SIGN_ORDER.findIndex((s) => s.toLowerCase() === userSign.toLowerCase());
+  const tIdx = SIGN_ORDER.findIndex((s) => s.toLowerCase() === transitSign.toLowerCase());
+  if (uIdx < 0 || tIdx < 0) return null;
+  return ((tIdx - uIdx + 12) % 12) + 1;
+}
+
+function inferHouseBadge(text: string, userSign: string): string | null {
+  const houseMatch = text.match(/\b([1-9]|1[0-2])(?:st|nd|rd|th)\s+house\b/i);
+  if (houseMatch) {
+    const num = Number(houseMatch[1]);
+    return WHOLE_SIGN_HOUSE_FOCUS[num] ?? `${num}th House`;
+  }
+  for (const sign of SIGN_ORDER) {
+    if (new RegExp(`\\b${sign}\\b`, 'i').test(text)) {
+      const h = getWholeSignHouse(userSign, sign);
+      if (h) return WHOLE_SIGN_HOUSE_FOCUS[h];
+    }
+  }
+  return null;
+}
+
+function extractDegreeValue(val: unknown): number | null {
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return ((val % 30) + 30) % 30;
+  }
+  if (typeof val === 'string') {
+    const match = val.match(/(-?\d+(?:\.\d+)?)\s*°?/);
+    if (match) {
+      const n = Number(match[1]);
+      if (Number.isFinite(n)) return ((n % 30) + 30) % 30;
+    }
+  }
+  return null;
+}
+
+function extractIlluminationPct(numbers: Record<string, unknown>): number | null {
+  for (const [k, v] of Object.entries(numbers)) {
+    if (/illum|phase|moon/i.test(k)) {
+      if (typeof v === 'number' && v >= 0 && v <= 100) return v;
+      if (typeof v === 'string') {
+        const m = v.match(/(\d+(?:\.\d+)?)\s*%/);
+        if (m) return Math.min(100, Math.max(0, Number(m[1])));
+      }
+    }
+  }
+  return null;
+}
+
+function MoonDiscVisual({ pct }: { pct: number }) {
+  const clamped = Math.min(100, Math.max(0, pct));
+  const rx = Math.abs(Math.cos((clamped / 100) * Math.PI)) * 12;
+  const waxing = clamped <= 50;
+  const sweep = waxing ? (rx > 6 ? 1 : 0) : 1;
+  const d =
+    clamped >= 98
+      ? 'M 14 2 A 12 12 0 1 0 13.99 2 Z'
+      : `M 14 2 A 12 12 0 0 1 14 26 A ${Math.max(1.5, rx)} 12 0 0 ${sweep} 14 2 Z`;
+
+  return (
+    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-champagne-200">
+      <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-hidden="true">
+        <circle
+          cx="14"
+          cy="14"
+          r="12"
+          fill="#0f172a"
+          stroke="rgba(226, 194, 134, 0.45)"
+          strokeWidth="1.5"
+        />
+        <path d={d} fill="#e5be7b" />
+      </svg>
+      <span>{Math.round(clamped)}% lit</span>
+    </div>
+  );
+}
+
+function DegreeArcMarker({ deg }: { deg: number }) {
+  const pct = Math.min(100, Math.max(0, (deg / 30) * 100));
+  return (
+    <div className="mt-2 space-y-1">
+      <div className="flex justify-between text-[10px] font-mono text-slate-400">
+        <span>0°</span>
+        <span className="text-champagne-300">{deg.toFixed(1)}° in sign</span>
+        <span>30°</span>
+      </div>
+      <div className="relative h-1.5 w-full rounded-full bg-white/[0.08] overflow-visible">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-champagne-400/40 to-champagne-300"
+          style={{ width: `${pct}%` }}
+        />
+        <span
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-champagne-200 border border-slate-950 shadow"
+          style={{ left: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function DailyHoroscopePage({
   onNavigateHome,
   onNavigateDashboard,
 }: DailyHoroscopePageProps) {
   const { user, profile, loading: authLoading, signInWithGoogle } = useAuth();
-  const [selectedSign, setSelectedSign] = useState<string>('Taurus');
-  const [signDropdownOpen, setSignDropdownOpen] = useState(false);
+  const [userSign, setUserSign] = useState<string>('Capricorn');
   const [templates, setTemplates] = useState<HoroscopeTemplateRow[]>([]);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [loadingTemplates, setLoadingTemplates] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string>('');
   const [showPaywall, setShowPaywall] = useState<boolean>(false);
+
+  const todayIso = useMemo(() => getTodayIsoDate(), []);
 
   const isSubscriber = useMemo(() => {
     if (!profile) return false;
@@ -105,11 +203,14 @@ export function DailyHoroscopePage({
   }, [profile]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setUserSign('Capricorn');
+      return;
+    }
     let active = true;
 
-    async function detectUserSign() {
-      const { data: readingRow } = await supabase
+    async function resolveUserSign() {
+      const { data: byId } = await supabase
         .from('user_readings')
         .select('zodiac_sign')
         .eq('user_id', user!.id)
@@ -117,12 +218,27 @@ export function DailyHoroscopePage({
         .limit(1)
         .maybeSingle();
 
-      if (active && readingRow?.zodiac_sign) {
-        setSelectedSign(readingRow.zodiac_sign);
+      if (active && byId?.zodiac_sign) {
+        setUserSign(byId.zodiac_sign);
+        return;
+      }
+
+      if (user!.email) {
+        const { data: byEmail } = await supabase
+          .from('user_readings')
+          .select('zodiac_sign')
+          .ilike('email', user!.email)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (active && byEmail?.zodiac_sign) {
+          setUserSign(byEmail.zodiac_sign);
+        }
       }
     }
 
-    void detectUserSign();
+    void resolveUserSign();
     return () => {
       active = false;
     };
@@ -131,7 +247,7 @@ export function DailyHoroscopePage({
   useEffect(() => {
     let active = true;
 
-    async function loadHoroscopeTemplates() {
+    async function loadTodayHoroscope() {
       if (!user || !isSubscriber) {
         if (active) {
           setTemplates([]);
@@ -149,7 +265,7 @@ export function DailyHoroscopePage({
         .select(
           'id, zodiac_sign, cadence, slot_index, title, sky_strip_json, payload_json, created_at',
         )
-        .eq('zodiac_sign', selectedSign)
+        .ilike('zodiac_sign', userSign)
         .eq('cadence', 'daily')
         .order('slot_index', { ascending: true });
 
@@ -166,11 +282,10 @@ export function DailyHoroscopePage({
       setTemplates(rows);
 
       if (rows.length > 0) {
-        const todayStr = getTodayIsoDate();
         const exactDateIdx = rows.findIndex(
           (r) =>
-            r.sky_strip_json?.date === todayStr ||
-            r.payload_json?.date === todayStr,
+            r.sky_strip_json?.date === todayIso ||
+            r.payload_json?.date === todayIso,
         );
         if (exactDateIdx >= 0) {
           setActiveIndex(exactDateIdx);
@@ -185,11 +300,11 @@ export function DailyHoroscopePage({
       setLoadingTemplates(false);
     }
 
-    void loadHoroscopeTemplates();
+    void loadTodayHoroscope();
     return () => {
       active = false;
     };
-  }, [user, isSubscriber, selectedSign]);
+  }, [user, isSubscriber, userSign, todayIso]);
 
   const currentTemplate = templates[activeIndex] ?? null;
   const skyStrip = currentTemplate?.sky_strip_json ?? {};
@@ -197,7 +312,8 @@ export function DailyHoroscopePage({
   const figures = Array.isArray(payload.figures) ? payload.figures : [];
   const highlights = Array.isArray(skyStrip.highlights) ? skyStrip.highlights : [];
   const signMeta =
-    zodiacSigns.find((z) => z.name === selectedSign) ?? zodiacSigns[0];
+    zodiacSigns.find((z) => z.name.toLowerCase() === userSign.toLowerCase()) ??
+    zodiacSigns[0];
 
   if (authLoading) {
     return (
@@ -209,304 +325,232 @@ export function DailyHoroscopePage({
   }
 
   return (
-    <div className="min-h-screen bg-midnight-950 text-champagne-100 relative overflow-x-hidden">
+    <div className="relative min-h-screen text-slate-100">
       <StarryBackground />
 
-      <header className="relative z-20 border-b border-white/[0.06] bg-midnight-950/70 backdrop-blur-xl">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+          <button
+            type="button"
+            onClick={onNavigateHome}
+            className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-slate-400 hover:text-champagne-300 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Home
+          </button>
+
           <div className="flex items-center gap-3">
-            <button
-              onClick={onNavigateDashboard}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm text-champagne-300/80 hover:text-champagne-100 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Dashboard</span>
-            </button>
-            <span className="text-white/15">|</span>
-            <button
-              onClick={onNavigateHome}
-              className="font-serif text-base sm:text-lg tracking-wide text-champagne-100 hover:text-champagne-300 transition-colors"
-            >
-              Astrologlimpse
-            </button>
-          </div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-champagne-200">
+              <Calendar className="w-3.5 h-3.5 text-champagne-400" />
+              Today · {todayIso}
+            </span>
 
-          <div className="relative">
-            <button
-              onClick={() => setSignDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-champagne-400/25 bg-midnight-800/80 hover:border-champagne-400/50 text-xs sm:text-sm text-champagne-100 transition-all"
-            >
-              <ZodiacSymbol sign={signMeta} className="w-4 h-4 text-champagne-400" />
-              <span className="font-medium">{signMeta.name}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-champagne-400/70" />
-            </button>
-
-            {signDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-52 rounded-xl border border-white/10 bg-midnight-900/95 backdrop-blur-xl shadow-2xl py-1.5 z-50 max-h-80 overflow-y-auto">
-                {zodiacSigns.map((sign) => (
-                  <button
-                    key={sign.name}
-                    onClick={() => {
-                      setSelectedSign(sign.name);
-                      setSignDropdownOpen(false);
-                    }}
-                    className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between hover:bg-white/[0.06] transition-colors ${
-                      sign.name === selectedSign
-                        ? 'text-champagne-300 bg-champagne-400/10'
-                        : 'text-slate-300'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-400" />
-                      {sign.name}
-                    </span>
-                    <span className="text-[10px] text-slate-500">{sign.element}</span>
-                  </button>
-                ))}
-              </div>
+            {user && (
+              <button
+                type="button"
+                onClick={onNavigateDashboard}
+                className="px-4 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-mono uppercase tracking-wider text-champagne-200 transition-colors"
+              >
+                Dashboard
+              </button>
             )}
           </div>
         </div>
-      </header>
 
-      <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-champagne-400/25 bg-champagne-400/10 text-champagne-300 text-xs mb-3">
-              <Telescope className="w-3.5 h-3.5" />
-              <span>DAILY EPHEMERIS BRIEFING</span>
-            </div>
-            <h1 className="font-serif text-3xl sm:text-4xl text-champagne-50 tracking-tight">
-              {signMeta.name} Daily Sky Pulse
-            </h1>
-            <p className="text-sm text-slate-400 mt-1">
-              {signMeta.dates} · {signMeta.element} Sign · Ruled by {signMeta.planet}
-            </p>
+        <header className="space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/10 border border-champagne-400/30 text-xs font-mono uppercase tracking-wider text-champagne-300">
+            <Telescope className="w-3.5 h-3.5" />
+            Daily Horoscope · {signMeta.name}
           </div>
 
-          {isSubscriber && templates.length > 1 && (
-            <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-midnight-900/80 px-2 py-1.5 self-start sm:self-auto">
-              <button
-                onClick={() =>
-                  setActiveIndex((prev) =>
-                    prev > 0 ? prev - 1 : templates.length - 1,
-                  )
-                }
-                className="p-1.5 rounded-lg hover:bg-white/10 text-champagne-300 transition-colors"
-                aria-label="Previous day"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div className="px-2 text-xs font-mono text-champagne-200 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-champagne-400" />
-                <span>
-                  {skyStrip.date ||
-                    payload.date ||
-                    `Day ${currentTemplate?.slot_index ?? activeIndex + 1}`}
-                </span>
-              </div>
-              <button
-                onClick={() =>
-                  setActiveIndex((prev) =>
-                    prev < templates.length - 1 ? prev + 1 : 0,
-                  )
-                }
-                className="p-1.5 rounded-lg hover:bg-white/10 text-champagne-300 transition-colors"
-                aria-label="Next day"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+          <div className="flex items-center gap-3">
+            <div
+              className="w-11 h-11 rounded-xl flex items-center justify-center border border-white/[0.1]"
+              style={{
+                background: `${signMeta.color}18`,
+                color: signMeta.color,
+              }}
+            >
+              <ZodiacSymbol sign={signMeta} className="w-6 h-6" />
             </div>
+            <div>
+              <h1 className="text-2xl sm:text-4xl font-serif font-light text-champagne-50">
+                {currentTemplate?.title ||
+                  `Today's Sky for ${signMeta.name}`}
+              </h1>
+              <p className="text-xs font-mono text-slate-400 mt-0.5">
+                {signMeta.name} ({signMeta.element} · Ruled by {signMeta.planet}) · Locked to {todayIso}
+              </p>
+            </div>
+          </div>
+
+          {skyStrip.hook && (
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+              {skyStrip.hook}
+            </p>
           )}
-        </div>
+        </header>
 
-        {!isSubscriber ? (
-          <section className="rounded-2xl border border-champagne-400/25 bg-midnight-900/80 p-6 sm:p-10 text-center space-y-5">
-            <div className="w-12 h-12 rounded-2xl border border-champagne-400/30 bg-champagne-400/10 flex items-center justify-center mx-auto text-champagne-300">
-              <Lock className="w-5 h-5" />
-            </div>
-            <div className="space-y-2 max-w-lg mx-auto">
-              <p className="text-xs font-mono uppercase tracking-widest text-champagne-400">
-                Subscription Required
-              </p>
-              <h2 className="font-serif text-2xl sm:text-3xl text-champagne-50">
-                Subscribe to Read {signMeta.name} Daily Horoscopes
-              </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Your profile is currently on the free plan. Subscribe to unlock daily sky
-                telemetry, planetary figures, and daily takeaways.
-              </p>
-            </div>
-
-            {user ? (
-              <button
-                onClick={() => setShowPaywall(true)}
-                className="px-6 py-3 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 font-semibold text-sm transition-colors"
-              >
-                Subscribe Now
-              </button>
-            ) : (
-              <button
-                onClick={() => void signInWithGoogle()}
-                className="px-6 py-3 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 font-semibold text-sm transition-colors"
-              >
-                Sign In to Subscribe
-              </button>
-            )}
-          </section>
+        {!user ? (
+          <div className="rounded-2xl bg-slate-900/75 border border-white/[0.08] p-8 text-center space-y-4">
+            <Compass className="w-8 h-8 text-champagne-400 mx-auto" />
+            <h2 className="text-xl font-serif text-champagne-100">
+              Sign in to view today&apos;s reading for {signMeta.name}
+            </h2>
+            <button
+              type="button"
+              onClick={() => void signInWithGoogle()}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-colors"
+            >
+              Continue with Google
+            </button>
+          </div>
+        ) : !isSubscriber ? (
+          <div className="rounded-2xl bg-slate-900/75 border border-champagne-400/25 p-8 text-center space-y-4">
+            <Lock className="w-8 h-8 text-champagne-400 mx-auto" />
+            <h2 className="text-xl font-serif text-champagne-100">
+              Unlock today&apos;s {signMeta.name} horoscope
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowPaywall(true)}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider hover:bg-champagne-300 transition-colors"
+            >
+              <Sparkles className="w-4 h-4" />
+              Unlock Daily Horoscopes
+            </button>
+          </div>
         ) : loadingTemplates ? (
-          <div className="rounded-2xl border border-white/10 bg-midnight-900/60 p-12 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="w-7 h-7 animate-spin text-champagne-400" />
-            <p className="text-sm text-slate-400">
-              Loading celestial figures for {selectedSign}...
-            </p>
+          <div className="py-12 flex items-center justify-center gap-3 text-xs font-mono text-slate-400">
+            <Loader2 className="w-5 h-5 animate-spin text-champagne-400" />
+            Loading today&apos;s {signMeta.name} reading...
           </div>
         ) : fetchError ? (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-6 text-sm text-rose-200">
+          <div className="rounded-2xl bg-red-950/40 border border-red-400/25 p-6 text-xs font-mono text-red-200">
             {fetchError}
           </div>
         ) : !currentTemplate ? (
-          <div className="rounded-2xl border border-white/10 bg-midnight-900/60 p-10 text-center space-y-2">
-            <p className="font-serif text-xl text-champagne-200">
-              No daily templates published for {selectedSign} yet
-            </p>
-            <p className="text-sm text-slate-400">
-              Once your batch runs into <code>horoscope_templates</code>, today’s sky figures will appear here automatically.
-            </p>
+          <div className="rounded-2xl bg-slate-900/75 border border-white/[0.08] p-8 text-center text-sm text-slate-400">
+            No daily reading is published for {signMeta.name} today ({todayIso}) yet.
           </div>
         ) : (
           <div className="space-y-6">
-            <section className="rounded-2xl border border-champagne-400/25 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 p-6 sm:p-7 shadow-xl space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-champagne-400">
-                  {currentTemplate.title || `Day ${currentTemplate.slot_index} Sky Pulse`}
-                </span>
-                {(skyStrip.date || payload.date) && (
-                  <span className="text-xs font-mono text-slate-400">
-                    Edition: {skyStrip.date || payload.date}
-                  </span>
-                )}
-              </div>
-
-              {highlights.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {highlights.map((item, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3 py-1.5 rounded-lg border border-white/10 bg-midnight-950/70 text-xs font-mono text-champagne-200"
+            {highlights.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {highlights.slice(0, 3).map((item, idx) => {
+                  const houseTag = inferHouseBadge(item, signMeta.name);
+                  return (
+                    <div
+                      key={`${item}-${idx}`}
+                      className="rounded-2xl bg-slate-900/75 border border-champagne-400/20 p-4 space-y-1.5"
                     >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              )}
+                      {houseTag && (
+                        <span className="inline-block text-[10px] font-mono uppercase tracking-wider text-champagne-300">
+                          {houseTag}
+                        </span>
+                      )}
+                      <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        {item}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
-              {skyStrip.hook && (
-                <p className="font-serif text-lg sm:text-xl text-champagne-100 leading-relaxed">
-                  {skyStrip.hook}
-                </p>
-              )}
-            </section>
-
-            <div className="space-y-6">
+            <div className="space-y-5">
               {figures.map((fig, idx) => {
-                const numEntries = fig.numbers ? Object.entries(fig.numbers) : [];
-                const objects = Array.isArray(fig.celestial_objects)
-                  ? fig.celestial_objects
-                  : [];
+                const figNum = fig.figure_number ?? idx + 1;
+                const nums =
+                  fig.numbers && typeof fig.numbers === 'object'
+                    ? fig.numbers
+                    : {};
+                const illum = extractIlluminationPct(nums);
+                const contextText = `${fig.title ?? ''} ${fig.why_we_look ?? ''} ${fig.what_numbers_mean ?? ''}`;
+                const houseBadge = inferHouseBadge(contextText, signMeta.name);
 
                 return (
                   <article
-                    key={idx}
-                    className="rounded-2xl border border-white/10 bg-midnight-900/75 backdrop-blur-md p-6 sm:p-7 space-y-5"
+                    key={`fig-${figNum}-${idx}`}
+                    className="rounded-2xl bg-slate-900/80 border border-white/[0.08] p-5 sm:p-6 space-y-4"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <div className="text-[11px] font-mono uppercase tracking-widest text-champagne-400 mb-1">
-                          Figure 0{fig.figure_number ?? idx + 1}
-                        </div>
-                        <h2 className="font-serif text-xl sm:text-2xl text-champagne-50">
-                          {fig.title || `Celestial Figure ${idx + 1}`}
+                        <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                          Figure {String(figNum).padStart(2, '0')}
+                          {houseBadge ? ` · ${houseBadge}` : ''}
+                        </span>
+                        <h2 className="text-lg sm:text-xl font-serif text-champagne-50 mt-0.5">
+                          {fig.title || `Sky Figure ${figNum}`}
                         </h2>
                       </div>
 
-                      {objects.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {objects.map((obj, oIdx) => (
-                            <span
-                              key={oIdx}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-champagne-400/10 border border-champagne-400/25 text-xs text-champagne-200"
-                            >
-                              <Compass className="w-3 h-3 text-champagne-400" />
-                              {obj}
-                            </span>
-                          ))}
-                        </div>
+                      {figNum === 1 && illum !== null && (
+                        <MoonDiscVisual pct={illum} />
                       )}
                     </div>
 
-                    {numEntries.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {numEntries.map(([k, v]) => (
-                          <div
-                            key={k}
-                            className="rounded-xl border border-white/[0.07] bg-midnight-950/70 px-4 py-3"
-                          >
-                            <div className="text-[11px] font-mono text-slate-400">
-                              {formatMetricLabel(k)}
+                    {Object.keys(nums).length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                        {Object.entries(nums).map(([key, val]) => {
+                          const deg = extractDegreeValue(val);
+                          const showArc =
+                            figNum === 1 &&
+                            deg !== null &&
+                            !/pct|illumination|phase|angle/i.test(key);
+                          return (
+                            <div
+                              key={key}
+                              className="rounded-xl bg-black/45 border border-white/[0.06] px-3.5 py-2.5"
+                            >
+                              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                                {key.replace(/_/g, ' ')}
+                              </div>
+                              <div className="text-sm font-mono text-champagne-100 mt-0.5">
+                                {String(val)}
+                              </div>
+                              {showArc && <DegreeArcMarker deg={deg} />}
                             </div>
-                            <div className="text-base sm:text-lg font-mono font-semibold text-champagne-300 mt-0.5">
-                              {formatMetricValue(k, v)}
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {fig.why_we_look && (
-                        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-1.5">
-                          <div className="text-xs font-mono uppercase tracking-wider text-champagne-400">
-                            Why We Look at This
-                          </div>
-                          <p className="text-sm text-slate-200 leading-relaxed">
-                            {fig.why_we_look}
-                          </p>
-                        </div>
-                      )}
+                    {fig.why_we_look && (
+                      <p className="text-sm text-slate-300 leading-relaxed">
+                        {fig.why_we_look}
+                      </p>
+                    )}
 
-                      {fig.what_numbers_mean && (
-                        <div className="rounded-xl border border-champagne-400/15 bg-champagne-400/[0.04] p-4 space-y-1.5">
-                          <div className="text-xs font-mono uppercase tracking-wider text-champagne-300">
-                            What the Numbers Mean
-                          </div>
-                          <p className="text-sm text-champagne-100/95 leading-relaxed">
-                            {fig.what_numbers_mean}
-                          </p>
-                        </div>
-                      )}
-                    </div>
+                    {fig.what_numbers_mean && (
+                      <p className="text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/[0.06] pt-3">
+                        {fig.what_numbers_mean}
+                      </p>
+                    )}
                   </article>
                 );
               })}
-
-              {payload.takeaway && (
-                <section className="rounded-2xl border border-champagne-400/30 bg-gradient-to-r from-champagne-500/10 via-midnight-800/90 to-champagne-500/10 p-6 sm:p-7 space-y-2">
-                  <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Daily Takeaway</span>
-                  </div>
-                  <p className="font-serif text-lg sm:text-xl text-champagne-50 leading-relaxed">
-                    {payload.takeaway}
-                  </p>
-                </section>
-              )}
             </div>
+
+            {payload.takeaway && (
+              <div className="rounded-2xl bg-champagne-400/[0.08] border border-champagne-400/25 p-5">
+                <div className="text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-1">
+                  {signMeta.name} Takeaway · {todayIso}
+                </div>
+                <p className="text-sm sm:text-base text-champagne-50 leading-relaxed">
+                  {payload.takeaway}
+                </p>
+              </div>
+            )}
           </div>
         )}
-      </main>
+      </div>
 
-      <PaywallModal open={showPaywall} onClose={() => setShowPaywall(false)} />
+      <PaywallModal
+        isOpen={showPaywall}
+        onClose={() => setShowPaywall(false)}
+        selectedSign={signMeta.name}
+      />
     </div>
   );
 }
