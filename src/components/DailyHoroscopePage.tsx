@@ -547,7 +547,7 @@ export function DailyHoroscopePage({
       </div>
 
       <PaywallModal
-        isOpen={showPaywall}
+        open={showPaywall}
         onClose={() => setShowPaywall(false)}
         selectedSign={signMeta.name}
       />
