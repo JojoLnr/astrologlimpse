@@ -259,7 +259,8 @@ export function CompatibilityExplorerPage({
     });
   }, [compatibilityScore, primarySign, targetSign]);
 
-  const activeDay = calendarDays[dayOffset] ?? calendarDays[0];
+  const safeOffset = Math.max(0, Math.min(dayOffset, calendarDays.length - 1));
+  const activeDay = calendarDays[safeOffset];
   const targetDateLabel = activeDay.iso;
   const transitPulse = activeDay.intensity;
 
