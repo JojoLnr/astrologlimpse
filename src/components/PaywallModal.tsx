@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Loader2, Crown, Sparkles } from 'lucide-react';
+import { X, Loader2, Crown, Sparkles, Check } from 'lucide-react';
 import { createCheckoutSession } from '@/lib/stripe';
 import { useAuth } from '@/context/AuthContext';
 
@@ -38,7 +38,7 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
     const trimmedEmail = email.trim();
 
     if (!user && (!trimmedEmail || !trimmedEmail.includes('@'))) {
-      setError('Please enter a valid email address so we can send your receipt and link access.');
+      setError('Enter an email address so Stripe and your account stay linked.');
       return;
     }
 
@@ -64,116 +64,136 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
       <div
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]"
+        className="fixed inset-0 bg-black/80 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-2xl rounded-2xl border border-champagne-400/15 bg-gradient-to-br from-midnight-700 to-midnight-900 shadow-2xl overflow-hidden animate-[fadeInUp_0.3s_ease-out]">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-gradient-to-r from-transparent via-champagne-300/30 to-transparent" />
-        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-44 bg-champagne-500/[0.05] blur-[70px] rounded-full" />
-
+      <div className="relative w-full max-w-2xl rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800 to-midnight-950 shadow-2xl overflow-hidden my-auto">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-slate-500 hover:text-champagne-100 hover:bg-white/[0.06] transition-all duration-300 z-10"
+          className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-slate-400 hover:text-champagne-100 transition-colors z-10"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="relative p-6 sm:p-8 space-y-5">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 mb-1.5">
-              Unlock Your Reading
+        <div className="p-5 sm:p-7 space-y-5">
+          <div className="pr-8">
+            <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+              Access Options
+            </p>
+            <h2 className="text-2xl font-serif text-champagne-50 mt-0.5">
+              Choose How You Want to Continue
             </h2>
-            <p className="text-slate-400 text-sm">
-              Pay first and create or link your account right after. Stripe collects your email at
-              checkout so we can always reach you.
+            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+              Pay now with your email and connect or sign up for your account right after.
             </p>
           </div>
 
           {!user && (
             <div>
-              <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
-                Email for Receipt and Account Access
+              <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Email Address
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl bg-midnight-950/85 border border-white/[0.14] px-4 py-2.5 text-sm text-champagne-50 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50"
+                className="w-full rounded-xl bg-midnight-950/90 border border-white/[0.14] px-3.5 py-2 text-sm text-champagne-50 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50"
               />
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => handleCheckout('single')}
-            disabled={loadingPlan !== null}
-            className="w-full text-left rounded-xl border border-white/[0.12] bg-white/[0.02] p-5 hover:border-champagne-400/35 transition-all duration-300 disabled:opacity-50"
-          >
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
-                  <Sparkles className="w-5 h-5 text-champagne-300" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Single Purchase */}
+            <div className="rounded-xl border border-white/[0.12] bg-white/[0.02] p-4 flex flex-col justify-between space-y-4">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-slate-300">
+                    <Sparkles className="w-3.5 h-3.5 text-champagne-300" />
+                    Single Pass
+                  </span>
+                  <span className="text-xl font-serif text-champagne-50">$4.99</span>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-champagne-50 font-medium text-base">Single Purchase</p>
-                  <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
-                    only get the chart reading.
-                  </p>
-                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  One-time chart reading only. No recurring billing.
+                </p>
+                <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
+                  <li className="flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
+                    Full chart reading unlock
+                  </li>
+                </ul>
               </div>
-              <div className="text-right flex-shrink-0">
-                <p className="text-2xl font-serif text-champagne-50">$4.99</p>
-                <p className="text-xs text-slate-400">one-time</p>
-              </div>
+
+              <button
+                type="button"
+                onClick={() => handleCheckout('single')}
+                disabled={loadingPlan !== null}
+                className="w-full py-2.5 px-4 rounded-xl bg-white/[0.08] border border-white/[0.14] text-xs font-semibold text-champagne-50 hover:bg-white/[0.14] transition-all disabled:opacity-50"
+              >
+                {loadingPlan === 'single' ? (
+                  <span className="inline-flex items-center justify-center gap-1.5">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Redirecting...
+                  </span>
+                ) : (
+                  'Continue with $4.99'
+                )}
+              </button>
             </div>
-            {loadingPlan === 'single' && (
-              <div className="mt-3 flex items-center gap-2 text-champagne-300 text-xs">
-                <Loader2 className="w-3 h-3 animate-spin" /> Redirecting to checkout...
-              </div>
-            )}
-          </button>
 
-          <button
-            type="button"
-            onClick={() => handleCheckout('monthly')}
-            disabled={loadingPlan !== null}
-            className="w-full text-left rounded-xl border border-champagne-400/25 bg-gradient-to-br from-champagne-400/[0.08] to-transparent p-5 hover:border-champagne-400/45 transition-all duration-300 disabled:opacity-50"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-champagne-400/[0.1] border border-champagne-400/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Crown className="w-5 h-5 text-champagne-300" />
+            {/* Monthly Membership */}
+            <div className="rounded-xl border border-champagne-400/35 bg-gradient-to-b from-champagne-400/[0.1] to-transparent p-4 flex flex-col justify-between space-y-4">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-champagne-200">
+                    <Crown className="w-3.5 h-3.5 text-champagne-300" />
+                    Full Membership
+                  </span>
+                  <div className="text-right">
+                    <span className="text-xl font-serif text-champagne-50">$0.99</span>
+                    <span className="block text-[10px] text-slate-400">7 days, then $9.99/mo</span>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-champagne-50 font-medium text-base">Monthly Subscription</p>
-                  <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mt-0.5">
-                    10 pages analytical report about your whatever made by our astrologers every
-                    week, a daily personalized horoscope, and a free chart reading at $0.99 for 7
-                    days then $9.99/month.
-                  </p>
-                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  $0.99 for 7 days, then $9.99/month. Cancel anytime.
+                </p>
+                <ul className="space-y-1.5 text-xs text-slate-200 pt-1">
+                  <li className="flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
+                    Weekly 10-page analytical report by email
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
+                    Daily personalized horoscope
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
+                    Chart reading included
+                  </li>
+                </ul>
               </div>
-              <div className="text-right flex-shrink-0">
-                <p className="text-2xl font-serif text-champagne-50">$0.99</p>
-                <p className="text-xs text-slate-400">7 days, then $9.99/mo</p>
-              </div>
+
+              <button
+                type="button"
+                onClick={() => handleCheckout('monthly')}
+                disabled={loadingPlan !== null}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all disabled:opacity-50"
+              >
+                {loadingPlan === 'monthly' ? (
+                  <span className="inline-flex items-center justify-center gap-1.5">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Redirecting...
+                  </span>
+                ) : (
+                  'Start for $0.99'
+                )}
+              </button>
             </div>
-            {loadingPlan === 'monthly' && (
-              <div className="mt-3 flex items-center gap-2 text-champagne-300 text-xs">
-                <Loader2 className="w-3 h-3 animate-spin" /> Redirecting to checkout...
-              </div>
-            )}
-          </button>
+          </div>
 
-          {error && <p className="text-red-400/90 text-xs text-center">{error}</p>}
-
-          <p className="text-center text-xs text-slate-500">
-            You can sign up or connect your account right after checkout. Cancel anytime.
-          </p>
+          {error && <p className="text-red-400 text-xs text-center">{error}</p>}
         </div>
       </div>
     </div>
