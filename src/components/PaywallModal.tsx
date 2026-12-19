@@ -80,7 +80,7 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
                   <Sparkles className="w-5 h-5 text-champagne-300" />
                 </div>
                 <div>
@@ -88,7 +88,7 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
                   <p className="text-slate-400 text-xs">One-time unlock, no recurring charge</p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-right flex-shrink-0">
                 <p className="text-xl font-serif text-champagne-50">$4.99</p>
                 <p className="text-xs text-slate-400">one-time</p>
               </div>
@@ -106,19 +106,22 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
             disabled={loadingPlan !== null}
             className="w-full text-left rounded-xl border border-champagne-400/25 bg-gradient-to-br from-champagne-400/[0.08] to-transparent p-4 hover:border-champagne-400/45 transition-all duration-300 disabled:opacity-50"
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-champagne-400/[0.1] border border-champagne-400/20 flex items-center justify-center">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg bg-champagne-400/[0.1] border border-champagne-400/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <Crown className="w-5 h-5 text-champagne-300" />
                 </div>
                 <div>
                   <p className="text-champagne-50 font-medium text-sm">Monthly Subscription</p>
-                  <p className="text-slate-400 text-xs">7-day trial, then $9.99/mo</p>
+                  <p className="text-slate-400 text-xs leading-relaxed mt-0.5">
+                    Get all our services (weekly Astrology analytical reading sent to emails, daily
+                    horoscope, and free chart reading) at $.99 for 7 days then $9.99/month.
+                  </p>
                 </div>
               </div>
-              <div className="text-right">
-                <p className="text-xl font-serif text-champagne-50">$9.99</p>
-                <p className="text-xs text-slate-400">per month</p>
+              <div className="text-right flex-shrink-0">
+                <p className="text-xl font-serif text-champagne-50">$.99</p>
+                <p className="text-xs text-slate-400">then $9.99/mo</p>
               </div>
             </div>
             {loadingPlan === 'monthly' && (
