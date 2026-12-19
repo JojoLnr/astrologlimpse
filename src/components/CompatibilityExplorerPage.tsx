@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
+  Calendar,
   CheckCircle2,
   Compass,
   Heart,
@@ -53,21 +54,6 @@ const SIGNS: ZodiacSign[] = [
   'Pisces',
 ];
 
-const SIGN_ABBR: Record<ZodiacSign, string> = {
-  Aries: 'ARI',
-  Taurus: 'TAU',
-  Gemini: 'GEM',
-  Cancer: 'CAN',
-  Leo: 'LEO',
-  Virgo: 'VIR',
-  Libra: 'LIB',
-  Scorpio: 'SCO',
-  Sagittarius: 'SAG',
-  Capricorn: 'CAP',
-  Aquarius: 'AQU',
-  Pisces: 'PIS',
-};
-
 const SIGN_META: Record<
   ZodiacSign,
   {
@@ -75,21 +61,21 @@ const SIGN_META: Record<
     element: 'Fire' | 'Earth' | 'Air' | 'Water';
     modality: 'Cardinal' | 'Fixed' | 'Mutable';
     ruler: string;
-    baseDegree: number;
+    freq: number;
   }
 > = {
-  Aries: { index: 0, element: 'Fire', modality: 'Cardinal', ruler: 'Mars', baseDegree: 15 },
-  Taurus: { index: 1, element: 'Earth', modality: 'Fixed', ruler: 'Venus', baseDegree: 45 },
-  Gemini: { index: 2, element: 'Air', modality: 'Mutable', ruler: 'Mercury', baseDegree: 75 },
-  Cancer: { index: 3, element: 'Water', modality: 'Cardinal', ruler: 'Moon', baseDegree: 105 },
-  Leo: { index: 4, element: 'Fire', modality: 'Fixed', ruler: 'Sun', baseDegree: 135 },
-  Virgo: { index: 5, element: 'Earth', modality: 'Mutable', ruler: 'Mercury', baseDegree: 165 },
-  Libra: { index: 6, element: 'Air', modality: 'Cardinal', ruler: 'Venus', baseDegree: 195 },
-  Scorpio: { index: 7, element: 'Water', modality: 'Fixed', ruler: 'Pluto', baseDegree: 225 },
-  Sagittarius: { index: 8, element: 'Fire', modality: 'Mutable', ruler: 'Jupiter', baseDegree: 255 },
-  Capricorn: { index: 9, element: 'Earth', modality: 'Cardinal', ruler: 'Saturn', baseDegree: 285 },
-  Aquarius: { index: 10, element: 'Air', modality: 'Fixed', ruler: 'Uranus', baseDegree: 315 },
-  Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', baseDegree: 345 },
+  Aries: { index: 0, element: 'Fire', modality: 'Cardinal', ruler: 'Mars', freq: 2.4 },
+  Taurus: { index: 1, element: 'Earth', modality: 'Fixed', ruler: 'Venus', freq: 1.5 },
+  Gemini: { index: 2, element: 'Air', modality: 'Mutable', ruler: 'Mercury', freq: 3.1 },
+  Cancer: { index: 3, element: 'Water', modality: 'Cardinal', ruler: 'Moon', freq: 1.8 },
+  Leo: { index: 4, element: 'Fire', modality: 'Fixed', ruler: 'Sun', freq: 2.7 },
+  Virgo: { index: 5, element: 'Earth', modality: 'Mutable', ruler: 'Mercury', freq: 2.1 },
+  Libra: { index: 6, element: 'Air', modality: 'Cardinal', ruler: 'Venus', freq: 2.2 },
+  Scorpio: { index: 7, element: 'Water', modality: 'Fixed', ruler: 'Pluto', freq: 2.9 },
+  Sagittarius: { index: 8, element: 'Fire', modality: 'Mutable', ruler: 'Jupiter', freq: 2.6 },
+  Capricorn: { index: 9, element: 'Earth', modality: 'Cardinal', ruler: 'Saturn', freq: 1.4 },
+  Aquarius: { index: 10, element: 'Air', modality: 'Fixed', ruler: 'Uranus', freq: 3.3 },
+  Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', freq: 1.9 },
 };
 
 function getAspectBetween(a: ZodiacSign, b: ZodiacSign): {
@@ -215,12 +201,12 @@ function buildNarrative(
     blindSpots = `Subtle misalignment: expectations can miss each other by a few degrees. Frequent, plain-language check-ins prevent small misunderstandings from stacking up.`;
   }
 
-  const windowPhrase = dayOffset === 0 ? 'today' : `by +${dayOffset}d (${targetDateLabel})`;
+  const windowPhrase = dayOffset === 0 ? 'today' : `on day +${dayOffset} (${targetDateLabel})`;
   timing =
     focus === 'Chemistry'
       ? `Momentum builds ${windowPhrase}: lead with direct, light-touch initiative rather than over-scripting the moment.`
       : focus === 'Communication'
-        ? `Key window ${windowPhrase}: keep messages concise and verify intent once, as Mercury's current pace favors clarity over assumption.`
+        ? `Key window ${windowPhrase}: keep messages concise and verify intent once, as Mercury's pace favors clarity over assumption.`
         : `Long-view signal ${windowPhrase}: test practical follow-through on one small shared commitment before making bigger promises.`;
 
   return { teaser, strengths, blindSpots, timing };
@@ -264,22 +250,61 @@ export function CompatibilityExplorerPage({
     [primarySign, targetSign],
   );
 
-  const targetDateLabel = useMemo(() => {
-    const d = new Date(Date.now() + dayOffset * 24 * 60 * 60 * 1000);
-    return d.toISOString().slice(0, 10);
-  }, [dayOffset]);
+  const calendarDays = useMemo(() => {
+    const now = Date.now();
+    return Array.from({ length: 30 }, (_, idx) => {
+      const dateObj = new Date(now + idx * 24 * 60 * 60 * 1000);
+      const iso = dateObj.toISOString().slice(0, 10);
+      const dayNum = dateObj.getUTCDate();
+      const shortWeekday = dateObj.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+      const rawPulse =
+        compatibilityScore +
+        Math.sin((idx + SIGN_META[primarySign].index) * 0.65) * 18 +
+        Math.cos((idx - SIGN_META[targetSign].index) * 0.4) * 10;
+      const intensity = Math.max(25, Math.min(99, Math.round(rawPulse)));
+      const isSurgeDay = intensity >= 82 || idx % 7 === 0;
+      return { offset: idx, iso, dayNum, shortWeekday, intensity, isSurgeDay };
+    });
+  }, [compatibilityScore, primarySign, targetSign]);
+
+  const activeDay = calendarDays[dayOffset] ?? calendarDays[0];
+  const targetDateLabel = activeDay.iso;
+  const transitPulse = activeDay.intensity;
 
   const narrative = useMemo(
     () => buildNarrative(primarySign, targetSign, focus, aspectInfo, targetDateLabel, dayOffset),
     [primarySign, targetSign, focus, aspectInfo, targetDateLabel, dayOffset],
   );
 
-  // Scrubber-driven transit pulse (0..100) that responds to pair, focus, and dayOffset
-  const transitPulse = useMemo(() => {
-    const wave = Math.sin((dayOffset + SIGN_META[primarySign].index) * 0.45) * 14;
-    const base = compatibilityScore + wave;
-    return Math.max(35, Math.min(99, Math.round(base)));
-  }, [dayOffset, primarySign, compatibilityScore]);
+  const wavePath = useMemo(() => {
+    const f1 = SIGN_META[primarySign].freq;
+    const f2 = SIGN_META[targetSign].freq;
+    const phase = dayOffset * 0.35;
+    const points: string[] = [];
+    for (let x = 0; x <= 320; x += 5) {
+      const t = (x / 320) * Math.PI * 4;
+      const amp = 14 + (transitPulse / 100) * 24;
+      const y =
+        64 +
+        Math.sin(t * (f1 * 0.6) + phase) * (amp * 0.65) +
+        Math.cos(t * (f2 * 0.5) - phase * 1.2) * (amp * 0.35);
+      points.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
+    }
+    return points.join(' ');
+  }, [primarySign, targetSign, dayOffset, transitPulse]);
+
+  const harmonicPath = useMemo(() => {
+    const f1 = SIGN_META[primarySign].freq;
+    const phase = dayOffset * 0.55;
+    const points: string[] = [];
+    for (let x = 0; x <= 320; x += 5) {
+      const t = (x / 320) * Math.PI * 4;
+      const amp = 10 + ((100 - transitPulse) / 100) * 18;
+      const y = 64 + Math.cos(t * (f1 * 0.85) - phase) * amp;
+      points.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
+    }
+    return points.join(' ');
+  }, [primarySign, dayOffset, transitPulse]);
 
   const telemetry = useMemo(() => {
     const pairSeed = (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11) % 360;
@@ -298,15 +323,15 @@ export function CompatibilityExplorerPage({
         b.name === 'Mars' && dayOffset > 8
           ? `Retrograde watch (${deltaDeg} deg)`
           : dayOffset === 0
-            ? 'Direct baseline'
+            ? 'Day 1 baseline'
             : `+${deltaDeg} deg shift`;
 
       const pulseSignal =
         b.name === 'Moon'
-          ? `Crosses ${((dayOffset * 13.18) % 360).toFixed(0)} deg arc`
+          ? `Arc ${((dayOffset * 13.18) % 360).toFixed(0)} deg`
           : b.name === 'Venus'
-            ? `${focus} resonance ${transitPulse}%`
-            : `${SIGN_META[primarySign].ruler} / ${SIGN_META[targetSign].ruler} link #${idx + 1}`;
+            ? `${focus} surge ${transitPulse}%`
+            : `${SIGN_META[primarySign].ruler} / ${SIGN_META[targetSign].ruler} vector #${idx + 1}`;
 
       return {
         body: b.name,
@@ -381,26 +406,26 @@ export function CompatibilityExplorerPage({
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-champagne-400/[0.08] border border-champagne-400/20">
             <Orbit className="w-3.5 h-3.5 text-champagne-300" />
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-champagne-200">
-              Compatibility &amp; Sky Explorer
+              Compatibility and Sky Explorer
             </span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-serif font-light text-champagne-50 tracking-tight">
-            Synastry &amp; Transit Telemetry Instrument
+            Synastry and Transit Telemetry Instrument
           </h1>
           <p className="text-slate-400 text-sm sm:text-base font-light">
-            Compare two signs, compute a deterministic best-match sign, and scrub upcoming sky shifts.
+            Compare two signs, compute a best-match sign, and scan a 30-day transit calendar.
           </p>
         </section>
 
         {/* Controls + Telemetry Grid */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Mode Switcher & Inputs */}
+          {/* Left: Mode Switcher, Inputs & 30-Day Calendar */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-6 space-y-5">
             <div className="flex rounded-xl bg-white/[0.03] border border-white/[0.08] p-1">
               <button
                 type="button"
                 onClick={() => setMode('pair')}
-                className={`flex-1 py-2.5 px-3 rounded-lg text-xs font-medium transition-all ${
+                className={`flex-1 py-2.5 px-3 rounded-lg text-xs font-medium truncate transition-all ${
                   mode === 'pair'
                     ? 'bg-champagne-300 text-midnight-950 font-semibold'
                     : 'text-slate-300 hover:text-champagne-100'
@@ -411,7 +436,7 @@ export function CompatibilityExplorerPage({
               <button
                 type="button"
                 onClick={() => setMode('best_match')}
-                className={`flex-1 py-2.5 px-3 rounded-lg text-xs font-medium transition-all ${
+                className={`flex-1 py-2.5 px-3 rounded-lg text-xs font-medium truncate transition-all ${
                   mode === 'best_match'
                     ? 'bg-champagne-300 text-midnight-950 font-semibold'
                     : 'text-slate-300 hover:text-champagne-100'
@@ -461,7 +486,7 @@ export function CompatibilityExplorerPage({
                   <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
                     Calculated Best Match
                   </label>
-                  <div className="w-full rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 px-3.5 py-2.5 text-sm font-medium text-champagne-200">
+                  <div className="w-full rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 px-3.5 py-2.5 text-sm font-medium text-champagne-200 truncate">
                     {targetSign} ({SIGN_META[targetSign].element}, {SIGN_META[targetSign].modality})
                   </div>
                 </div>
@@ -493,18 +518,24 @@ export function CompatibilityExplorerPage({
                   />
                 ) : (
                   <div className="grid grid-cols-3 gap-1.5">
-                    {(['Chemistry', 'Communication', 'Long-Term'] as FocusArea[]).map((item) => (
+                    {(
+                      [
+                        { key: 'Chemistry', label: 'Chemistry' },
+                        { key: 'Communication', label: 'Chat' },
+                        { key: 'Long-Term', label: 'Long-Term' },
+                      ] as { key: FocusArea; label: string }[]
+                    ).map((item) => (
                       <button
-                        key={item}
+                        key={item.key}
                         type="button"
-                        onClick={() => setFocus(item)}
-                        className={`py-2 px-2 rounded-lg text-[11px] font-medium whitespace-nowrap border transition-all ${
-                          focus === item
+                        onClick={() => setFocus(item.key)}
+                        className={`min-w-0 py-2 px-2 rounded-lg text-xs font-medium truncate border transition-all ${
+                          focus === item.key
                             ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
                             : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        {item}
+                        {item.label}
                       </button>
                     ))}
                   </div>
@@ -518,49 +549,84 @@ export function CompatibilityExplorerPage({
                   Focus Area
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {(['Chemistry', 'Communication', 'Long-Term'] as FocusArea[]).map((item) => (
+                  {(
+                    [
+                      { key: 'Chemistry', label: 'Chemistry' },
+                      { key: 'Communication', label: 'Chat' },
+                      { key: 'Long-Term', label: 'Long-Term' },
+                    ] as { key: FocusArea; label: string }[]
+                  ).map((item) => (
                     <button
-                      key={item}
+                      key={item.key}
                       type="button"
-                      onClick={() => setFocus(item)}
-                      className={`py-2 px-3 rounded-xl text-xs font-medium whitespace-nowrap border transition-all ${
-                        focus === item
+                      onClick={() => setFocus(item.key)}
+                      className={`min-w-0 py-2 px-3 rounded-xl text-xs font-medium truncate border transition-all ${
+                        focus === item.key
                           ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
                           : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      {item}
+                      {item.label}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Date / Window Scrubber */}
-            <div className="pt-2 border-t border-white/[0.07] space-y-2">
+            {/* 30-Day Transit Calendar */}
+            <div className="pt-2 border-t border-white/[0.07] space-y-2.5">
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-slate-400 uppercase tracking-wider">Transit Window Scrubber</span>
+                <span className="inline-flex items-center gap-1.5 text-slate-400 uppercase tracking-wider">
+                  <Calendar className="w-3.5 h-3.5 text-champagne-300" />
+                  30-Day Transit Calendar
+                </span>
                 <span className="text-champagne-300">
-                  {targetDateLabel} ({dayOffset === 0 ? 'Today' : `+${dayOffset}d shift`})
+                  {targetDateLabel} (Day {dayOffset + 1}/30)
                 </span>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={21}
-                value={dayOffset}
-                onChange={(e) => setDayOffset(Number(e.target.value))}
-                className="w-full accent-amber-300 cursor-pointer"
-              />
+
+              <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+                {calendarDays.map((d) => {
+                  const isSelected = d.offset === dayOffset;
+                  return (
+                    <button
+                      key={d.iso}
+                      type="button"
+                      onClick={() => setDayOffset(d.offset)}
+                      title={`${d.iso} (${d.shortWeekday}) - Pulse ${d.intensity}%`}
+                      className={`relative py-1.5 px-1 rounded-lg border text-center transition-all ${
+                        isSelected
+                          ? 'bg-champagne-300 text-midnight-950 border-champagne-200 font-semibold shadow-sm'
+                          : d.isSurgeDay
+                            ? 'bg-champagne-400/10 border-champagne-400/30 text-champagne-100 hover:border-champagne-300/60'
+                            : 'bg-midnight-950/70 border-white/[0.08] text-slate-300 hover:border-white/[0.2]'
+                      }`}
+                    >
+                      <span className="block text-[9px] font-mono opacity-75 leading-none">
+                        {d.shortWeekday}
+                      </span>
+                      <span className="block text-xs font-mono leading-tight mt-0.5">
+                        {d.dayNum}
+                      </span>
+                      {d.isSurgeDay && !isSelected && (
+                        <span className="block w-1 h-1 rounded-full bg-amber-300 mx-auto mt-0.5" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Highlighted dots mark high-shift or weekly inflection days across the next 30 days.
+              </p>
             </div>
           </div>
 
-          {/* Right: Live Planetary & Chart Telemetry */}
+          {/* Right: Harmonic Wave Telemetry + Planetary Table */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-6 flex flex-col justify-between space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-mono uppercase tracking-wider text-champagne-300">
-                  Live Chart Telemetry: {targetDateLabel} (+{dayOffset}d)
+                  Live Harmonic Telemetry: {targetDateLabel} (Day +{dayOffset})
                 </p>
                 <h2 className="text-xl font-serif text-champagne-50 mt-0.5">
                   {primarySign} vs. {targetSign}
@@ -571,115 +637,68 @@ export function CompatibilityExplorerPage({
               </span>
             </div>
 
-            {/* Labeled Zodiac Wheel & Live Momentum Meter */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl bg-midnight-950/60 border border-white/[0.07] p-4">
-              <svg viewBox="0 0 200 200" className="w-44 h-44 mx-auto">
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="76"
-                  fill="none"
-                  stroke="rgba(212,184,150,0.22)"
-                  strokeWidth="1.5"
+            {/* Striking Harmonic Wave & Convergence Visualizer */}
+            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-4 space-y-3">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-champagne-200">
+                  {primarySign} ({SIGN_META[primarySign].ruler}) + {targetSign} ({SIGN_META[targetSign].ruler}) Interference
+                </span>
+                <span className="inline-flex items-center gap-1 text-amber-300">
+                  <Activity className="w-3.5 h-3.5" />
+                  Pulse {transitPulse}%
+                </span>
+              </div>
+
+              <svg viewBox="0 0 320 128" className="w-full h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="primaryWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#c4a374" stopOpacity="0.35" />
+                    <stop offset="50%" stopColor="#f5ede0" stopOpacity="0.95" />
+                    <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.85" />
+                  </linearGradient>
+                </defs>
+                <line
+                  x1="0"
+                  y1="64"
+                  x2="320"
+                  y2="64"
+                  stroke="rgba(255,255,255,0.08)"
+                  strokeDasharray="4 4"
                 />
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="52"
+                <path
+                  d={harmonicPath}
                   fill="none"
-                  stroke="rgba(212,184,150,0.12)"
+                  stroke="rgba(196,163,116,0.35)"
+                  strokeWidth="1.5"
                   strokeDasharray="3 3"
                 />
-                {SIGNS.map((s, idx) => {
-                  const rad = (idx * 30 * Math.PI) / 180;
-                  const xOuter = 100 + 76 * Math.cos(rad);
-                  const yOuter = 100 + 76 * Math.sin(rad);
-                  const xInner = 100 + 68 * Math.cos(rad);
-                  const yInner = 100 + 68 * Math.sin(rad);
-                  const labelRad = ((idx * 30 + 15) * Math.PI) / 180;
-                  const lx = 100 + 89 * Math.cos(labelRad);
-                  const ly = 100 + 89 * Math.sin(labelRad);
-                  const isHighlighted = s === primarySign || s === targetSign;
-                  return (
-                    <g key={s}>
-                      <line
-                        x1={xInner}
-                        y1={yInner}
-                        x2={xOuter}
-                        y2={yOuter}
-                        stroke="rgba(255,255,255,0.14)"
-                        strokeWidth="1"
-                      />
-                      <text
-                        x={lx}
-                        y={ly + 3}
-                        textAnchor="middle"
-                        fontSize="7"
-                        fontFamily="monospace"
-                        fill={isHighlighted ? '#f5ede0' : 'rgba(148,163,184,0.55)'}
-                        fontWeight={isHighlighted ? 'bold' : 'normal'}
-                      >
-                        {SIGN_ABBR[s]}
-                      </text>
-                    </g>
-                  );
-                })}
-                {(() => {
-                  const radA = ((SIGN_META[primarySign].baseDegree + dayOffset * 1.4) * Math.PI) / 180;
-                  const radB = ((SIGN_META[targetSign].baseDegree + dayOffset * 0.9) * Math.PI) / 180;
-                  const x1 = 100 + 58 * Math.cos(radA);
-                  const y1 = 100 + 58 * Math.sin(radA);
-                  const x2 = 100 + 58 * Math.cos(radB);
-                  const y2 = 100 + 58 * Math.sin(radB);
-                  return (
-                    <>
-                      <line
-                        x1={x1}
-                        y1={y1}
-                        x2={x2}
-                        y2={y2}
-                        stroke={aspectInfo.isHardAspect ? '#f59e0b' : '#d4b896'}
-                        strokeWidth="1.75"
-                        strokeDasharray="3 2"
-                      />
-                      <circle cx={x1} cy={y1} r="5.5" fill="#f5ede0" />
-                      <circle cx={x2} cy={y2} r="5.5" fill="#c4a374" />
-                    </>
-                  );
-                })()}
+                <path
+                  d={wavePath}
+                  fill="none"
+                  stroke="url(#primaryWaveGrad)"
+                  strokeWidth="2.5"
+                />
+                <circle
+                  cx={((dayOffset / 29) * 280 + 20).toFixed(1)}
+                  cy="64"
+                  r={4 + (transitPulse / 100) * 5}
+                  fill="#f5ede0"
+                  opacity="0.9"
+                />
               </svg>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="flex justify-between text-slate-300">
-                  <span>Primary Ruler:</span>
-                  <span className="font-mono text-champagne-200">{SIGN_META[primarySign].ruler}</span>
+              <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-mono">
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2.5 py-1.5">
+                  <span className="block text-[10px] text-slate-400">Resonance</span>
+                  <span className="text-champagne-200">{compatibilityScore}%</span>
                 </div>
-                <div className="flex justify-between text-slate-300">
-                  <span>Match Ruler:</span>
-                  <span className="font-mono text-champagne-200">{SIGN_META[targetSign].ruler}</span>
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2.5 py-1.5">
+                  <span className="block text-[10px] text-slate-400">Signal Mode</span>
+                  <span className="text-champagne-200">{aspectInfo.tension}</span>
                 </div>
-                <div className="flex justify-between text-slate-300">
-                  <span>Primary Signal:</span>
-                  <span className="font-mono text-champagne-200">{aspectInfo.tension}</span>
-                </div>
-                <div className="flex justify-between text-slate-300">
-                  <span>Resonance Index:</span>
-                  <span className="font-mono text-champagne-300">{compatibilityScore}%</span>
-                </div>
-                <div className="pt-1 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                    <span className="inline-flex items-center gap-1">
-                      <Activity className="w-3 h-3 text-champagne-300" />
-                      Scrubbed Pulse (+{dayOffset}d)
-                    </span>
-                    <span className="text-champagne-200">{transitPulse}%</span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-champagne-400 to-amber-300 transition-all duration-150"
-                      style={{ width: `${transitPulse}%` }}
-                    />
-                  </div>
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2.5 py-1.5">
+                  <span className="block text-[10px] text-slate-400">Day Pulse</span>
+                  <span className="text-amber-300">{transitPulse}%</span>
                 </div>
               </div>
             </div>
