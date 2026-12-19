@@ -82,12 +82,20 @@ const SIGN_META: Record<
 };
 
 const WHEEL_STARS = [
-  { cx: 22, cy: 26, r: 1.4, opacity: 0.7 },
-  { cx: 198, cy: 24, r: 1.2, opacity: 0.55 },
-  { cx: 204, cy: 190, r: 1.5, opacity: 0.65 },
-  { cx: 18, cy: 188, r: 1.1, opacity: 0.5 },
-  { cx: 110, cy: 8, r: 1.3, opacity: 0.75 },
-  { cx: 110, cy: 212, r: 1.3, opacity: 0.6 },
+  { cx: 18, cy: 22, r: 1.9, opacity: 0.95 },
+  { cx: 64, cy: 14, r: 1.3, opacity: 0.8 },
+  { cx: 158, cy: 16, r: 1.5, opacity: 0.85 },
+  { cx: 202, cy: 26, r: 2.0, opacity: 0.95 },
+  { cx: 212, cy: 112, r: 1.4, opacity: 0.75 },
+  { cx: 198, cy: 194, r: 1.9, opacity: 0.9 },
+  { cx: 148, cy: 208, r: 1.3, opacity: 0.8 },
+  { cx: 68, cy: 206, r: 1.5, opacity: 0.85 },
+  { cx: 20, cy: 192, r: 2.0, opacity: 0.95 },
+  { cx: 10, cy: 106, r: 1.4, opacity: 0.8 },
+  { cx: 42, cy: 56, r: 1.2, opacity: 0.75 },
+  { cx: 178, cy: 62, r: 1.2, opacity: 0.75 },
+  { cx: 174, cy: 160, r: 1.3, opacity: 0.8 },
+  { cx: 44, cy: 162, r: 1.2, opacity: 0.75 },
 ];
 
 function zodiacFromDate(dateStr: string): ZodiacSign | null {
@@ -355,7 +363,6 @@ export function CompatibilityExplorerPage({
 
   const safeOffset = Math.max(0, Math.min(dayOffset, calendarDays.length - 1));
 
-  // Progressive smooth glide when dayOffset changes
   useEffect(() => {
     let rafId = 0;
     const step = () => {
@@ -437,7 +444,6 @@ export function CompatibilityExplorerPage({
   const phaseLabel =
     safeOffset === 0 ? 'Opening' : safeOffset <= 3 ? 'Building' : 'Peak Shift';
 
-  // Celestial Alignment Wheel with progressive offset and background field
   const wheelCx = 110;
   const wheelCy = 110;
   const outerR = 88;
@@ -522,7 +528,6 @@ export function CompatibilityExplorerPage({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Primary Sign + Synced Date Range / DOB */}
               <div className="rounded-xl bg-white/[0.02] border border-white/[0.07] p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
@@ -554,7 +559,6 @@ export function CompatibilityExplorerPage({
                 </div>
               </div>
 
-              {/* Partner Sign + Synced Date Range / DOB or Calculated Best Match */}
               {mode === 'pair' ? (
                 <div className="rounded-xl bg-white/[0.02] border border-white/[0.07] p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -661,7 +665,6 @@ export function CompatibilityExplorerPage({
             </div>
           </div>
 
-          {/* Right: Celestial Aspect Wheel + Telemetry */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -679,7 +682,7 @@ export function CompatibilityExplorerPage({
 
             <div className="relative rounded-xl bg-midnight-950/80 border border-white/[0.09] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4 overflow-hidden">
               <div className="sm:col-span-6 relative flex items-center justify-center">
-                <div className="w-36 h-36 rounded-full bg-champagne-400/[0.06] blur-2xl pointer-events-none absolute" />
+                <div className="w-36 h-36 rounded-full bg-champagne-400/[0.07] blur-2xl pointer-events-none absolute" />
                 <svg viewBox="0 0 220 220" className="relative w-44 h-44 overflow-visible">
                   <defs>
                     <radialGradient id="wheelGlow" cx="50%" cy="50%" r="50%">
@@ -688,14 +691,14 @@ export function CompatibilityExplorerPage({
                       <stop offset="100%" stopColor="#e6c88a" stopOpacity="0" />
                     </radialGradient>
                   </defs>
-                  <circle cx={wheelCx} cy={wheelCy} r={outerR + 12} fill="url(#wheelGlow)" />
+                  <circle cx={wheelCx} cy={wheelCy} r={outerR + 14} fill="url(#wheelGlow)" />
                   {WHEEL_STARS.map((st, i) => (
                     <circle
                       key={i}
                       cx={st.cx}
                       cy={st.cy}
                       r={st.r}
-                      fill="#f5ede0"
+                      fill="#ffffff"
                       opacity={st.opacity}
                     />
                   ))}
@@ -825,32 +828,37 @@ export function CompatibilityExplorerPage({
               </div>
             </div>
 
-            {/* Single-row default + staggered down-arrow expansion */}
             <div className="space-y-1">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-white/[0.08] text-slate-400 font-mono">
-                      <th className="py-1 pr-2">Body</th>
-                      <th className="py-1 px-2">Sky Pos.</th>
-                      <th className="py-1 px-2">Shift</th>
-                      <th className="py-1 pl-2">Pulse</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.05] text-slate-200">
-                    {telemetry.slice(0, revealedCount).map((row) => (
-                      <tr
-                        key={row.body}
-                        className="transition-all duration-300 ease-out"
-                      >
-                        <td className="py-1.5 pr-2 font-medium text-champagne-100">{row.body}</td>
-                        <td className="py-1.5 px-2 font-mono">{row.lon}</td>
-                        <td className="py-1.5 px-2 text-champagne-300/90 font-mono">{row.motion}</td>
-                        <td className="py-1.5 pl-2 text-slate-300">{row.house}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="grid grid-cols-4 text-left text-xs font-mono text-slate-400 border-b border-white/[0.08] py-1">
+                <span className="pr-2">Body</span>
+                <span className="px-2">Sky Pos.</span>
+                <span className="px-2">Shift</span>
+                <span className="pl-2">Pulse</span>
+              </div>
+
+              <div className="divide-y divide-white/[0.05] text-xs text-slate-200">
+                {telemetry.map((row, idx) => {
+                  const isOpen = idx < revealedCount;
+                  return (
+                    <div
+                      key={row.body}
+                      className={`grid transition-all duration-500 ease-in-out ${
+                        isOpen
+                          ? 'grid-rows-[1fr] opacity-100'
+                          : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="grid grid-cols-4 items-center py-1.5">
+                          <span className="pr-2 font-medium text-champagne-100">{row.body}</span>
+                          <span className="px-2 font-mono">{row.lon}</span>
+                          <span className="px-2 text-champagne-300/90 font-mono">{row.motion}</span>
+                          <span className="pl-2 text-slate-300">{row.house}</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="flex justify-center pt-1">
@@ -861,7 +869,7 @@ export function CompatibilityExplorerPage({
                   className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-mono text-champagne-200 hover:bg-white/[0.05] transition-colors"
                 >
                   <ChevronDown
-                    className={`w-4 h-4 text-champagne-300 transition-transform duration-300 ${
+                    className={`w-4 h-4 text-champagne-300 transition-transform duration-500 ease-in-out ${
                       revealedCount >= telemetry.length ? 'rotate-180' : ''
                     }`}
                   />
@@ -871,7 +879,6 @@ export function CompatibilityExplorerPage({
           </div>
         </section>
 
-        {/* Bottom Section with Centered Mobile Button */}
         <section className="rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 backdrop-blur-xl p-5 sm:p-6">
           {!isUnlocked ? (
             <div className="flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-4">
