@@ -79,6 +79,28 @@ const SIGN_META: Record<
   Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', glyph: 'Pi' },
 };
 
+function zodiacFromDate(dateStr: string): ZodiacSign | null {
+  if (!dateStr) return null;
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return null;
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (!month || !day) return null;
+
+  if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return 'Aries';
+  if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return 'Taurus';
+  if ((month === 5 && day >= 21) || (month === 6 && day <= 20)) return 'Gemini';
+  if ((month === 6 && day >= 21) || (month === 7 && day <= 22)) return 'Cancer';
+  if ((month === 7 && day >= 23) || (month === 8 && day <= 22)) return 'Leo';
+  if ((month === 8 && day >= 23) || (month === 9 && day <= 22)) return 'Virgo';
+  if ((month === 9 && day >= 23) || (month === 10 && day <= 22)) return 'Libra';
+  if ((month === 10 && day >= 23) || (month === 11 && day <= 21)) return 'Scorpio';
+  if ((month === 11 && day >= 22) || (month === 12 && day <= 21)) return 'Sagittarius';
+  if ((month === 12 && day >= 22) || (month === 1 && day <= 19)) return 'Capricorn';
+  if ((month === 1 && day >= 20) || (month === 2 && day <= 18)) return 'Aquarius';
+  return 'Pisces';
+}
+
 function parseDateSeed(dateStr: string): number {
   if (!dateStr) return 0;
   let sum = 0;
@@ -233,6 +255,8 @@ export function CompatibilityExplorerPage({
   const [mode, setMode] = useState<ExplorerMode>('pair');
   const [primarySign, setPrimarySign] = useState<ZodiacSign>('Gemini');
   const [partnerSign, setPartnerSign] = useState<ZodiacSign>('Aquarius');
+  const [showPrimaryDob, setShowPrimaryDob] = useState<boolean>(false);
+  const [showPartnerDob, setShowPartnerDob] = useState<boolean>(false);
   const [primaryBirthDate, setPrimaryBirthDate] = useState<string>('');
   const [partnerBirthDate, setPartnerBirthDate] = useState<string>('');
   const [focus, setFocus] = useState<FocusArea>('Chemistry');
@@ -244,6 +268,18 @@ export function CompatibilityExplorerPage({
   const isUnlocked =
     profile?.subscription_status === 'monthly' ||
     Boolean(profile?.weekly_unlocked_until && new Date(profile.weekly_unlocked_until) > new Date());
+
+  const handlePrimaryDobChange = (val: string) => {
+    setPrimaryBirthDate(val);
+    const derived = zodiacFromDate(val);
+    if (derived) setPrimarySign(derived);
+  };
+
+  const handlePartnerDobChange = (val: string) => {
+    setPartnerBirthDate(val);
+    const derived = zodiacFromDate(val);
+    if (derived) setPartnerSign(derived);
+  };
 
   const birthShift = useMemo(
     () => (parseDateSeed(primaryBirthDate) + parseDateSeed(partnerBirthDate)) % 24,
@@ -317,16 +353,17 @@ export function CompatibilityExplorerPage({
     const pairSeed =
       (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
     const bodies = [
-      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.01, pulseOffset: 0 },
-      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18, pulseOffset: 9 },
-      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.25, pulseOffset: -6 },
-      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.12, pulseOffset: 5 },
-      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: 0.42, pulseOffset: -9 },
+      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.01, pulseOffset: 0, retro: false },
+      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18, pulseOffset: 9, retro: false },
+      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.25, pulseOffset: -6, retro: false },
+      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.12, pulseOffset: 5, retro: false },
+      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: -0.42, pulseOffset: -9, retro: true },
     ];
 
     return bodies.map((b, idx) => {
       const shiftedLon = b.startLon + safeOffset * b.rate;
-      const deltaDeg = (safeOffset * b.rate + birthShift * 0.4).toFixed(1);
+      const moveDeg = ((safeOffset + 1) * b.rate).toFixed(1);
+      const signedMove = b.rate >= 0 ? `+${moveDeg} deg` : `${moveDeg} deg`;
       const bodyPulse = Math.max(
         35,
         Math.min(99, transitPulse + b.pulseOffset + ((idx + safeOffset) % 5) - 2),
@@ -334,7 +371,7 @@ export function CompatibilityExplorerPage({
       return {
         body: b.name,
         lon: formatDegInSign(shiftedLon),
-        motion: safeOffset === 0 && birthShift === 0 ? 'Day 1' : `+${deltaDeg} deg`,
+        motion: b.retro ? `${signedMove} (Rx)` : signedMove,
         house: `${bodyPulse}%`,
       };
     });
@@ -357,6 +394,9 @@ export function CompatibilityExplorerPage({
   };
 
   const activeFocusLabel = focus === 'Communication' ? 'Connection' : focus;
+  const effectiveAngle = (aspectInfo.angleDelta + safeOffset * 4) % 360;
+  const phaseLabel =
+    safeOffset === 0 ? 'Opening' : safeOffset <= 3 ? 'Building' : 'Peak Shift';
 
   // Celestial Alignment Wheel coordinates
   const wheelCx = 110;
@@ -443,10 +483,20 @@ export function CompatibilityExplorerPage({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                  Your Sign
-                </label>
+              {/* Primary Sign + Optional DOB toggle */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                    Your Sign
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPrimaryDob((prev) => !prev)}
+                    className="text-[11px] font-mono text-champagne-300 hover:text-champagne-200 underline underline-offset-2"
+                  >
+                    {showPrimaryDob ? 'Hide DOB' : 'Use DOB'}
+                  </button>
+                </div>
                 <select
                   value={primarySign}
                   onChange={(e) => setPrimarySign(e.target.value as ZodiacSign)}
@@ -458,13 +508,31 @@ export function CompatibilityExplorerPage({
                     </option>
                   ))}
                 </select>
+                {showPrimaryDob && (
+                  <input
+                    type="date"
+                    value={primaryBirthDate}
+                    onChange={(e) => handlePrimaryDobChange(e.target.value)}
+                    className="w-full rounded-xl bg-midnight-950/90 border border-champagne-400/30 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-champagne-400/60"
+                  />
+                )}
               </div>
 
+              {/* Partner Sign or Calculated Best Match */}
               {mode === 'pair' ? (
-                <div>
-                  <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                    Partner / Second Sign
-                  </label>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                      Partner Sign
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowPartnerDob((prev) => !prev)}
+                      className="text-[11px] font-mono text-champagne-300 hover:text-champagne-200 underline underline-offset-2"
+                    >
+                      {showPartnerDob ? 'Hide DOB' : 'Use DOB'}
+                    </button>
+                  </div>
                   <select
                     value={partnerSign}
                     onChange={(e) => setPartnerSign(e.target.value as ZodiacSign)}
@@ -476,10 +544,18 @@ export function CompatibilityExplorerPage({
                       </option>
                     ))}
                   </select>
+                  {showPartnerDob && (
+                    <input
+                      type="date"
+                      value={partnerBirthDate}
+                      onChange={(e) => handlePartnerDobChange(e.target.value)}
+                      className="w-full rounded-xl bg-midnight-950/90 border border-champagne-400/30 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-champagne-400/60"
+                    />
+                  )}
                 </div>
               ) : (
-                <div>
-                  <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400">
                     Calculated Best Match
                   </label>
                   <div className="w-full rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 px-3 py-2 text-sm font-medium text-champagne-200">
@@ -489,73 +565,27 @@ export function CompatibilityExplorerPage({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                  Your Birth Date (Optional)
-                </label>
-                <input
-                  type="date"
-                  value={primaryBirthDate}
-                  onChange={(e) => setPrimaryBirthDate(e.target.value)}
-                  className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-champagne-400/50"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                  {mode === 'pair' ? 'Partner Birth Date (Optional)' : 'Focus Dimension'}
-                </label>
-                {mode === 'pair' ? (
-                  <input
-                    type="date"
-                    value={partnerBirthDate}
-                    onChange={(e) => setPartnerBirthDate(e.target.value)}
-                    className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-champagne-400/50"
-                  />
-                ) : (
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {FOCUS_OPTIONS.map((item) => (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => setFocus(item.key)}
-                        className={`min-w-0 py-2 px-2 rounded-lg text-xs font-medium border transition-all ${
-                          focus === item.key
-                            ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
-                            : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+            <div>
+              <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Focus Area
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {FOCUS_OPTIONS.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setFocus(item.key)}
+                    className={`min-w-0 py-2 px-2.5 rounded-xl text-xs font-medium border transition-all ${
+                      focus === item.key
+                        ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
+                        : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
               </div>
             </div>
-
-            {mode === 'pair' && (
-              <div>
-                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                  Focus Area
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {FOCUS_OPTIONS.map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => setFocus(item.key)}
-                      className={`min-w-0 py-2 px-2.5 rounded-xl text-xs font-medium border transition-all ${
-                        focus === item.key
-                          ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
-                          : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
 
             <div className="pt-2 border-t border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
@@ -690,20 +720,26 @@ export function CompatibilityExplorerPage({
                     textAnchor="middle"
                     className="fill-champagne-100 text-xs font-mono font-bold"
                   >
-                    {compatibilityScore}%
+                    {transitPulse}%
                   </text>
                 </svg>
               </div>
 
               <div className="sm:col-span-6 space-y-2.5 text-xs font-mono">
                 <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
-                  <span className="block text-[10px] text-slate-400 uppercase">Focus</span>
-                  <span className="text-champagne-100 font-semibold">{activeFocusLabel}</span>
+                  <span className="block text-[10px] text-slate-400 uppercase">
+                    {activeFocusLabel} &amp; Phase
+                  </span>
+                  <span className="text-champagne-100 font-semibold">
+                    {activeFocusLabel} ({phaseLabel})
+                  </span>
                 </div>
                 <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
-                  <span className="block text-[10px] text-slate-400 uppercase">Angle &amp; Dynamic</span>
+                  <span className="block text-[10px] text-slate-400 uppercase">
+                    Span &amp; Dynamic
+                  </span>
                   <span className="text-champagne-200">
-                    {aspectInfo.angleDelta} deg ({aspectInfo.tension})
+                    {effectiveAngle} deg ({aspectInfo.tension})
                   </span>
                 </div>
                 <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
