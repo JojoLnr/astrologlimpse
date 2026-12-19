@@ -11,6 +11,7 @@ import { DailyHoroscopePage } from '@/components/DailyHoroscopePage';
 import { Loader2 } from 'lucide-react';
 import { StarryBackground } from '@/components/StarryBackground';
 import { Analytics } from '@vercel/analytics/react';
+import { CompatibilityExplorerPage } from '@/components/CompatibilityExplorerPage';
 
 type View =
   | 'home'
