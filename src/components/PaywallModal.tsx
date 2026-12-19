@@ -98,13 +98,13 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
             </button>
           </div>
 
-          {/* OR Divider */}
-          <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-white/[0.1]" />
-            <span className="text-xs font-mono uppercase tracking-widest text-slate-400">
+          {/* High-visibility OR Divider */}
+          <div className="flex items-center gap-3 py-0.5">
+            <div className="h-px flex-1 bg-champagne-400/25" />
+            <span className="px-3.5 py-1 rounded-full border border-champagne-400/40 bg-champagne-400/15 text-xs font-mono font-semibold uppercase tracking-[0.22em] text-champagne-100">
               OR
             </span>
-            <div className="h-px flex-1 bg-white/[0.1]" />
+            <div className="h-px flex-1 bg-champagne-400/25" />
           </div>
 
           {/* Full Membership */}
