@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 
 export interface CheckoutSessionOptions {
   mode?: 'payment' | 'subscription';
+  planType?: 'monthly' | 'single';
   priceType?: 'single' | 'subscription' | 'intro_monthly';
   isDiscountRoute?: boolean;
   successUrl?: string;
@@ -66,6 +67,7 @@ export async function createCheckoutSession(
     body: {
       price_id: priceIdOrUrl,
       mode,
+      planType: options.planType,
       priceType: options.priceType,
       isDiscountRoute: options.isDiscountRoute ?? false,
       reading_token: options.readingToken ?? '',
