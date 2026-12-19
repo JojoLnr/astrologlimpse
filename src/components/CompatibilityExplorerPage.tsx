@@ -316,24 +316,28 @@ export function CompatibilityExplorerPage({
     const pairSeed =
       (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
     const bodies = [
-      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.01 },
-      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18 },
-      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.25 },
-      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.12 },
-      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: 0.42 },
+      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.01, pulseOffset: 0 },
+      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18, pulseOffset: 9 },
+      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.25, pulseOffset: -6 },
+      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.12, pulseOffset: 5 },
+      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: 0.42, pulseOffset: -9 },
     ];
 
-    return bodies.map((b) => {
+    return bodies.map((b, idx) => {
       const shiftedLon = b.startLon + safeOffset * b.rate;
       const deltaDeg = (safeOffset * b.rate + birthShift * 0.4).toFixed(1);
+      const bodyPulse = Math.max(
+        35,
+        Math.min(99, transitPulse + b.pulseOffset + ((idx + safeOffset) % 5) - 2),
+      );
       return {
         body: b.name,
         lon: formatDegInSign(shiftedLon),
         motion: safeOffset === 0 && birthShift === 0 ? 'Day 1' : `+${deltaDeg} deg`,
-        house: `${focus} ${transitPulse}%`,
+        house: `${bodyPulse}%`,
       };
     });
-  }, [safeOffset, primarySign, targetSign, birthShift, focus, transitPulse]);
+  }, [safeOffset, primarySign, targetSign, birthShift, transitPulse]);
 
   useEffect(() => {
     if (revealedCount <= 1 || revealedCount >= telemetry.length) return;
@@ -576,7 +580,6 @@ export function CompatibilityExplorerPage({
             </div>
           </div>
 
-          {/* Right: Intuitive 7-Day Momentum Bars + Alignment Meter */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -592,76 +595,22 @@ export function CompatibilityExplorerPage({
               </span>
             </div>
 
-            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-3.5 space-y-3">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-slate-300">
-                    {activeFocusLabel} Alignment ({primarySign} + {targetSign})
-                  </span>
-                  <span className="text-champagne-200 font-semibold">{compatibilityScore}%</span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-white/[0.07] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-champagne-400 to-amber-300 transition-all duration-300"
-                    style={{ width: `${compatibilityScore}%` }}
-                  />
-                </div>
+            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-slate-300">
+                  {activeFocusLabel} ({primarySign} + {targetSign})
+                </span>
+                <span className="text-champagne-200 font-semibold">{compatibilityScore}%</span>
               </div>
-
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                  <span>7-Day Activity Strength</span>
-                  <span className="text-amber-300">{targetDateLabel}: {transitPulse}%</span>
-                </div>
-                <div className="grid grid-cols-7 gap-2 items-end h-20 pt-2">
-                  {calendarDays.map((d) => {
-                    const isSelected = d.offset === safeOffset;
-                    return (
-                      <button
-                        key={d.iso}
-                        type="button"
-                        onClick={() => setDayOffset(d.offset)}
-                        className="flex flex-col items-center gap-1 h-full justify-end group"
-                      >
-                        <span className="text-[10px] font-mono text-slate-400 group-hover:text-champagne-200">
-                          {d.intensity}%
-                        </span>
-                        <div className="w-full flex-1 flex items-end justify-center">
-                          <div
-                            className={`w-full max-w-[26px] rounded-t-md transition-all duration-300 ${
-                              isSelected
-                                ? 'bg-champagne-300'
-                                : 'bg-champagne-400/30 group-hover:bg-champagne-400/55'
-                            }`}
-                            style={{ height: `${Math.max(20, d.intensity)}%` }}
-                          />
-                        </div>
-                        <span
-                          className={`text-[10px] font-mono ${
-                            isSelected ? 'text-champagne-200 font-semibold' : 'text-slate-400'
-                          }`}
-                        >
-                          {d.shortWeekday}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="h-2 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-champagne-400 to-amber-300 transition-all duration-300"
+                  style={{ width: `${compatibilityScore}%` }}
+                />
               </div>
-
-              <div className="grid grid-cols-3 gap-2 text-xs font-mono pt-1">
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
-                  <span className="block text-[10px] text-slate-400">Match Score</span>
-                  <span className="text-champagne-200">{compatibilityScore}%</span>
-                </div>
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
-                  <span className="block text-[10px] text-slate-400">Dynamic</span>
-                  <span className="text-champagne-200">{aspectInfo.tension}</span>
-                </div>
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
-                  <span className="block text-[10px] text-slate-400">Selected Day</span>
-                  <span className="text-amber-300">{transitPulse}%</span>
-                </div>
+              <div className="flex items-center justify-between text-xs font-mono pt-1 text-slate-300">
+                <span>Dynamic: {aspectInfo.tension}</span>
+                <span className="text-amber-300">{activeFocusLabel} {transitPulse}%</span>
               </div>
             </div>
 
@@ -711,21 +660,21 @@ export function CompatibilityExplorerPage({
           </div>
         </section>
 
-        {/* Bottom Section Without Lock */}
+        {/* Bottom Section with Centered Mobile Button */}
         <section className="rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 backdrop-blur-xl p-5 sm:p-6">
           {!isUnlocked ? (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-4">
               <p className="text-sm text-champagne-50">
-                Have our astrologers tell you what this means for you.
+                You can have astrologers telling you what all of this means.
               </p>
 
               <button
                 type="button"
                 onClick={() => setPaywallOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all flex-shrink-0"
+                className="mx-auto sm:mx-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all flex-shrink-0"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                What does this mean?
+                Let&apos;s ask them
               </button>
             </div>
           ) : (
