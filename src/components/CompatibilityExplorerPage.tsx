@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
   ArrowLeft,
   Calendar,
   ChevronDown,
   Compass,
-  Lock,
   Orbit,
   Sparkles,
   Unlock,
@@ -36,6 +34,12 @@ interface CompatibilityExplorerPageProps {
   onNavigateDashboard: () => void;
 }
 
+const FOCUS_OPTIONS: { key: FocusArea; label: string }[] = [
+  { key: 'Chemistry', label: 'Chemistry' },
+  { key: 'Communication', label: 'Connection' },
+  { key: 'Long-Term', label: 'Long-Term' },
+];
+
 const SIGNS: ZodiacSign[] = [
   'Aries',
   'Taurus',
@@ -58,21 +62,20 @@ const SIGN_META: Record<
     element: 'Fire' | 'Earth' | 'Air' | 'Water';
     modality: 'Cardinal' | 'Fixed' | 'Mutable';
     ruler: string;
-    freq: number;
   }
 > = {
-  Aries: { index: 0, element: 'Fire', modality: 'Cardinal', ruler: 'Mars', freq: 2.4 },
-  Taurus: { index: 1, element: 'Earth', modality: 'Fixed', ruler: 'Venus', freq: 1.5 },
-  Gemini: { index: 2, element: 'Air', modality: 'Mutable', ruler: 'Mercury', freq: 3.1 },
-  Cancer: { index: 3, element: 'Water', modality: 'Cardinal', ruler: 'Moon', freq: 1.8 },
-  Leo: { index: 4, element: 'Fire', modality: 'Fixed', ruler: 'Sun', freq: 2.7 },
-  Virgo: { index: 5, element: 'Earth', modality: 'Mutable', ruler: 'Mercury', freq: 2.1 },
-  Libra: { index: 6, element: 'Air', modality: 'Cardinal', ruler: 'Venus', freq: 2.2 },
-  Scorpio: { index: 7, element: 'Water', modality: 'Fixed', ruler: 'Pluto', freq: 2.9 },
-  Sagittarius: { index: 8, element: 'Fire', modality: 'Mutable', ruler: 'Jupiter', freq: 2.6 },
-  Capricorn: { index: 9, element: 'Earth', modality: 'Cardinal', ruler: 'Saturn', freq: 1.4 },
-  Aquarius: { index: 10, element: 'Air', modality: 'Fixed', ruler: 'Uranus', freq: 3.3 },
-  Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', freq: 1.9 },
+  Aries: { index: 0, element: 'Fire', modality: 'Cardinal', ruler: 'Mars' },
+  Taurus: { index: 1, element: 'Earth', modality: 'Fixed', ruler: 'Venus' },
+  Gemini: { index: 2, element: 'Air', modality: 'Mutable', ruler: 'Mercury' },
+  Cancer: { index: 3, element: 'Water', modality: 'Cardinal', ruler: 'Moon' },
+  Leo: { index: 4, element: 'Fire', modality: 'Fixed', ruler: 'Sun' },
+  Virgo: { index: 5, element: 'Earth', modality: 'Mutable', ruler: 'Mercury' },
+  Libra: { index: 6, element: 'Air', modality: 'Cardinal', ruler: 'Venus' },
+  Scorpio: { index: 7, element: 'Water', modality: 'Fixed', ruler: 'Pluto' },
+  Sagittarius: { index: 8, element: 'Fire', modality: 'Mutable', ruler: 'Jupiter' },
+  Capricorn: { index: 9, element: 'Earth', modality: 'Cardinal', ruler: 'Saturn' },
+  Aquarius: { index: 10, element: 'Air', modality: 'Fixed', ruler: 'Uranus' },
+  Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune' },
 };
 
 function parseDateSeed(dateStr: string): number {
@@ -188,7 +191,7 @@ function buildNarrative(
 ) {
   const m1 = SIGN_META[primary];
   const m2 = SIGN_META[target];
-  const focusLower = focus.toLowerCase();
+  const focusLabel = focus === 'Communication' ? 'connection' : focus.toLowerCase();
 
   let strengths = '';
   let blindSpots = '';
@@ -196,9 +199,9 @@ function buildNarrative(
 
   if (aspect.name.includes('Trine')) {
     strengths = `Because a Trine links compatible ${m1.element} and ${m2.element} energies, ${primary} and ${target} fall into a comfortable rhythm quickly${birthNote}.`;
-    blindSpots = `The catch with a Trine (120 deg) is coasting: both sides can avoid tough ${focusLower} check-ins.`;
+    blindSpots = `The catch with a Trine (120 deg) is coasting: both sides can avoid tough ${focusLabel} check-ins.`;
   } else if (aspect.name.includes('Sextile')) {
-    strengths = `A Sextile rewards active engagement: ${m1.ruler} and ${m2.ruler} keep ${focusLower} responsive and adaptable${birthNote}.`;
+    strengths = `A Sextile rewards active engagement: ${m1.ruler} and ${m2.ruler} keep ${focusLabel} responsive and adaptable${birthNote}.`;
     blindSpots = `Passive drift: if neither ${primary} nor ${target} initiates around ${targetDateLabel}, momentum fades.`;
   } else if (aspect.name.includes('Conjunction')) {
     strengths = `Shared instincts and immediate recognition across ${m1.element} energy${birthNote}.`;
@@ -207,15 +210,15 @@ function buildNarrative(
     strengths = `Complementary balance: what ${primary} overlooks, ${target} naturally sees${birthNote}.`;
     blindSpots = `Active push-pull friction: set clear boundaries early.`;
   } else if (aspect.name.includes('Square')) {
-    strengths = `Strong catalyst energy that sharpens clarity on ${focusLower}${birthNote}.`;
+    strengths = `Strong catalyst energy that sharpens clarity on ${focusLabel}${birthNote}.`;
     blindSpots = `High-friction escalation: pause before reacting.`;
   } else {
-    strengths = `Off-axis curiosity keeps ${focusLower} fresh${birthNote}.`;
+    strengths = `Off-axis curiosity keeps ${focusLabel} fresh${birthNote}.`;
     blindSpots = `Subtle misalignment: quick check-ins prevent small misses.`;
   }
 
   const windowPhrase = dayOffset === 0 ? 'today' : `on day +${dayOffset} (${targetDateLabel})`;
-  timing = `Key window ${windowPhrase} for ${focusLower}.`;
+  timing = `Key window ${windowPhrase} for ${focusLabel}.`;
 
   return { strengths, blindSpots, timing };
 }
@@ -309,36 +312,6 @@ export function CompatibilityExplorerPage({
     [primarySign, targetSign, focus, aspectInfo, targetDateLabel, safeOffset, birthNote],
   );
 
-  const wavePath = useMemo(() => {
-    const f1 = SIGN_META[primarySign].freq;
-    const f2 = SIGN_META[targetSign].freq;
-    const phase = safeOffset * 0.4 + birthShift * 0.12;
-    const points: string[] = [];
-    for (let x = 0; x <= 320; x += 5) {
-      const t = (x / 320) * Math.PI * 4;
-      const amp = 14 + (transitPulse / 100) * 24;
-      const y =
-        60 +
-        Math.sin(t * (f1 * 0.6) + phase) * (amp * 0.65) +
-        Math.cos(t * (f2 * 0.5) - phase * 1.2) * (amp * 0.35);
-      points.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
-    }
-    return points.join(' ');
-  }, [primarySign, targetSign, safeOffset, birthShift, transitPulse]);
-
-  const harmonicPath = useMemo(() => {
-    const f1 = SIGN_META[primarySign].freq;
-    const phase = safeOffset * 0.6 + birthShift * 0.15;
-    const points: string[] = [];
-    for (let x = 0; x <= 320; x += 5) {
-      const t = (x / 320) * Math.PI * 4;
-      const amp = 10 + ((100 - transitPulse) / 100) * 18;
-      const y = 60 + Math.cos(t * (f1 * 0.85) - phase) * amp;
-      points.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
-    }
-    return points.join(' ');
-  }, [primarySign, safeOffset, birthShift, transitPulse]);
-
   const telemetry = useMemo(() => {
     const pairSeed =
       (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
@@ -377,6 +350,8 @@ export function CompatibilityExplorerPage({
       setRevealedCount(1);
     }
   };
+
+  const activeFocusLabel = focus === 'Communication' ? 'Connection' : focus;
 
   return (
     <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-x-hidden pb-14">
@@ -520,13 +495,7 @@ export function CompatibilityExplorerPage({
                   />
                 ) : (
                   <div className="grid grid-cols-3 gap-1.5">
-                    {(
-                      [
-                        { key: 'Chemistry', label: 'Chemistry' },
-                        { key: 'Communication', label: 'Chat' },
-                        { key: 'Long-Term', label: 'Long-Term' },
-                      ] as { key: FocusArea; label: string }[]
-                    ).map((item) => (
+                    {FOCUS_OPTIONS.map((item) => (
                       <button
                         key={item.key}
                         type="button"
@@ -551,13 +520,7 @@ export function CompatibilityExplorerPage({
                   Focus Area
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      { key: 'Chemistry', label: 'Chemistry' },
-                      { key: 'Communication', label: 'Chat' },
-                      { key: 'Long-Term', label: 'Long-Term' },
-                    ] as { key: FocusArea; label: string }[]
-                  ).map((item) => (
+                  {FOCUS_OPTIONS.map((item) => (
                     <button
                       key={item.key}
                       type="button"
@@ -613,6 +576,7 @@ export function CompatibilityExplorerPage({
             </div>
           </div>
 
+          {/* Right: Intuitive 7-Day Momentum Bars + Alignment Meter */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -628,66 +592,74 @@ export function CompatibilityExplorerPage({
               </span>
             </div>
 
-            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-champagne-200">
-                  {primarySign} ({SIGN_META[primarySign].ruler}) + {targetSign} ({SIGN_META[targetSign].ruler})
-                </span>
-                <span className="inline-flex items-center gap-1 text-amber-300">
-                  <Activity className="w-3.5 h-3.5" />
-                  {transitPulse}%
-                </span>
+            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-3.5 space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-slate-300">
+                    {activeFocusLabel} Alignment ({primarySign} + {targetSign})
+                  </span>
+                  <span className="text-champagne-200 font-semibold">{compatibilityScore}%</span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-champagne-400 to-amber-300 transition-all duration-300"
+                    style={{ width: `${compatibilityScore}%` }}
+                  />
+                </div>
               </div>
 
-              <svg viewBox="0 0 320 120" className="w-full h-24 overflow-visible">
-                <defs>
-                  <linearGradient id="primaryWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#c4a374" stopOpacity="0.35" />
-                    <stop offset="50%" stopColor="#f5ede0" stopOpacity="0.95" />
-                    <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.85" />
-                  </linearGradient>
-                </defs>
-                <line
-                  x1="0"
-                  y1="60"
-                  x2="320"
-                  y2="60"
-                  stroke="rgba(255,255,255,0.08)"
-                  strokeDasharray="4 4"
-                />
-                <path
-                  d={harmonicPath}
-                  fill="none"
-                  stroke="rgba(196,163,116,0.35)"
-                  strokeWidth="1.5"
-                  strokeDasharray="3 3"
-                />
-                <path
-                  d={wavePath}
-                  fill="none"
-                  stroke="url(#primaryWaveGrad)"
-                  strokeWidth="2.5"
-                />
-                <circle
-                  cx={((safeOffset / 6) * 280 + 20).toFixed(1)}
-                  cy="60"
-                  r={4 + (transitPulse / 100) * 5}
-                  fill="#f5ede0"
-                  opacity="0.9"
-                />
-              </svg>
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                  <span>7-Day Activity Strength</span>
+                  <span className="text-amber-300">{targetDateLabel}: {transitPulse}%</span>
+                </div>
+                <div className="grid grid-cols-7 gap-2 items-end h-20 pt-2">
+                  {calendarDays.map((d) => {
+                    const isSelected = d.offset === safeOffset;
+                    return (
+                      <button
+                        key={d.iso}
+                        type="button"
+                        onClick={() => setDayOffset(d.offset)}
+                        className="flex flex-col items-center gap-1 h-full justify-end group"
+                      >
+                        <span className="text-[10px] font-mono text-slate-400 group-hover:text-champagne-200">
+                          {d.intensity}%
+                        </span>
+                        <div className="w-full flex-1 flex items-end justify-center">
+                          <div
+                            className={`w-full max-w-[26px] rounded-t-md transition-all duration-300 ${
+                              isSelected
+                                ? 'bg-champagne-300'
+                                : 'bg-champagne-400/30 group-hover:bg-champagne-400/55'
+                            }`}
+                            style={{ height: `${Math.max(20, d.intensity)}%` }}
+                          />
+                        </div>
+                        <span
+                          className={`text-[10px] font-mono ${
+                            isSelected ? 'text-champagne-200 font-semibold' : 'text-slate-400'
+                          }`}
+                        >
+                          {d.shortWeekday}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-              <div className="grid grid-cols-3 gap-2 text-xs font-mono">
+              <div className="grid grid-cols-3 gap-2 text-xs font-mono pt-1">
                 <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
-                  <span className="block text-[10px] text-slate-400">Resonance</span>
+                  <span className="block text-[10px] text-slate-400">Match Score</span>
                   <span className="text-champagne-200">{compatibilityScore}%</span>
                 </div>
                 <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
-                  <span className="block text-[10px] text-slate-400">Signal</span>
+                  <span className="block text-[10px] text-slate-400">Dynamic</span>
                   <span className="text-champagne-200">{aspectInfo.tension}</span>
                 </div>
                 <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
-                  <span className="block text-[10px] text-slate-400">Day Pulse</span>
+                  <span className="block text-[10px] text-slate-400">Selected Day</span>
                   <span className="text-amber-300">{transitPulse}%</span>
                 </div>
               </div>
@@ -739,16 +711,13 @@ export function CompatibilityExplorerPage({
           </div>
         </section>
 
-        {/* Simplified Bottom Section */}
+        {/* Bottom Section Without Lock */}
         <section className="rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 backdrop-blur-xl p-5 sm:p-6">
           {!isUnlocked ? (
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <Lock className="w-5 h-5 text-champagne-300 flex-shrink-0" />
-                <p className="text-sm text-champagne-50">
-                  You need to continue to know what this all means.
-                </p>
-              </div>
+              <p className="text-sm text-champagne-50">
+                Have our astrologers tell you what this means for you.
+              </p>
 
               <button
                 type="button"
