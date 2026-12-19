@@ -3,13 +3,10 @@ import {
   Activity,
   ArrowLeft,
   Calendar,
-  CheckCircle2,
   Compass,
   Heart,
-  Loader2,
   Lock,
   Orbit,
-  Send,
   Sparkles,
   Unlock,
 } from 'lucide-react';
@@ -178,36 +175,36 @@ function buildNarrative(
   if (aspect.name.includes('Trine')) {
     teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) share an effortless Trine (120 deg). Around ${targetDateLabel}, natural rapport makes ${focusLower} feel intuitive, especially when ${m1.ruler} and ${m2.ruler} reinforce the same goal.`;
     strengths = `Because a Trine links compatible ${m1.element} and ${m2.element} energies, ${primary} and ${target} fall into a comfortable rhythm quickly. ${focus} flows without needing to over-explain every move.`;
-    blindSpots = `The catch with a Trine (120 deg) is not conflict, it is coasting. With little natural friction, both sides can avoid tough ${focusLower} conversations or assume the other person feels the same way without checking in.`;
+    blindSpots = `The catch with a Trine (120 deg) is coasting. With little natural friction, both sides can avoid tough ${focusLower} conversations or assume alignment without checking in.`;
   } else if (aspect.name.includes('Sextile')) {
     teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) form a cooperative Sextile (60 deg). This angle sparks curiosity and momentum in ${focusLower}, with ${targetDateLabel} highlighting where small choices turn into bigger openings.`;
-    strengths = `A Sextile rewards active engagement: ${m1.ruler} and ${m2.ruler} exchange ideas easily, keeping ${focusLower} playful, responsive, and adaptable when plans shift.`;
-    blindSpots = `Unlike a square or opposition, a Sextile (60 deg) brings opportunity rather than tension. The blind spot is passive drift: if neither ${primary} nor ${target} initiates around ${targetDateLabel}, momentum fades.`;
+    strengths = `A Sextile rewards active engagement: ${m1.ruler} and ${m2.ruler} exchange ideas easily, keeping ${focusLower} playful, responsive, and adaptable.`;
+    blindSpots = `The blind spot is passive drift: if neither ${primary} nor ${target} initiates around ${targetDateLabel}, momentum fades.`;
   } else if (aspect.name.includes('Conjunction')) {
-    teaser = `${primary} and ${target} fuse in a Conjunction (0 deg), amplifying ${m1.element} energy on both sides. By ${targetDateLabel}, ${focusLower} feels unmistakable, direct, and impossible to ignore.`;
-    strengths = `Shared instincts and immediate recognition: both charts speak the same ${m1.element} language, making it easy to rally around the same priorities for ${focusLower}.`;
-    blindSpots = `Too much of the same energy can turn into echo-chamber blind spots. Watch for overlapping stubbornness or mirroring each other's stress instead of balancing it.`;
+    teaser = `${primary} and ${target} fuse in a Conjunction (0 deg), amplifying ${m1.element} energy on both sides. By ${targetDateLabel}, ${focusLower} feels unmistakable and direct.`;
+    strengths = `Shared instincts and immediate recognition: both charts speak the same ${m1.element} language.`;
+    blindSpots = `Too much of the same energy can turn into echo-chamber blind spots or mirrored stress.`;
   } else if (aspect.name.includes('Opposition')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) sit across the wheel in an Opposition (180 deg). Strong magnetic pull meets real perspective differences, especially in ${focusLower} around ${targetDateLabel}.`;
-    strengths = `Complementary balance: what ${primary} overlooks, ${target} naturally sees. When handled consciously, this polarity creates lasting growth and undeniable chemistry.`;
-    blindSpots = `Active push-pull friction: under an Opposition (180 deg), one person can feel like the accelerator while the other hits the brakes. Name boundaries clearly before resentment builds.`;
+    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) sit across the wheel in an Opposition (180 deg). Strong magnetic pull meets real perspective differences around ${targetDateLabel}.`;
+    strengths = `Complementary balance: what ${primary} overlooks, ${target} naturally sees.`;
+    blindSpots = `Active push-pull friction: name boundaries clearly before resentment builds.`;
   } else if (aspect.name.includes('Square')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) lock into a Square (90 deg), driving high-energy friction and fast growth. Around ${targetDateLabel}, ${focusLower} highlights where pace and priorities collide.`;
-    strengths = `Zero boredom and strong catalyst energy. Squares push both signs out of comfort zones and sharpen clarity on what actually matters in ${focusLower}.`;
-    blindSpots = `High-friction escalation: ${m1.modality} and ${m2.modality} instincts can clash head-on during stressful moments. Pause before reacting so momentum builds the bond instead of wearing it down.`;
+    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) lock into a Square (90 deg), driving high-energy friction and fast growth around ${targetDateLabel}.`;
+    strengths = `Strong catalyst energy that sharpens clarity on what matters in ${focusLower}.`;
+    blindSpots = `High-friction escalation: pause before reacting so momentum builds the bond.`;
   } else {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) connect via a Quincunx (150 deg), an intriguing off-axis angle that requires creative adjustment in ${focusLower} near ${targetDateLabel}.`;
-    strengths = `Because you do not default to the same script, staying curious keeps ${focusLower} fresh and teaches both charts unexpected perspective.`;
-    blindSpots = `Subtle misalignment: expectations can miss each other by a few degrees. Frequent, plain-language check-ins prevent small misunderstandings from stacking up.`;
+    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) connect via a Quincunx (150 deg), an off-axis angle requiring creative adjustment near ${targetDateLabel}.`;
+    strengths = `Staying curious keeps ${focusLower} fresh and brings unexpected perspective.`;
+    blindSpots = `Subtle misalignment: quick, plain-language check-ins prevent small misses.`;
   }
 
   const windowPhrase = dayOffset === 0 ? 'today' : `on day +${dayOffset} (${targetDateLabel})`;
   timing =
     focus === 'Chemistry'
-      ? `Momentum builds ${windowPhrase}: lead with direct, light-touch initiative rather than over-scripting the moment.`
+      ? `Momentum builds ${windowPhrase}: lead with direct, light-touch initiative.`
       : focus === 'Communication'
-        ? `Key window ${windowPhrase}: keep messages concise and verify intent once, as Mercury's pace favors clarity over assumption.`
-        : `Long-view signal ${windowPhrase}: test practical follow-through on one small shared commitment before making bigger promises.`;
+        ? `Key window ${windowPhrase}: keep messages concise and verify intent once.`
+        : `Long-view signal ${windowPhrase}: test practical follow-through on one small commitment.`;
 
   return { teaser, strengths, blindSpots, timing };
 }
@@ -225,11 +222,7 @@ export function CompatibilityExplorerPage({
   const [partnerBirthDate, setPartnerBirthDate] = useState<string>('');
   const [focus, setFocus] = useState<FocusArea>('Chemistry');
   const [dayOffset, setDayOffset] = useState<number>(0);
-
   const [paywallOpen, setPaywallOpen] = useState(false);
-  const [astrologerQuestion, setAstrologerQuestion] = useState('');
-  const [handoffStatus, setHandoffStatus] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
-  const [handoffMessage, setHandoffMessage] = useState('');
 
   const isUnlocked =
     profile?.subscription_status === 'monthly' ||
@@ -252,18 +245,17 @@ export function CompatibilityExplorerPage({
 
   const calendarDays = useMemo(() => {
     const now = Date.now();
-    return Array.from({ length: 30 }, (_, idx) => {
+    return Array.from({ length: 7 }, (_, idx) => {
       const dateObj = new Date(now + idx * 24 * 60 * 60 * 1000);
       const iso = dateObj.toISOString().slice(0, 10);
       const dayNum = dateObj.getUTCDate();
       const shortWeekday = dateObj.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
       const rawPulse =
         compatibilityScore +
-        Math.sin((idx + SIGN_META[primarySign].index) * 0.65) * 18 +
-        Math.cos((idx - SIGN_META[targetSign].index) * 0.4) * 10;
-      const intensity = Math.max(25, Math.min(99, Math.round(rawPulse)));
-      const isSurgeDay = intensity >= 82 || idx % 7 === 0;
-      return { offset: idx, iso, dayNum, shortWeekday, intensity, isSurgeDay };
+        Math.sin((idx + SIGN_META[primarySign].index) * 0.7) * 16 +
+        Math.cos((idx - SIGN_META[targetSign].index) * 0.45) * 9;
+      const intensity = Math.max(30, Math.min(99, Math.round(rawPulse)));
+      return { offset: idx, iso, dayNum, shortWeekday, intensity };
     });
   }, [compatibilityScore, primarySign, targetSign]);
 
@@ -279,13 +271,13 @@ export function CompatibilityExplorerPage({
   const wavePath = useMemo(() => {
     const f1 = SIGN_META[primarySign].freq;
     const f2 = SIGN_META[targetSign].freq;
-    const phase = dayOffset * 0.35;
+    const phase = dayOffset * 0.4;
     const points: string[] = [];
     for (let x = 0; x <= 320; x += 5) {
       const t = (x / 320) * Math.PI * 4;
       const amp = 14 + (transitPulse / 100) * 24;
       const y =
-        64 +
+        60 +
         Math.sin(t * (f1 * 0.6) + phase) * (amp * 0.65) +
         Math.cos(t * (f2 * 0.5) - phase * 1.2) * (amp * 0.35);
       points.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
@@ -295,12 +287,12 @@ export function CompatibilityExplorerPage({
 
   const harmonicPath = useMemo(() => {
     const f1 = SIGN_META[primarySign].freq;
-    const phase = dayOffset * 0.55;
+    const phase = dayOffset * 0.6;
     const points: string[] = [];
     for (let x = 0; x <= 320; x += 5) {
       const t = (x / 320) * Math.PI * 4;
       const amp = 10 + ((100 - transitPulse) / 100) * 18;
-      const y = 64 + Math.cos(t * (f1 * 0.85) - phase) * amp;
+      const y = 60 + Math.cos(t * (f1 * 0.85) - phase) * amp;
       points.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
     }
     return points.join(' ');
@@ -316,65 +308,26 @@ export function CompatibilityExplorerPage({
       { name: 'Mars', startLon: 158.3 + pairSeed * 0.04, rate: 0.42 },
     ];
 
-    return bodies.map((b, idx) => {
+    return bodies.map((b) => {
       const shiftedLon = b.startLon + dayOffset * b.rate;
       const deltaDeg = (dayOffset * b.rate).toFixed(1);
-      const motionLabel =
-        b.name === 'Mars' && dayOffset > 8
-          ? `Retrograde watch (${deltaDeg} deg)`
-          : dayOffset === 0
-            ? 'Day 1 baseline'
-            : `+${deltaDeg} deg shift`;
-
-      const pulseSignal =
-        b.name === 'Moon'
-          ? `Arc ${((dayOffset * 13.18) % 360).toFixed(0)} deg`
-          : b.name === 'Venus'
-            ? `${focus} surge ${transitPulse}%`
-            : `${SIGN_META[primarySign].ruler} / ${SIGN_META[targetSign].ruler} vector #${idx + 1}`;
-
       return {
         body: b.name,
         lon: formatDegInSign(shiftedLon),
-        motion: motionLabel,
-        house: pulseSignal,
+        motion: dayOffset === 0 ? 'Day 1' : `+${deltaDeg} deg`,
+        house: `${focus} ${transitPulse}%`,
       };
     });
   }, [dayOffset, primarySign, targetSign, focus, transitPulse]);
 
-  const handleAstrologerSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isUnlocked) {
-      setPaywallOpen(true);
-      return;
-    }
-
-    if (!astrologerQuestion.trim()) {
-      setHandoffStatus('error');
-      setHandoffMessage('Please enter a question for the astrologer before sending.');
-      return;
-    }
-
-    setHandoffStatus('submitting');
-    setHandoffMessage('');
-
-    window.setTimeout(() => {
-      setHandoffStatus('sent');
-      setHandoffMessage(
-        `Sent ${primarySign} vs. ${targetSign} (${aspectInfo.name}, ${targetDateLabel}) to your astrologer queue.`,
-      );
-      setAstrologerQuestion('');
-    }, 350);
-  };
-
   return (
-    <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-hidden pb-20">
+    <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-x-hidden pb-14">
       <StarryBackground />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[420px] bg-champagne-400/[0.04] rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[360px] bg-champagne-400/[0.04] rounded-full blur-3xl pointer-events-none" />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-8">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
         {/* Top bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-5">
+        <header className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
           <button
             type="button"
             onClick={onNavigateHome}
@@ -386,14 +339,12 @@ export function CompatibilityExplorerPage({
 
           <div className="flex items-center gap-3">
             {!user && (
-              <span className="text-xs text-slate-400 hidden sm:inline">
-                Guest preview active
-              </span>
+              <span className="text-xs text-slate-400 hidden sm:inline">Guest preview</span>
             )}
             <button
               type="button"
               onClick={onNavigateDashboard}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-champagne-200 hover:border-champagne-400/35 transition-all"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-champagne-200 hover:border-champagne-400/35 transition-all"
             >
               <Compass className="w-3.5 h-3.5 text-champagne-300" />
               Dashboard
@@ -401,31 +352,28 @@ export function CompatibilityExplorerPage({
           </div>
         </header>
 
-        {/* Hero */}
-        <section className="text-center max-w-3xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-champagne-400/[0.08] border border-champagne-400/20">
+        {/* Compact Hero */}
+        <section className="text-center max-w-2xl mx-auto space-y-2">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/[0.08] border border-champagne-400/20">
             <Orbit className="w-3.5 h-3.5 text-champagne-300" />
-            <span className="text-xs font-mono uppercase tracking-[0.2em] text-champagne-200">
+            <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-champagne-200">
               Compatibility and Sky Explorer
             </span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-serif font-light text-champagne-50 tracking-tight">
-            Synastry and Transit Telemetry Instrument
+          <h1 className="text-2xl sm:text-4xl font-serif font-light text-champagne-50 tracking-tight">
+            Synastry and Transit Telemetry
           </h1>
-          <p className="text-slate-400 text-sm sm:text-base font-light">
-            Compare two signs, compute a best-match sign, and scan a 30-day transit calendar.
-          </p>
         </section>
 
         {/* Controls + Telemetry Grid */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Mode Switcher, Inputs & 30-Day Calendar */}
-          <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-6 space-y-5">
-            <div className="flex rounded-xl bg-white/[0.03] border border-white/[0.08] p-1">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left: Mode Switcher, Inputs & 7-Day Calendar */}
+          <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 space-y-4">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] p-1">
               <button
                 type="button"
                 onClick={() => setMode('pair')}
-                className={`flex-1 py-2.5 px-3 rounded-lg text-xs font-medium truncate transition-all ${
+                className={`py-2 px-2.5 rounded-lg text-xs font-medium leading-snug transition-all ${
                   mode === 'pair'
                     ? 'bg-champagne-300 text-midnight-950 font-semibold'
                     : 'text-slate-300 hover:text-champagne-100'
@@ -436,7 +384,7 @@ export function CompatibilityExplorerPage({
               <button
                 type="button"
                 onClick={() => setMode('best_match')}
-                className={`flex-1 py-2.5 px-3 rounded-lg text-xs font-medium truncate transition-all ${
+                className={`py-2 px-2.5 rounded-lg text-xs font-medium leading-snug transition-all ${
                   mode === 'best_match'
                     ? 'bg-champagne-300 text-midnight-950 font-semibold'
                     : 'text-slate-300 hover:text-champagne-100'
@@ -446,15 +394,15 @@ export function CompatibilityExplorerPage({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
                   Your Sign
                 </label>
                 <select
                   value={primarySign}
                   onChange={(e) => setPrimarySign(e.target.value as ZodiacSign)}
-                  className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3.5 py-2.5 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
+                  className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3 py-2 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
                 >
                   {SIGNS.map((s) => (
                     <option key={s} value={s}>
@@ -466,13 +414,13 @@ export function CompatibilityExplorerPage({
 
               {mode === 'pair' ? (
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                  <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
                     Partner / Second Sign
                   </label>
                   <select
                     value={partnerSign}
                     onChange={(e) => setPartnerSign(e.target.value as ZodiacSign)}
-                    className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3.5 py-2.5 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
+                    className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3 py-2 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
                   >
                     {SIGNS.map((s) => (
                       <option key={s} value={s}>
@@ -483,30 +431,30 @@ export function CompatibilityExplorerPage({
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                  <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
                     Calculated Best Match
                   </label>
-                  <div className="w-full rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 px-3.5 py-2.5 text-sm font-medium text-champagne-200 truncate">
+                  <div className="w-full rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 px-3 py-2 text-sm font-medium text-champagne-200">
                     {targetSign} ({SIGN_META[targetSign].element}, {SIGN_META[targetSign].modality})
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
                   Your Birth Date (Optional)
                 </label>
                 <input
                   type="date"
                   value={primaryBirthDate}
                   onChange={(e) => setPrimaryBirthDate(e.target.value)}
-                  className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3.5 py-2 text-sm text-slate-200 focus:outline-none focus:border-champagne-400/50"
+                  className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-champagne-400/50"
                 />
               </div>
               <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
                   {mode === 'pair' ? 'Partner Birth Date (Optional)' : 'Focus Dimension'}
                 </label>
                 {mode === 'pair' ? (
@@ -514,7 +462,7 @@ export function CompatibilityExplorerPage({
                     type="date"
                     value={partnerBirthDate}
                     onChange={(e) => setPartnerBirthDate(e.target.value)}
-                    className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3.5 py-2 text-sm text-slate-200 focus:outline-none focus:border-champagne-400/50"
+                    className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-champagne-400/50"
                   />
                 ) : (
                   <div className="grid grid-cols-3 gap-1.5">
@@ -529,7 +477,7 @@ export function CompatibilityExplorerPage({
                         key={item.key}
                         type="button"
                         onClick={() => setFocus(item.key)}
-                        className={`min-w-0 py-2 px-2 rounded-lg text-xs font-medium truncate border transition-all ${
+                        className={`min-w-0 py-2 px-2 rounded-lg text-xs font-medium border transition-all ${
                           focus === item.key
                             ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
                             : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
@@ -545,7 +493,7 @@ export function CompatibilityExplorerPage({
 
             {mode === 'pair' && (
               <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
                   Focus Area
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -560,7 +508,7 @@ export function CompatibilityExplorerPage({
                       key={item.key}
                       type="button"
                       onClick={() => setFocus(item.key)}
-                      className={`min-w-0 py-2 px-3 rounded-xl text-xs font-medium truncate border transition-all ${
+                      className={`min-w-0 py-2 px-2.5 rounded-xl text-xs font-medium border transition-all ${
                         focus === item.key
                           ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
                           : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
@@ -573,19 +521,19 @@ export function CompatibilityExplorerPage({
               </div>
             )}
 
-            {/* 30-Day Transit Calendar */}
-            <div className="pt-2 border-t border-white/[0.07] space-y-2.5">
+            {/* 7-Day Transit Calendar */}
+            <div className="pt-2 border-t border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="inline-flex items-center gap-1.5 text-slate-400 uppercase tracking-wider">
                   <Calendar className="w-3.5 h-3.5 text-champagne-300" />
-                  30-Day Transit Calendar
+                  7-Day Calendar
                 </span>
                 <span className="text-champagne-300">
-                  {targetDateLabel} (Day {dayOffset + 1}/30)
+                  {targetDateLabel} (Day {dayOffset + 1}/7)
                 </span>
               </div>
 
-              <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+              <div className="grid grid-cols-7 gap-1.5">
                 {calendarDays.map((d) => {
                   const isSelected = d.offset === dayOffset;
                   return (
@@ -593,63 +541,53 @@ export function CompatibilityExplorerPage({
                       key={d.iso}
                       type="button"
                       onClick={() => setDayOffset(d.offset)}
-                      title={`${d.iso} (${d.shortWeekday}) - Pulse ${d.intensity}%`}
-                      className={`relative py-1.5 px-1 rounded-lg border text-center transition-all ${
+                      className={`py-2 px-1 rounded-lg border text-center transition-all ${
                         isSelected
-                          ? 'bg-champagne-300 text-midnight-950 border-champagne-200 font-semibold shadow-sm'
-                          : d.isSurgeDay
-                            ? 'bg-champagne-400/10 border-champagne-400/30 text-champagne-100 hover:border-champagne-300/60'
-                            : 'bg-midnight-950/70 border-white/[0.08] text-slate-300 hover:border-white/[0.2]'
+                          ? 'bg-champagne-300 text-midnight-950 border-champagne-200 font-semibold'
+                          : 'bg-midnight-950/70 border-white/[0.08] text-slate-300 hover:border-champagne-400/35'
                       }`}
                     >
-                      <span className="block text-[9px] font-mono opacity-75 leading-none">
+                      <span className="block text-[10px] font-mono opacity-75 leading-none">
                         {d.shortWeekday}
                       </span>
-                      <span className="block text-xs font-mono leading-tight mt-0.5">
+                      <span className="block text-xs font-mono leading-tight mt-1">
                         {d.dayNum}
                       </span>
-                      {d.isSurgeDay && !isSelected && (
-                        <span className="block w-1 h-1 rounded-full bg-amber-300 mx-auto mt-0.5" />
-                      )}
                     </button>
                   );
                 })}
               </div>
-              <p className="text-[11px] text-slate-400">
-                Highlighted dots mark high-shift or weekly inflection days across the next 30 days.
-              </p>
             </div>
           </div>
 
           {/* Right: Harmonic Wave Telemetry + Planetary Table */}
-          <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-6 flex flex-col justify-between space-y-5">
+          <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-mono uppercase tracking-wider text-champagne-300">
-                  Live Harmonic Telemetry: {targetDateLabel} (Day +{dayOffset})
+                <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
+                  Live Telemetry: {targetDateLabel}
                 </p>
-                <h2 className="text-xl font-serif text-champagne-50 mt-0.5">
+                <h2 className="text-lg sm:text-xl font-serif text-champagne-50 mt-0.5">
                   {primarySign} vs. {targetSign}
                 </h2>
               </div>
-              <span className="px-3 py-1 rounded-full text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200 whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-full text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200 whitespace-nowrap">
                 {aspectInfo.name}
               </span>
             </div>
 
-            {/* Striking Harmonic Wave & Convergence Visualizer */}
-            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-4 space-y-3">
+            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-champagne-200">
-                  {primarySign} ({SIGN_META[primarySign].ruler}) + {targetSign} ({SIGN_META[targetSign].ruler}) Interference
+                  {primarySign} ({SIGN_META[primarySign].ruler}) + {targetSign} ({SIGN_META[targetSign].ruler})
                 </span>
                 <span className="inline-flex items-center gap-1 text-amber-300">
                   <Activity className="w-3.5 h-3.5" />
-                  Pulse {transitPulse}%
+                  {transitPulse}%
                 </span>
               </div>
 
-              <svg viewBox="0 0 320 128" className="w-full h-28 overflow-visible">
+              <svg viewBox="0 0 320 120" className="w-full h-24 overflow-visible">
                 <defs>
                   <linearGradient id="primaryWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                     <stop offset="0%" stopColor="#c4a374" stopOpacity="0.35" />
@@ -659,9 +597,9 @@ export function CompatibilityExplorerPage({
                 </defs>
                 <line
                   x1="0"
-                  y1="64"
+                  y1="60"
                   x2="320"
-                  y2="64"
+                  y2="60"
                   stroke="rgba(255,255,255,0.08)"
                   strokeDasharray="4 4"
                 />
@@ -679,48 +617,47 @@ export function CompatibilityExplorerPage({
                   strokeWidth="2.5"
                 />
                 <circle
-                  cx={((dayOffset / 29) * 280 + 20).toFixed(1)}
-                  cy="64"
+                  cx={((dayOffset / 6) * 280 + 20).toFixed(1)}
+                  cy="60"
                   r={4 + (transitPulse / 100) * 5}
                   fill="#f5ede0"
                   opacity="0.9"
                 />
               </svg>
 
-              <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-mono">
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2.5 py-1.5">
+              <div className="grid grid-cols-3 gap-2 text-xs font-mono">
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
                   <span className="block text-[10px] text-slate-400">Resonance</span>
                   <span className="text-champagne-200">{compatibilityScore}%</span>
                 </div>
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2.5 py-1.5">
-                  <span className="block text-[10px] text-slate-400">Signal Mode</span>
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
+                  <span className="block text-[10px] text-slate-400">Signal</span>
                   <span className="text-champagne-200">{aspectInfo.tension}</span>
                 </div>
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2.5 py-1.5">
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] px-2 py-1">
                   <span className="block text-[10px] text-slate-400">Day Pulse</span>
                   <span className="text-amber-300">{transitPulse}%</span>
                 </div>
               </div>
             </div>
 
-            {/* Active Planets Table */}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-white/[0.08] text-slate-400 font-mono">
-                    <th className="py-1.5 pr-2">Body</th>
-                    <th className="py-1.5 px-2">Sky Pos.</th>
-                    <th className="py-1.5 px-2">Shift</th>
-                    <th className="py-1.5 pl-2">Transit Link</th>
+                    <th className="py-1 pr-2">Body</th>
+                    <th className="py-1 px-2">Sky Pos.</th>
+                    <th className="py-1 px-2">Shift</th>
+                    <th className="py-1 pl-2">Pulse</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.05] text-slate-200">
                   {telemetry.map((row) => (
                     <tr key={row.body}>
-                      <td className="py-1.5 pr-2 font-medium text-champagne-100">{row.body}</td>
-                      <td className="py-1.5 px-2 font-mono">{row.lon}</td>
-                      <td className="py-1.5 px-2 text-champagne-300/90 font-mono">{row.motion}</td>
-                      <td className="py-1.5 pl-2 text-slate-300">{row.house}</td>
+                      <td className="py-1 pr-2 font-medium text-champagne-100">{row.body}</td>
+                      <td className="py-1 px-2 font-mono">{row.lon}</td>
+                      <td className="py-1 px-2 text-champagne-300/90 font-mono">{row.motion}</td>
+                      <td className="py-1 pl-2 text-slate-300">{row.house}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -729,40 +666,40 @@ export function CompatibilityExplorerPage({
           </div>
         </section>
 
-        {/* Teaser + Paywall Gate / Unlocked Breakdown */}
-        <section className="rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
+        {/* Teaser + Gate / Unlocked Breakdown */}
+        <section className="rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 backdrop-blur-xl p-5 sm:p-7 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 max-w-2xl">
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-champagne-300">
                 <Heart className="w-3.5 h-3.5" />
-                Teaser and {aspectInfo.tension} Hook
+                {aspectInfo.tension} Hook
               </div>
-              <h3 className="text-2xl font-serif text-champagne-50">
+              <h3 className="text-xl sm:text-2xl font-serif text-champagne-50">
                 {primarySign} and {targetSign}: {focus} Snapshot
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">{narrative.teaser}</p>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1.5 rounded-lg text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200">
-                Angle: {aspectInfo.angleDelta} deg
+              <span className="px-2.5 py-1 rounded-lg text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200">
+                {aspectInfo.angleDelta} deg
               </span>
-              <span className="px-3 py-1.5 rounded-lg text-xs font-mono bg-white/[0.04] border border-white/[0.1] text-slate-300">
-                Signal: {aspectInfo.tension}
+              <span className="px-2.5 py-1 rounded-lg text-xs font-mono bg-white/[0.04] border border-white/[0.1] text-slate-300">
+                {aspectInfo.tension}
               </span>
             </div>
           </div>
 
           {!isUnlocked ? (
-            <div className="rounded-xl border border-champagne-400/25 bg-midnight-950/75 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="rounded-xl border border-champagne-400/25 bg-midnight-950/75 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <Lock className="w-5 h-5 text-champagne-300 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-medium text-champagne-50">
-                    Full Synastry Strengths, Blind Spots and Timing Breakdown Locked
+                    Full Strengths, Blind Spots and Timing Locked
                   </p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    See what this alignment reveals about your connection, timing window, and next steps.
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Open the payment options to see your full breakdown and membership details.
                   </p>
                 </div>
               </div>
@@ -770,15 +707,15 @@ export function CompatibilityExplorerPage({
               <button
                 type="button"
                 onClick={() => setPaywallOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all flex-shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all flex-shrink-0"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Discover Full Reading
+                What does this mean?
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-              <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase text-champagne-300">
                   <Unlock className="w-3.5 h-3.5" />
                   Core Strengths
@@ -786,89 +723,21 @@ export function CompatibilityExplorerPage({
                 <p className="text-xs text-slate-300 leading-relaxed">{narrative.strengths}</p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-2">
+              <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-1.5">
                 <div className="text-xs font-mono uppercase text-champagne-300">
-                  {aspectInfo.isHardAspect ? 'Friction and Watchouts' : 'Blind Spots to Watch'}
+                  {aspectInfo.isHardAspect ? 'Friction and Watchouts' : 'Blind Spots'}
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">{narrative.blindSpots}</p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-2">
+              <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-1.5">
                 <div className="text-xs font-mono uppercase text-champagne-300">
-                  Timing Window ({targetDateLabel})
+                  Timing ({targetDateLabel})
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">{narrative.timing}</p>
               </div>
             </div>
           )}
-        </section>
-
-        {/* Astrologer Handoff */}
-        <section className="rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/75 to-midnight-900/75 backdrop-blur-xl p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-lg font-serif text-champagne-50">Astrologer Handoff</h3>
-              <p className="text-xs text-slate-400">
-                Attach {primarySign} vs. {targetSign} ({aspectInfo.name}, window {targetDateLabel}) and
-                ask a specific follow-up question.
-              </p>
-            </div>
-            <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.1] text-champagne-200/90">
-              {isUnlocked ? 'Included with access' : 'Locked until reading unlocked'}
-            </span>
-          </div>
-
-          <form onSubmit={handleAstrologerSubmit} className="space-y-3">
-            <textarea
-              rows={3}
-              disabled={!isUnlocked}
-              value={astrologerQuestion}
-              onChange={(e) => {
-                setAstrologerQuestion(e.target.value);
-                if (handoffStatus !== 'idle') setHandoffStatus('idle');
-              }}
-              placeholder={
-                isUnlocked
-                  ? 'What specific dynamic, date, or decision between these two charts do you want an astrologer to examine?'
-                  : 'Unlock your reading first to send a custom question to an astrologer.'
-              }
-              className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] p-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 disabled:opacity-50"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              {isUnlocked && handoffStatus === 'sent' ? (
-                <p className="inline-flex items-center gap-1.5 text-xs text-champagne-300">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {handoffMessage}
-                </p>
-              ) : isUnlocked && handoffStatus === 'error' ? (
-                <p className="text-xs text-red-400">{handoffMessage}</p>
-              ) : (
-                <span className="text-xs text-slate-500">
-                  {isUnlocked
-                    ? 'Includes selected signs, birth dates (if entered), and transit date.'
-                    : 'Unlock access to enable astrologer submission.'}
-                </span>
-              )}
-              <button
-                type="submit"
-                disabled={isUnlocked && handoffStatus === 'submitting'}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.06] border border-champagne-400/30 text-xs font-medium text-champagne-100 hover:bg-white/[0.1] transition-all disabled:opacity-50"
-              >
-                {handoffStatus === 'submitting' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-champagne-300" />
-                ) : isUnlocked ? (
-                  <Send className="w-3.5 h-3.5 text-champagne-300" />
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-champagne-300" />
-                )}
-                {!isUnlocked
-                  ? 'Unlock to Send'
-                  : handoffStatus === 'submitting'
-                    ? 'Sending...'
-                    : 'Send to Astrologer'}
-              </button>
-            </div>
-          </form>
         </section>
       </div>
 
