@@ -63,21 +63,32 @@ const SIGN_META: Record<
     modality: 'Cardinal' | 'Fixed' | 'Mutable';
     ruler: string;
     glyph: string;
+    dateRange: string;
+    sampleDob: string;
   }
 > = {
-  Aries: { index: 0, element: 'Fire', modality: 'Cardinal', ruler: 'Mars', glyph: 'Ar' },
-  Taurus: { index: 1, element: 'Earth', modality: 'Fixed', ruler: 'Venus', glyph: 'Ta' },
-  Gemini: { index: 2, element: 'Air', modality: 'Mutable', ruler: 'Mercury', glyph: 'Ge' },
-  Cancer: { index: 3, element: 'Water', modality: 'Cardinal', ruler: 'Moon', glyph: 'Ca' },
-  Leo: { index: 4, element: 'Fire', modality: 'Fixed', ruler: 'Sun', glyph: 'Le' },
-  Virgo: { index: 5, element: 'Earth', modality: 'Mutable', ruler: 'Mercury', glyph: 'Vi' },
-  Libra: { index: 6, element: 'Air', modality: 'Cardinal', ruler: 'Venus', glyph: 'Li' },
-  Scorpio: { index: 7, element: 'Water', modality: 'Fixed', ruler: 'Pluto', glyph: 'Sc' },
-  Sagittarius: { index: 8, element: 'Fire', modality: 'Mutable', ruler: 'Jupiter', glyph: 'Sa' },
-  Capricorn: { index: 9, element: 'Earth', modality: 'Cardinal', ruler: 'Saturn', glyph: 'Cp' },
-  Aquarius: { index: 10, element: 'Air', modality: 'Fixed', ruler: 'Uranus', glyph: 'Aq' },
-  Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', glyph: 'Pi' },
+  Aries: { index: 0, element: 'Fire', modality: 'Cardinal', ruler: 'Mars', glyph: 'Ar', dateRange: 'Mar 21 - Apr 19', sampleDob: '1995-04-05' },
+  Taurus: { index: 1, element: 'Earth', modality: 'Fixed', ruler: 'Venus', glyph: 'Ta', dateRange: 'Apr 20 - May 20', sampleDob: '1995-05-05' },
+  Gemini: { index: 2, element: 'Air', modality: 'Mutable', ruler: 'Mercury', glyph: 'Ge', dateRange: 'May 21 - Jun 20', sampleDob: '1995-06-05' },
+  Cancer: { index: 3, element: 'Water', modality: 'Cardinal', ruler: 'Moon', glyph: 'Ca', dateRange: 'Jun 21 - Jul 22', sampleDob: '1995-07-05' },
+  Leo: { index: 4, element: 'Fire', modality: 'Fixed', ruler: 'Sun', glyph: 'Le', dateRange: 'Jul 23 - Aug 22', sampleDob: '1995-08-05' },
+  Virgo: { index: 5, element: 'Earth', modality: 'Mutable', ruler: 'Mercury', glyph: 'Vi', dateRange: 'Aug 23 - Sep 22', sampleDob: '1995-09-05' },
+  Libra: { index: 6, element: 'Air', modality: 'Cardinal', ruler: 'Venus', glyph: 'Li', dateRange: 'Sep 23 - Oct 22', sampleDob: '1995-10-05' },
+  Scorpio: { index: 7, element: 'Water', modality: 'Fixed', ruler: 'Pluto', glyph: 'Sc', dateRange: 'Oct 23 - Nov 21', sampleDob: '1995-11-05' },
+  Sagittarius: { index: 8, element: 'Fire', modality: 'Mutable', ruler: 'Jupiter', glyph: 'Sa', dateRange: 'Nov 22 - Dec 21', sampleDob: '1995-12-05' },
+  Capricorn: { index: 9, element: 'Earth', modality: 'Cardinal', ruler: 'Saturn', glyph: 'Cp', dateRange: 'Dec 22 - Jan 19', sampleDob: '1995-12-28' },
+  Aquarius: { index: 10, element: 'Air', modality: 'Fixed', ruler: 'Uranus', glyph: 'Aq', dateRange: 'Jan 20 - Feb 18', sampleDob: '1995-02-04' },
+  Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', glyph: 'Pi', dateRange: 'Feb 19 - Mar 20', sampleDob: '1995-03-06' },
 };
+
+const WHEEL_STARS = [
+  { cx: 22, cy: 26, r: 1.4, opacity: 0.7 },
+  { cx: 198, cy: 24, r: 1.2, opacity: 0.55 },
+  { cx: 204, cy: 190, r: 1.5, opacity: 0.65 },
+  { cx: 18, cy: 188, r: 1.1, opacity: 0.5 },
+  { cx: 110, cy: 8, r: 1.3, opacity: 0.75 },
+  { cx: 110, cy: 212, r: 1.3, opacity: 0.6 },
+];
 
 function zodiacFromDate(dateStr: string): ZodiacSign | null {
   if (!dateStr) return null;
@@ -255,24 +266,36 @@ export function CompatibilityExplorerPage({
   const [mode, setMode] = useState<ExplorerMode>('pair');
   const [primarySign, setPrimarySign] = useState<ZodiacSign>('Gemini');
   const [partnerSign, setPartnerSign] = useState<ZodiacSign>('Aquarius');
-  const [showPrimaryDob, setShowPrimaryDob] = useState<boolean>(false);
-  const [showPartnerDob, setShowPartnerDob] = useState<boolean>(false);
   const [primaryBirthDate, setPrimaryBirthDate] = useState<string>('');
   const [partnerBirthDate, setPartnerBirthDate] = useState<string>('');
   const [focus, setFocus] = useState<FocusArea>('Chemistry');
   const [dayOffset, setDayOffset] = useState<number>(0);
+  const [animatedOffset, setAnimatedOffset] = useState<number>(0);
   const [paywallOpen, setPaywallOpen] = useState(false);
-
   const [revealedCount, setRevealedCount] = useState<number>(1);
 
   const isUnlocked =
     profile?.subscription_status === 'monthly' ||
     Boolean(profile?.weekly_unlocked_until && new Date(profile.weekly_unlocked_until) > new Date());
 
+  const handlePrimarySignSelect = (nextSign: ZodiacSign) => {
+    setPrimarySign(nextSign);
+    if (primaryBirthDate) {
+      setPrimaryBirthDate(SIGN_META[nextSign].sampleDob);
+    }
+  };
+
   const handlePrimaryDobChange = (val: string) => {
     setPrimaryBirthDate(val);
     const derived = zodiacFromDate(val);
     if (derived) setPrimarySign(derived);
+  };
+
+  const handlePartnerSignSelect = (nextSign: ZodiacSign) => {
+    setPartnerSign(nextSign);
+    if (partnerBirthDate) {
+      setPartnerBirthDate(SIGN_META[nextSign].sampleDob);
+    }
   };
 
   const handlePartnerDobChange = (val: string) => {
@@ -331,6 +354,22 @@ export function CompatibilityExplorerPage({
   }, [compatibilityScore, primarySign, targetSign, birthShift]);
 
   const safeOffset = Math.max(0, Math.min(dayOffset, calendarDays.length - 1));
+
+  // Progressive smooth glide when dayOffset changes
+  useEffect(() => {
+    let rafId = 0;
+    const step = () => {
+      setAnimatedOffset((prev) => {
+        const diff = safeOffset - prev;
+        if (Math.abs(diff) < 0.015) return safeOffset;
+        return prev + diff * 0.14;
+      });
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [safeOffset]);
+
   const activeDay = calendarDays[safeOffset];
   const targetDateLabel = activeDay.iso;
   const transitPulse = activeDay.intensity;
@@ -398,12 +437,12 @@ export function CompatibilityExplorerPage({
   const phaseLabel =
     safeOffset === 0 ? 'Opening' : safeOffset <= 3 ? 'Building' : 'Peak Shift';
 
-  // Celestial Alignment Wheel coordinates
+  // Celestial Alignment Wheel with progressive offset and background field
   const wheelCx = 110;
   const wheelCy = 110;
   const outerR = 88;
   const nodeR = 72;
-  const angleForIndex = (idx: number) => ((idx * 30 - 90 + safeOffset * 5) * Math.PI) / 180;
+  const angleForIndex = (idx: number) => ((idx * 30 - 90 + animatedOffset * 8) * Math.PI) / 180;
   const pAngle = angleForIndex(SIGN_META[primarySign].index);
   const tAngle = angleForIndex(SIGN_META[targetSign].index);
   const px = wheelCx + Math.cos(pAngle) * nodeR;
@@ -483,24 +522,20 @@ export function CompatibilityExplorerPage({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Primary Sign + Optional DOB toggle */}
-              <div className="space-y-1.5">
+              {/* Primary Sign + Synced Date Range / DOB */}
+              <div className="rounded-xl bg-white/[0.02] border border-white/[0.07] p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
                     Your Sign
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPrimaryDob((prev) => !prev)}
-                    className="text-[11px] font-mono text-champagne-300 hover:text-champagne-200 underline underline-offset-2"
-                  >
-                    {showPrimaryDob ? 'Hide DOB' : 'Use DOB'}
-                  </button>
+                  <span className="text-[10px] font-mono text-champagne-300">
+                    {SIGN_META[primarySign].dateRange}
+                  </span>
                 </div>
                 <select
                   value={primarySign}
-                  onChange={(e) => setPrimarySign(e.target.value as ZodiacSign)}
-                  className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3 py-2 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
+                  onChange={(e) => handlePrimarySignSelect(e.target.value as ZodiacSign)}
+                  className="w-full rounded-lg bg-midnight-950/90 border border-white/[0.12] px-3 py-2 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
                 >
                   {SIGNS.map((s) => (
                     <option key={s} value={s}>
@@ -508,35 +543,32 @@ export function CompatibilityExplorerPage({
                     </option>
                   ))}
                 </select>
-                {showPrimaryDob && (
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="text-[10px] font-mono text-slate-400">Or birth date:</span>
                   <input
                     type="date"
                     value={primaryBirthDate}
                     onChange={(e) => handlePrimaryDobChange(e.target.value)}
-                    className="w-full rounded-xl bg-midnight-950/90 border border-champagne-400/30 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-champagne-400/60"
+                    className="rounded-lg bg-midnight-950/90 border border-white/[0.1] px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-champagne-400/50"
                   />
-                )}
+                </div>
               </div>
 
-              {/* Partner Sign or Calculated Best Match */}
+              {/* Partner Sign + Synced Date Range / DOB or Calculated Best Match */}
               {mode === 'pair' ? (
-                <div className="space-y-1.5">
+                <div className="rounded-xl bg-white/[0.02] border border-white/[0.07] p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
                       Partner Sign
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => setShowPartnerDob((prev) => !prev)}
-                      className="text-[11px] font-mono text-champagne-300 hover:text-champagne-200 underline underline-offset-2"
-                    >
-                      {showPartnerDob ? 'Hide DOB' : 'Use DOB'}
-                    </button>
+                    <span className="text-[10px] font-mono text-champagne-300">
+                      {SIGN_META[partnerSign].dateRange}
+                    </span>
                   </div>
                   <select
                     value={partnerSign}
-                    onChange={(e) => setPartnerSign(e.target.value as ZodiacSign)}
-                    className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] px-3 py-2 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
+                    onChange={(e) => handlePartnerSignSelect(e.target.value as ZodiacSign)}
+                    className="w-full rounded-lg bg-midnight-950/90 border border-white/[0.12] px-3 py-2 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
                   >
                     {SIGNS.map((s) => (
                       <option key={s} value={s}>
@@ -544,23 +576,27 @@ export function CompatibilityExplorerPage({
                       </option>
                     ))}
                   </select>
-                  {showPartnerDob && (
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <span className="text-[10px] font-mono text-slate-400">Or birth date:</span>
                     <input
                       type="date"
                       value={partnerBirthDate}
                       onChange={(e) => handlePartnerDobChange(e.target.value)}
-                      className="w-full rounded-xl bg-midnight-950/90 border border-champagne-400/30 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-champagne-400/60"
+                      className="rounded-lg bg-midnight-950/90 border border-white/[0.1] px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-champagne-400/50"
                     />
-                  )}
+                  </div>
                 </div>
               ) : (
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                <div className="rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 p-3 flex flex-col justify-between space-y-1.5">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
                     Calculated Best Match
-                  </label>
-                  <div className="w-full rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 px-3 py-2 text-sm font-medium text-champagne-200">
-                    {targetSign} ({SIGN_META[targetSign].element}, {SIGN_META[targetSign].modality})
+                  </span>
+                  <div className="text-base font-medium text-champagne-100">
+                    {targetSign} ({SIGN_META[targetSign].element})
                   </div>
+                  <span className="text-[11px] font-mono text-champagne-300">
+                    {SIGN_META[targetSign].dateRange}
+                  </span>
                 </div>
               )}
             </div>
@@ -641,15 +677,34 @@ export function CompatibilityExplorerPage({
               </span>
             </div>
 
-            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
-              <div className="sm:col-span-6 flex items-center justify-center">
-                <svg viewBox="0 0 220 220" className="w-44 h-44 overflow-visible">
+            <div className="relative rounded-xl bg-midnight-950/80 border border-white/[0.09] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4 overflow-hidden">
+              <div className="sm:col-span-6 relative flex items-center justify-center">
+                <div className="w-36 h-36 rounded-full bg-champagne-400/[0.06] blur-2xl pointer-events-none absolute" />
+                <svg viewBox="0 0 220 220" className="relative w-44 h-44 overflow-visible">
+                  <defs>
+                    <radialGradient id="wheelGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#e6c88a" stopOpacity="0.16" />
+                      <stop offset="70%" stopColor="#e6c88a" stopOpacity="0.03" />
+                      <stop offset="100%" stopColor="#e6c88a" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx={wheelCx} cy={wheelCy} r={outerR + 12} fill="url(#wheelGlow)" />
+                  {WHEEL_STARS.map((st, i) => (
+                    <circle
+                      key={i}
+                      cx={st.cx}
+                      cy={st.cy}
+                      r={st.r}
+                      fill="#f5ede0"
+                      opacity={st.opacity}
+                    />
+                  ))}
                   <circle
                     cx={wheelCx}
                     cy={wheelCy}
                     r={outerR}
-                    fill="rgba(255,255,255,0.015)"
-                    stroke="rgba(230,200,138,0.22)"
+                    fill="rgba(19, 24, 38, 0.55)"
+                    stroke="rgba(230,200,138,0.28)"
                     strokeWidth="1.5"
                   />
                   <circle
@@ -657,26 +712,45 @@ export function CompatibilityExplorerPage({
                     cy={wheelCy}
                     r={nodeR}
                     fill="none"
-                    stroke="rgba(255,255,255,0.07)"
-                    strokeDasharray="3 4"
+                    stroke="rgba(230,200,138,0.14)"
+                    strokeDasharray="2 5"
                     strokeWidth="1"
+                  />
+                  <circle
+                    cx={wheelCx}
+                    cy={wheelCy}
+                    r={44}
+                    fill="none"
+                    stroke="rgba(255,255,255,0.06)"
+                    strokeWidth="0.9"
                   />
                   {SIGNS.map((s, idx) => {
                     const a = angleForIndex(idx);
-                    const x1 = wheelCx + Math.cos(a) * (outerR - 6);
-                    const y1 = wheelCy + Math.sin(a) * (outerR - 6);
+                    const x1 = wheelCx + Math.cos(a) * (outerR - 7);
+                    const y1 = wheelCy + Math.sin(a) * (outerR - 7);
                     const x2 = wheelCx + Math.cos(a) * outerR;
                     const y2 = wheelCy + Math.sin(a) * outerR;
+                    const lx = wheelCx + Math.cos(a) * (outerR + 8);
+                    const ly = wheelCy + Math.sin(a) * (outerR + 8);
                     return (
-                      <line
-                        key={s}
-                        x1={x1}
-                        y1={y1}
-                        x2={x2}
-                        y2={y2}
-                        stroke="rgba(230,200,138,0.3)"
-                        strokeWidth="1.2"
-                      />
+                      <g key={s}>
+                        <line
+                          x1={x1}
+                          y1={y1}
+                          x2={x2}
+                          y2={y2}
+                          stroke="rgba(230,200,138,0.35)"
+                          strokeWidth="1.2"
+                        />
+                        <text
+                          x={lx}
+                          y={ly + 3}
+                          textAnchor="middle"
+                          className="fill-slate-400 text-[7px] font-mono"
+                        >
+                          {idx * 30}
+                        </text>
+                      </g>
                     );
                   })}
                   <line
@@ -710,8 +784,8 @@ export function CompatibilityExplorerPage({
                     cx={wheelCx}
                     cy={wheelCy}
                     r="24"
-                    fill="rgba(230,200,138,0.12)"
-                    stroke="rgba(230,200,138,0.45)"
+                    fill="rgba(230,200,138,0.14)"
+                    stroke="rgba(230,200,138,0.5)"
                     strokeWidth="1.5"
                   />
                   <text
