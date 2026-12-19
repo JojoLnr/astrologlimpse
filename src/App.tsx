@@ -15,12 +15,13 @@ import { Analytics } from '@vercel/analytics/react';
 type View =
   | 'home'
   | 'dashboard'
+  | 'daily'
+  | 'compatibility'
   | 'privacy'
   | 'discount'
   | 'discountPurchased'
   | 'catalog'
-  | 'tokenReading'
-  | 'daily';
+  | 'tokenReading';
 
 function getReadingTokenFromPath(): string | null {
   if (typeof window === 'undefined') return null;
@@ -35,6 +36,7 @@ function getRouteFromPath(): View {
   if (path === '/daily') return 'daily';
   if (path === '/privacy') return 'privacy';
   if (path === '/discount') return 'discount';
+  if (path === '/compatibility') return 'compatibility';
   if (path === '/discountpurchased') return 'discountPurchased';
   if (path === '/catalog' || path === '/products') return 'catalog';
   return path === '/dashboard' ? 'dashboard' : 'home';
@@ -123,6 +125,12 @@ function App() {
       )}
       {view === 'catalog' && (
         <Catalog
+          onNavigateHome={() => navigate('home')}
+          onNavigateDashboard={() => navigate('dashboard')}
+        />
+      )}
+      {view === 'compatibility' && (
+        <CompatibilityExplorerPage
           onNavigateHome={() => navigate('home')}
           onNavigateDashboard={() => navigate('dashboard')}
         />
