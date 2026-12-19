@@ -8,6 +8,7 @@ export interface CheckoutSessionOptions {
   successUrl?: string;
   cancelUrl?: string;
   readingToken?: string;
+  guestEmail?: string;
 }
 
 export async function trackDailyReadingClick(source = 'dashboard'): Promise<void> {
@@ -42,28 +43,36 @@ export async function createCheckoutSession(
     throw new Error(sessionError.message);
   }
 
+  const options: CheckoutSessionOptions =
+    typeof modeOrOptions === 'string' ? { mode: modeOrOptions } : modeOrOptions;
+
   const accessToken = sessionData.session?.access_token;
-  if (!accessToken) {
-    throw new Error('Not authenticated');
+  if (!accessToken && !options.guestEmail) {
+    throw new Error('Enter your email above to continue to checkout.');
   }
 
   if (priceIdOrUrl.startsWith('http')) {
     return priceIdOrUrl;
   }
 
-  const options: CheckoutSessionOptions =
-    typeof modeOrOptions === 'string' ? { mode: modeOrOptions } : modeOrOptions;
-
   const mode = options.mode ?? 'subscription';
   const origin = window.location.origin;
   const readingQuery = options.readingToken
-    ? `?reading_token=${encodeURIComponent(options.readingToken)}`
+    ? `reading_token=${encodeURIComponent(options.readingToken)}`
     : '';
+  const guestQuery =
+    !accessToken && options.guestEmail
+      ? `guest_email=${encodeURIComponent(options.guestEmail.trim().toLowerCase())}`
+      : '';
+  const extraQuery = [readingQuery, guestQuery].filter(Boolean).join('&');
+
+  const headers: Record<string, string> = {};
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
 
   const { data, error } = await supabase.functions.invoke('create-checkout-session', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    headers,
     body: {
       price_id: priceIdOrUrl,
       mode,
@@ -71,12 +80,13 @@ export async function createCheckoutSession(
       priceType: options.priceType,
       isDiscountRoute: options.isDiscountRoute ?? false,
       reading_token: options.readingToken ?? '',
+      guest_email: !accessToken ? options.guestEmail?.trim().toLowerCase() : undefined,
       success_url:
         options.successUrl ??
-        `${origin}/dashboard${readingQuery ? `${readingQuery}&checkout=success` : '?checkout=success&session_id={CHECKOUT_SESSION_ID}'}`,
+        `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}${extraQuery ? `&${extraQuery}` : ''}`,
       cancel_url:
         options.cancelUrl ??
-        `${origin}/dashboard${readingQuery ? `${readingQuery}&checkout=cancelled` : '?checkout=cancelled'}`,
+        `${origin}/dashboard?checkout=cancelled${extraQuery ? `&${extraQuery}` : ''}`,
     },
   });
 
