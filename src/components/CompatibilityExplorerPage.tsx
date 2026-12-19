@@ -62,20 +62,21 @@ const SIGN_META: Record<
     element: 'Fire' | 'Earth' | 'Air' | 'Water';
     modality: 'Cardinal' | 'Fixed' | 'Mutable';
     ruler: string;
+    glyph: string;
   }
 > = {
-  Aries: { index: 0, element: 'Fire', modality: 'Cardinal', ruler: 'Mars' },
-  Taurus: { index: 1, element: 'Earth', modality: 'Fixed', ruler: 'Venus' },
-  Gemini: { index: 2, element: 'Air', modality: 'Mutable', ruler: 'Mercury' },
-  Cancer: { index: 3, element: 'Water', modality: 'Cardinal', ruler: 'Moon' },
-  Leo: { index: 4, element: 'Fire', modality: 'Fixed', ruler: 'Sun' },
-  Virgo: { index: 5, element: 'Earth', modality: 'Mutable', ruler: 'Mercury' },
-  Libra: { index: 6, element: 'Air', modality: 'Cardinal', ruler: 'Venus' },
-  Scorpio: { index: 7, element: 'Water', modality: 'Fixed', ruler: 'Pluto' },
-  Sagittarius: { index: 8, element: 'Fire', modality: 'Mutable', ruler: 'Jupiter' },
-  Capricorn: { index: 9, element: 'Earth', modality: 'Cardinal', ruler: 'Saturn' },
-  Aquarius: { index: 10, element: 'Air', modality: 'Fixed', ruler: 'Uranus' },
-  Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune' },
+  Aries: { index: 0, element: 'Fire', modality: 'Cardinal', ruler: 'Mars', glyph: 'Ar' },
+  Taurus: { index: 1, element: 'Earth', modality: 'Fixed', ruler: 'Venus', glyph: 'Ta' },
+  Gemini: { index: 2, element: 'Air', modality: 'Mutable', ruler: 'Mercury', glyph: 'Ge' },
+  Cancer: { index: 3, element: 'Water', modality: 'Cardinal', ruler: 'Moon', glyph: 'Ca' },
+  Leo: { index: 4, element: 'Fire', modality: 'Fixed', ruler: 'Sun', glyph: 'Le' },
+  Virgo: { index: 5, element: 'Earth', modality: 'Mutable', ruler: 'Mercury', glyph: 'Vi' },
+  Libra: { index: 6, element: 'Air', modality: 'Cardinal', ruler: 'Venus', glyph: 'Li' },
+  Scorpio: { index: 7, element: 'Water', modality: 'Fixed', ruler: 'Pluto', glyph: 'Sc' },
+  Sagittarius: { index: 8, element: 'Fire', modality: 'Mutable', ruler: 'Jupiter', glyph: 'Sa' },
+  Capricorn: { index: 9, element: 'Earth', modality: 'Cardinal', ruler: 'Saturn', glyph: 'Cp' },
+  Aquarius: { index: 10, element: 'Air', modality: 'Fixed', ruler: 'Uranus', glyph: 'Aq' },
+  Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', glyph: 'Pi' },
 };
 
 function parseDateSeed(dateStr: string): number {
@@ -357,6 +358,20 @@ export function CompatibilityExplorerPage({
 
   const activeFocusLabel = focus === 'Communication' ? 'Connection' : focus;
 
+  // Celestial Alignment Wheel coordinates
+  const wheelCx = 110;
+  const wheelCy = 110;
+  const outerR = 88;
+  const nodeR = 72;
+  const angleForIndex = (idx: number) => ((idx * 30 - 90 + safeOffset * 5) * Math.PI) / 180;
+  const pAngle = angleForIndex(SIGN_META[primarySign].index);
+  const tAngle = angleForIndex(SIGN_META[targetSign].index);
+  const px = wheelCx + Math.cos(pAngle) * nodeR;
+  const py = wheelCy + Math.sin(pAngle) * nodeR;
+  const tx = wheelCx + Math.cos(tAngle) * nodeR;
+  const ty = wheelCy + Math.sin(tAngle) * nodeR;
+  const chordStroke = aspectInfo.isHardAspect ? '#f59e0b' : '#e6c88a';
+
   return (
     <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-x-hidden pb-14">
       <StarryBackground />
@@ -580,6 +595,7 @@ export function CompatibilityExplorerPage({
             </div>
           </div>
 
+          {/* Right: Celestial Aspect Wheel + Telemetry */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -595,22 +611,107 @@ export function CompatibilityExplorerPage({
               </span>
             </div>
 
-            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-slate-300">
-                  {activeFocusLabel} ({primarySign} + {targetSign})
-                </span>
-                <span className="text-champagne-200 font-semibold">{compatibilityScore}%</span>
+            <div className="rounded-xl bg-midnight-950/75 border border-white/[0.08] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
+              <div className="sm:col-span-6 flex items-center justify-center">
+                <svg viewBox="0 0 220 220" className="w-44 h-44 overflow-visible">
+                  <circle
+                    cx={wheelCx}
+                    cy={wheelCy}
+                    r={outerR}
+                    fill="rgba(255,255,255,0.015)"
+                    stroke="rgba(230,200,138,0.22)"
+                    strokeWidth="1.5"
+                  />
+                  <circle
+                    cx={wheelCx}
+                    cy={wheelCy}
+                    r={nodeR}
+                    fill="none"
+                    stroke="rgba(255,255,255,0.07)"
+                    strokeDasharray="3 4"
+                    strokeWidth="1"
+                  />
+                  {SIGNS.map((s, idx) => {
+                    const a = angleForIndex(idx);
+                    const x1 = wheelCx + Math.cos(a) * (outerR - 6);
+                    const y1 = wheelCy + Math.sin(a) * (outerR - 6);
+                    const x2 = wheelCx + Math.cos(a) * outerR;
+                    const y2 = wheelCy + Math.sin(a) * outerR;
+                    return (
+                      <line
+                        key={s}
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke="rgba(230,200,138,0.3)"
+                        strokeWidth="1.2"
+                      />
+                    );
+                  })}
+                  <line
+                    x1={px}
+                    y1={py}
+                    x2={tx}
+                    y2={ty}
+                    stroke={chordStroke}
+                    strokeWidth="2.5"
+                    strokeDasharray={aspectInfo.isHardAspect ? '5 3' : undefined}
+                  />
+                  <circle cx={px} cy={py} r="13" fill="#131826" stroke="#f5ede0" strokeWidth="2" />
+                  <text
+                    x={px}
+                    y={py + 4}
+                    textAnchor="middle"
+                    className="fill-champagne-50 text-[10px] font-mono font-semibold"
+                  >
+                    {SIGN_META[primarySign].glyph}
+                  </text>
+                  <circle cx={tx} cy={ty} r="13" fill="#131826" stroke={chordStroke} strokeWidth="2" />
+                  <text
+                    x={tx}
+                    y={ty + 4}
+                    textAnchor="middle"
+                    className="fill-champagne-200 text-[10px] font-mono font-semibold"
+                  >
+                    {SIGN_META[targetSign].glyph}
+                  </text>
+                  <circle
+                    cx={wheelCx}
+                    cy={wheelCy}
+                    r="24"
+                    fill="rgba(230,200,138,0.12)"
+                    stroke="rgba(230,200,138,0.45)"
+                    strokeWidth="1.5"
+                  />
+                  <text
+                    x={wheelCx}
+                    y={wheelCy + 4}
+                    textAnchor="middle"
+                    className="fill-champagne-100 text-xs font-mono font-bold"
+                  >
+                    {compatibilityScore}%
+                  </text>
+                </svg>
               </div>
-              <div className="h-2 w-full rounded-full bg-white/[0.07] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-champagne-400 to-amber-300 transition-all duration-300"
-                  style={{ width: `${compatibilityScore}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-xs font-mono pt-1 text-slate-300">
-                <span>Dynamic: {aspectInfo.tension}</span>
-                <span className="text-amber-300">{activeFocusLabel} {transitPulse}%</span>
+
+              <div className="sm:col-span-6 space-y-2.5 text-xs font-mono">
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
+                  <span className="block text-[10px] text-slate-400 uppercase">Focus</span>
+                  <span className="text-champagne-100 font-semibold">{activeFocusLabel}</span>
+                </div>
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
+                  <span className="block text-[10px] text-slate-400 uppercase">Angle &amp; Dynamic</span>
+                  <span className="text-champagne-200">
+                    {aspectInfo.angleDelta} deg ({aspectInfo.tension})
+                  </span>
+                </div>
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
+                  <span className="block text-[10px] text-slate-400 uppercase">Rulers</span>
+                  <span className="text-amber-300">
+                    {SIGN_META[primarySign].ruler} &amp; {SIGN_META[targetSign].ruler}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -665,7 +766,7 @@ export function CompatibilityExplorerPage({
           {!isUnlocked ? (
             <div className="flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-4">
               <p className="text-sm text-champagne-50">
-                You can have astrologers telling you what all of this means.
+                You could have astrologers break down what all of this means for you.
               </p>
 
               <button
