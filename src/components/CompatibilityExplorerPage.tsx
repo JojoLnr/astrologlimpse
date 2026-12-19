@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowLeft,
   CheckCircle2,
   Compass,
@@ -103,12 +104,12 @@ function getAspectBetween(a: ZodiacSign, b: ZodiacSign): {
   const steps = Math.min(rawSteps, 12 - rawSteps);
   const angleDelta = steps * 30;
 
-  if (steps === 0) return { name: 'Conjunction (0°)', angleDelta, tension: 'Spark', isHardAspect: false };
-  if (steps === 4) return { name: 'Trine (120°)', angleDelta, tension: 'Flow', isHardAspect: false };
-  if (steps === 2) return { name: 'Sextile (60°)', angleDelta, tension: 'Spark', isHardAspect: false };
-  if (steps === 6) return { name: 'Opposition (180°)', angleDelta, tension: 'Friction', isHardAspect: true };
-  if (steps === 3) return { name: 'Square (90°)', angleDelta, tension: 'Friction', isHardAspect: true };
-  return { name: 'Quincunx (150°)', angleDelta, tension: 'Spark', isHardAspect: true };
+  if (steps === 0) return { name: 'Conjunction (0 deg)', angleDelta, tension: 'Spark', isHardAspect: false };
+  if (steps === 4) return { name: 'Trine (120 deg)', angleDelta, tension: 'Flow', isHardAspect: false };
+  if (steps === 2) return { name: 'Sextile (60 deg)', angleDelta, tension: 'Spark', isHardAspect: false };
+  if (steps === 6) return { name: 'Opposition (180 deg)', angleDelta, tension: 'Friction', isHardAspect: true };
+  if (steps === 3) return { name: 'Square (90 deg)', angleDelta, tension: 'Friction', isHardAspect: true };
+  return { name: 'Quincunx (150 deg)', angleDelta, tension: 'Spark', isHardAspect: true };
 }
 
 function scoreMatch(primary: ZodiacSign, candidate: ZodiacSign, focus: FocusArea): number {
@@ -168,7 +169,7 @@ function formatDegInSign(lon: number): string {
   const normalized = ((lon % 360) + 360) % 360;
   const deg = (normalized % 30).toFixed(1);
   const signIdx = Math.floor(normalized / 30);
-  return `${deg}° ${SIGNS[signIdx]}`;
+  return `${deg} deg ${SIGNS[signIdx]}`;
 }
 
 function buildNarrative(
@@ -189,28 +190,28 @@ function buildNarrative(
   let timing = '';
 
   if (aspect.name.includes('Trine')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) share an effortless Trine (120°). Around ${targetDateLabel}, natural rapport makes ${focusLower} feel intuitive—especially when ${m1.ruler} and ${m2.ruler} reinforce the same goal.`;
-    strengths = `Because a Trine links compatible ${m1.element}/${m2.element} energies, ${primary} and ${target} fall into a comfortable rhythm quickly. ${focus} flows without needing to over-explain every move.`;
-    blindSpots = `The catch with a Trine (120°) isn't conflict—it's coasting. With little natural friction, both sides can avoid tough ${focusLower} conversations or assume the other person feels the same way without checking in.`;
+    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) share an effortless Trine (120 deg). Around ${targetDateLabel}, natural rapport makes ${focusLower} feel intuitive, especially when ${m1.ruler} and ${m2.ruler} reinforce the same goal.`;
+    strengths = `Because a Trine links compatible ${m1.element} and ${m2.element} energies, ${primary} and ${target} fall into a comfortable rhythm quickly. ${focus} flows without needing to over-explain every move.`;
+    blindSpots = `The catch with a Trine (120 deg) is not conflict, it is coasting. With little natural friction, both sides can avoid tough ${focusLower} conversations or assume the other person feels the same way without checking in.`;
   } else if (aspect.name.includes('Sextile')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) form a cooperative Sextile (60°). This angle sparks curiosity and momentum in ${focusLower}, with ${targetDateLabel} highlighting where small choices turn into bigger openings.`;
+    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) form a cooperative Sextile (60 deg). This angle sparks curiosity and momentum in ${focusLower}, with ${targetDateLabel} highlighting where small choices turn into bigger openings.`;
     strengths = `A Sextile rewards active engagement: ${m1.ruler} and ${m2.ruler} exchange ideas easily, keeping ${focusLower} playful, responsive, and adaptable when plans shift.`;
-    blindSpots = `Unlike a square or opposition, a Sextile (60°) brings opportunity rather than tension. The blind spot is passive drift—if neither ${primary} nor ${target} initiates around ${targetDateLabel}, momentum fades.`;
+    blindSpots = `Unlike a square or opposition, a Sextile (60 deg) brings opportunity rather than tension. The blind spot is passive drift: if neither ${primary} nor ${target} initiates around ${targetDateLabel}, momentum fades.`;
   } else if (aspect.name.includes('Conjunction')) {
-    teaser = `${primary} and ${target} fuse in a Conjunction (0°), amplifying ${m1.element} energy on both sides. By ${targetDateLabel}, ${focusLower} feels unmistakable, direct, and impossible to ignore.`;
+    teaser = `${primary} and ${target} fuse in a Conjunction (0 deg), amplifying ${m1.element} energy on both sides. By ${targetDateLabel}, ${focusLower} feels unmistakable, direct, and impossible to ignore.`;
     strengths = `Shared instincts and immediate recognition: both charts speak the same ${m1.element} language, making it easy to rally around the same priorities for ${focusLower}.`;
     blindSpots = `Too much of the same energy can turn into echo-chamber blind spots. Watch for overlapping stubbornness or mirroring each other's stress instead of balancing it.`;
   } else if (aspect.name.includes('Opposition')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) sit across the wheel in an Opposition (180°). Strong magnetic pull meets real perspective differences—especially in ${focusLower} around ${targetDateLabel}.`;
+    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) sit across the wheel in an Opposition (180 deg). Strong magnetic pull meets real perspective differences, especially in ${focusLower} around ${targetDateLabel}.`;
     strengths = `Complementary balance: what ${primary} overlooks, ${target} naturally sees. When handled consciously, this polarity creates lasting growth and undeniable chemistry.`;
-    blindSpots = `Active push-pull tension: under an Opposition (180°), one person can feel like the accelerator while the other hits the brakes. Name boundaries clearly before resentment builds.`;
+    blindSpots = `Active push-pull friction: under an Opposition (180 deg), one person can feel like the accelerator while the other hits the brakes. Name boundaries clearly before resentment builds.`;
   } else if (aspect.name.includes('Square')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) lock into a Square (90°), driving high-energy friction and fast growth. Around ${targetDateLabel}, ${focusLower} highlights where pace and priorities collide.`;
+    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) lock into a Square (90 deg), driving high-energy friction and fast growth. Around ${targetDateLabel}, ${focusLower} highlights where pace and priorities collide.`;
     strengths = `Zero boredom and strong catalyst energy. Squares push both signs out of comfort zones and sharpen clarity on what actually matters in ${focusLower}.`;
     blindSpots = `High-friction escalation: ${m1.modality} and ${m2.modality} instincts can clash head-on during stressful moments. Pause before reacting so momentum builds the bond instead of wearing it down.`;
   } else {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) connect via a Quincunx (150°), an intriguing off-axis angle that requires creative adjustment in ${focusLower} near ${targetDateLabel}.`;
-    strengths = `Because you don't default to the same script, staying curious keeps ${focusLower} fresh and teaches both charts unexpected perspective.`;
+    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) connect via a Quincunx (150 deg), an intriguing off-axis angle that requires creative adjustment in ${focusLower} near ${targetDateLabel}.`;
+    strengths = `Because you do not default to the same script, staying curious keeps ${focusLower} fresh and teaches both charts unexpected perspective.`;
     blindSpots = `Subtle misalignment: expectations can miss each other by a few degrees. Frequent, plain-language check-ins prevent small misunderstandings from stacking up.`;
   }
 
@@ -219,7 +220,7 @@ function buildNarrative(
     focus === 'Chemistry'
       ? `Momentum builds ${windowPhrase}: lead with direct, light-touch initiative rather than over-scripting the moment.`
       : focus === 'Communication'
-        ? `Key window ${windowPhrase}: keep messages concise and verify intent once—Mercury's current pace favors clarity over assumption.`
+        ? `Key window ${windowPhrase}: keep messages concise and verify intent once, as Mercury's current pace favors clarity over assumption.`
         : `Long-view signal ${windowPhrase}: test practical follow-through on one small shared commitment before making bigger promises.`;
 
   return { teaser, strengths, blindSpots, timing };
@@ -248,7 +249,6 @@ export function CompatibilityExplorerPage({
     profile?.subscription_status === 'monthly' ||
     Boolean(profile?.weekly_unlocked_until && new Date(profile.weekly_unlocked_until) > new Date());
 
-  // Always derive the active partner sign from mode so Best-Match, wheel, telemetry, and snapshot stay 100% synced
   const targetSign = useMemo(
     () => (mode === 'pair' ? partnerSign : computeBestMatch(primarySign, focus)),
     [mode, primarySign, partnerSign, focus],
@@ -274,35 +274,56 @@ export function CompatibilityExplorerPage({
     [primarySign, targetSign, focus, aspectInfo, targetDateLabel, dayOffset],
   );
 
+  // Scrubber-driven transit pulse (0..100) that responds to pair, focus, and dayOffset
+  const transitPulse = useMemo(() => {
+    const wave = Math.sin((dayOffset + SIGN_META[primarySign].index) * 0.45) * 14;
+    const base = compatibilityScore + wave;
+    return Math.max(35, Math.min(99, Math.round(base)));
+  }, [dayOffset, primarySign, compatibilityScore]);
+
   const telemetry = useMemo(() => {
-    const pairOffset = (SIGN_META[primarySign].index + SIGN_META[targetSign].index) * 0.15;
-    const sunLon = 267.4 + dayOffset * 1.01;
-    const moonLon = 38.2 + dayOffset * 13.18;
-    const mercuryLon = 259.1 + dayOffset * 1.25;
-    const venusLon = 224.6 + dayOffset * 1.12;
-    const marsLon = 158.3 + dayOffset * 0.42;
-
-    const matchCue = (body: string, idx: number) => {
-      const m1 = SIGN_META[primarySign];
-      const m2 = SIGN_META[targetSign];
-      if (body === 'Sun') return `${m1.ruler} ↔ ${m2.ruler}`;
-      if (body === 'Moon') return aspectInfo.isHardAspect ? 'Pacing check' : 'Synced tone';
-      if (body === 'Mercury') return m1.element === m2.element ? 'Direct flow' : 'Translate nuance';
-      if (body === 'Venus') return focus === 'Chemistry' ? 'Peak trigger' : 'Steady warmth';
-      return `${((pairOffset + idx * 1.3 + dayOffset * 0.4) % 9 + 1).toFixed(1)}° orb shift`;
-    };
-
-    return [
-      { body: 'Sun', lon: formatDegInSign(sunLon), motion: dayOffset > 0 ? `+${(dayOffset * 1.01).toFixed(1)}°` : 'Direct', house: matchCue('Sun', 1) },
-      { body: 'Moon', lon: formatDegInSign(moonLon), motion: dayOffset > 0 ? `+${(dayOffset * 13.18).toFixed(0)}°` : 'Fast Shift', house: matchCue('Moon', 2) },
-      { body: 'Mercury', lon: formatDegInSign(mercuryLon), motion: dayOffset > 0 ? `+${(dayOffset * 1.25).toFixed(1)}°` : 'Direct', house: matchCue('Mercury', 3) },
-      { body: 'Venus', lon: formatDegInSign(venusLon), motion: dayOffset > 0 ? `+${(dayOffset * 1.12).toFixed(1)}°` : 'Direct', house: matchCue('Venus', 4) },
-      { body: 'Mars', lon: formatDegInSign(marsLon), motion: dayOffset > 8 ? 'Rx Watch' : 'Direct', house: matchCue('Mars', 5) },
+    const pairSeed = (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11) % 360;
+    const bodies = [
+      { name: 'Sun', startLon: 267.4 + pairSeed * 0.05, rate: 1.01 },
+      { name: 'Moon', startLon: 38.2 + pairSeed * 0.25, rate: 13.18 },
+      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.08, rate: 1.25 },
+      { name: 'Venus', startLon: 224.6 + pairSeed * 0.07, rate: 1.12 },
+      { name: 'Mars', startLon: 158.3 + pairSeed * 0.04, rate: 0.42 },
     ];
-  }, [dayOffset, primarySign, targetSign, aspectInfo.isHardAspect, focus]);
+
+    return bodies.map((b, idx) => {
+      const shiftedLon = b.startLon + dayOffset * b.rate;
+      const deltaDeg = (dayOffset * b.rate).toFixed(1);
+      const motionLabel =
+        b.name === 'Mars' && dayOffset > 8
+          ? `Retrograde watch (${deltaDeg} deg)`
+          : dayOffset === 0
+            ? 'Direct baseline'
+            : `+${deltaDeg} deg shift`;
+
+      const pulseSignal =
+        b.name === 'Moon'
+          ? `Crosses ${((dayOffset * 13.18) % 360).toFixed(0)} deg arc`
+          : b.name === 'Venus'
+            ? `${focus} resonance ${transitPulse}%`
+            : `${SIGN_META[primarySign].ruler} / ${SIGN_META[targetSign].ruler} link #${idx + 1}`;
+
+      return {
+        body: b.name,
+        lon: formatDegInSign(shiftedLon),
+        motion: motionLabel,
+        house: pulseSignal,
+      };
+    });
+  }, [dayOffset, primarySign, targetSign, focus, transitPulse]);
 
   const handleAstrologerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isUnlocked) {
+      setPaywallOpen(true);
+      return;
+    }
+
     if (!astrologerQuestion.trim()) {
       setHandoffStatus('error');
       setHandoffMessage('Please enter a question for the astrologer before sending.');
@@ -315,7 +336,7 @@ export function CompatibilityExplorerPage({
     window.setTimeout(() => {
       setHandoffStatus('sent');
       setHandoffMessage(
-        `Queued ${primarySign} × ${targetSign} (${aspectInfo.name}, window ${targetDateLabel}) with your question.`,
+        `Sent ${primarySign} vs. ${targetSign} (${aspectInfo.name}, ${targetDateLabel}) to your astrologer queue.`,
       );
       setAstrologerQuestion('');
     }, 350);
@@ -441,7 +462,7 @@ export function CompatibilityExplorerPage({
                     Calculated Best Match
                   </label>
                   <div className="w-full rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 px-3.5 py-2.5 text-sm font-medium text-champagne-200">
-                    {targetSign} ({SIGN_META[targetSign].element} · {SIGN_META[targetSign].modality})
+                    {targetSign} ({SIGN_META[targetSign].element}, {SIGN_META[targetSign].modality})
                   </div>
                 </div>
               )}
@@ -477,7 +498,7 @@ export function CompatibilityExplorerPage({
                         key={item}
                         type="button"
                         onClick={() => setFocus(item)}
-                        className={`py-2 px-2 rounded-lg text-xs border transition-all ${
+                        className={`py-2 px-2 rounded-lg text-[11px] font-medium whitespace-nowrap border transition-all ${
                           focus === item
                             ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
                             : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
@@ -502,7 +523,7 @@ export function CompatibilityExplorerPage({
                       key={item}
                       type="button"
                       onClick={() => setFocus(item)}
-                      className={`py-2 px-3 rounded-xl text-xs border transition-all ${
+                      className={`py-2 px-3 rounded-xl text-xs font-medium whitespace-nowrap border transition-all ${
                         focus === item
                           ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
                           : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
@@ -539,18 +560,18 @@ export function CompatibilityExplorerPage({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-mono uppercase tracking-wider text-champagne-300">
-                  Live Chart Telemetry · {targetDateLabel}
+                  Live Chart Telemetry: {targetDateLabel} (+{dayOffset}d)
                 </p>
                 <h2 className="text-xl font-serif text-champagne-50 mt-0.5">
-                  {primarySign} × {targetSign}
+                  {primarySign} vs. {targetSign}
                 </h2>
               </div>
-              <span className="px-3 py-1 rounded-full text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200">
+              <span className="px-3 py-1 rounded-full text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200 whitespace-nowrap">
                 {aspectInfo.name}
               </span>
             </div>
 
-            {/* Labeled Zodiac Wheel & Aspect Readout */}
+            {/* Labeled Zodiac Wheel & Live Momentum Meter */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl bg-midnight-950/60 border border-white/[0.07] p-4">
               <svg viewBox="0 0 200 200" className="w-44 h-44 mx-auto">
                 <circle
@@ -604,8 +625,8 @@ export function CompatibilityExplorerPage({
                   );
                 })}
                 {(() => {
-                  const radA = (SIGN_META[primarySign].baseDegree * Math.PI) / 180;
-                  const radB = (SIGN_META[targetSign].baseDegree * Math.PI) / 180;
+                  const radA = ((SIGN_META[primarySign].baseDegree + dayOffset * 1.4) * Math.PI) / 180;
+                  const radB = ((SIGN_META[targetSign].baseDegree + dayOffset * 0.9) * Math.PI) / 180;
                   const x1 = 100 + 58 * Math.cos(radA);
                   const y1 = 100 + 58 * Math.sin(radA);
                   const x2 = 100 + 58 * Math.cos(radB);
@@ -628,7 +649,7 @@ export function CompatibilityExplorerPage({
                 })()}
               </svg>
 
-              <div className="space-y-2 text-xs">
+              <div className="space-y-2.5 text-xs">
                 <div className="flex justify-between text-slate-300">
                   <span>Primary Ruler:</span>
                   <span className="font-mono text-champagne-200">{SIGN_META[primarySign].ruler}</span>
@@ -645,6 +666,21 @@ export function CompatibilityExplorerPage({
                   <span>Resonance Index:</span>
                   <span className="font-mono text-champagne-300">{compatibilityScore}%</span>
                 </div>
+                <div className="pt-1 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                    <span className="inline-flex items-center gap-1">
+                      <Activity className="w-3 h-3 text-champagne-300" />
+                      Scrubbed Pulse (+{dayOffset}d)
+                    </span>
+                    <span className="text-champagne-200">{transitPulse}%</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-champagne-400 to-amber-300 transition-all duration-150"
+                      style={{ width: `${transitPulse}%` }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -655,8 +691,8 @@ export function CompatibilityExplorerPage({
                   <tr className="border-b border-white/[0.08] text-slate-400 font-mono">
                     <th className="py-1.5 pr-2">Body</th>
                     <th className="py-1.5 px-2">Sky Pos.</th>
-                    <th className="py-1.5 px-2">Motion</th>
-                    <th className="py-1.5 pl-2">Pair Signal</th>
+                    <th className="py-1.5 px-2">Shift</th>
+                    <th className="py-1.5 pl-2">Transit Link</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.05] text-slate-200">
@@ -680,17 +716,17 @@ export function CompatibilityExplorerPage({
             <div className="space-y-1.5 max-w-2xl">
               <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
                 <Heart className="w-3.5 h-3.5" />
-                Teaser &amp; {aspectInfo.tension} Hook
+                Teaser and {aspectInfo.tension} Hook
               </div>
               <h3 className="text-2xl font-serif text-champagne-50">
-                {primarySign} &amp; {targetSign} — {focus} Snapshot
+                {primarySign} and {targetSign}: {focus} Snapshot
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">{narrative.teaser}</p>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="px-3 py-1.5 rounded-lg text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200">
-                Angle: {aspectInfo.angleDelta}°
+                Angle: {aspectInfo.angleDelta} deg
               </span>
               <span className="px-3 py-1.5 rounded-lg text-xs font-mono bg-white/[0.04] border border-white/[0.1] text-slate-300">
                 Signal: {aspectInfo.tension}
@@ -704,11 +740,10 @@ export function CompatibilityExplorerPage({
                 <Lock className="w-5 h-5 text-champagne-300 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-medium text-champagne-50">
-                    Full Synastry Strengths, Blind Spots &amp; Timing Breakdown Locked
+                    Full Synastry Strengths, Blind Spots and Timing Breakdown Locked
                   </p>
                   <p className="text-xs text-slate-400 mt-1">
-                    Unlock this compatibility reading for <strong className="text-champagne-200">$4.99 one-time</strong>, or start a{' '}
-                    <strong className="text-champagne-200">7-day free trial → $9.99/mo</strong> for weekly reports and daily horoscopes.
+                    See what this alignment reveals about your connection, timing window, and next steps.
                   </p>
                 </div>
               </div>
@@ -719,7 +754,7 @@ export function CompatibilityExplorerPage({
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all flex-shrink-0"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Unlock Full Reading ($4.99 or 7-Day Free Trial)
+                Discover Full Reading
               </button>
             </div>
           ) : (
@@ -734,7 +769,7 @@ export function CompatibilityExplorerPage({
 
               <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-2">
                 <div className="text-xs font-mono uppercase text-champagne-300">
-                  {aspectInfo.isHardAspect ? 'Friction & Watchouts' : 'Blind Spots to Watch'}
+                  {aspectInfo.isHardAspect ? 'Friction and Watchouts' : 'Blind Spots to Watch'}
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">{narrative.blindSpots}</p>
               </div>
@@ -755,50 +790,63 @@ export function CompatibilityExplorerPage({
             <div>
               <h3 className="text-lg font-serif text-champagne-50">Astrologer Handoff</h3>
               <p className="text-xs text-slate-400">
-                Attach {primarySign} × {targetSign} ({aspectInfo.name}, window {targetDateLabel}) and
+                Attach {primarySign} vs. {targetSign} ({aspectInfo.name}, window {targetDateLabel}) and
                 ask a specific follow-up question.
               </p>
             </div>
             <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.1] text-champagne-200/90">
-              {isUnlocked ? 'Included with access' : 'Available after unlock'}
+              {isUnlocked ? 'Included with access' : 'Locked until reading unlocked'}
             </span>
           </div>
 
           <form onSubmit={handleAstrologerSubmit} className="space-y-3">
             <textarea
               rows={3}
+              disabled={!isUnlocked}
               value={astrologerQuestion}
               onChange={(e) => {
                 setAstrologerQuestion(e.target.value);
                 if (handoffStatus !== 'idle') setHandoffStatus('idle');
               }}
-              placeholder="What specific dynamic, date, or decision between these two charts do you want an astrologer to examine?"
-              className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] p-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50"
+              placeholder={
+                isUnlocked
+                  ? 'What specific dynamic, date, or decision between these two charts do you want an astrologer to examine?'
+                  : 'Unlock your reading first to send a custom question to an astrologer.'
+              }
+              className="w-full rounded-xl bg-midnight-950/80 border border-white/[0.12] p-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 disabled:opacity-50"
             />
             <div className="flex flex-wrap items-center justify-between gap-4">
-              {handoffStatus === 'sent' ? (
+              {isUnlocked && handoffStatus === 'sent' ? (
                 <p className="inline-flex items-center gap-1.5 text-xs text-champagne-300">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   {handoffMessage}
                 </p>
-              ) : handoffStatus === 'error' ? (
+              ) : isUnlocked && handoffStatus === 'error' ? (
                 <p className="text-xs text-red-400">{handoffMessage}</p>
               ) : (
                 <span className="text-xs text-slate-500">
-                  Includes selected signs, birth dates (if entered), and transit date.
+                  {isUnlocked
+                    ? 'Includes selected signs, birth dates (if entered), and transit date.'
+                    : 'Unlock access to enable astrologer submission.'}
                 </span>
               )}
               <button
                 type="submit"
-                disabled={handoffStatus === 'submitting'}
+                disabled={isUnlocked && handoffStatus === 'submitting'}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.06] border border-champagne-400/30 text-xs font-medium text-champagne-100 hover:bg-white/[0.1] transition-all disabled:opacity-50"
               >
                 {handoffStatus === 'submitting' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-champagne-300" />
-                ) : (
+                ) : isUnlocked ? (
                   <Send className="w-3.5 h-3.5 text-champagne-300" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5 text-champagne-300" />
                 )}
-                {handoffStatus === 'submitting' ? 'Sending...' : 'Send to Astrologer'}
+                {!isUnlocked
+                  ? 'Unlock to Send'
+                  : handoffStatus === 'submitting'
+                    ? 'Sending...'
+                    : 'Send to Astrologer'}
               </button>
             </div>
           </form>
