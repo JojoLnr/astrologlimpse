@@ -87,7 +87,7 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
               Choose How You Want to Continue
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Pay now with your email and connect or sign up for your account right after.
+              Pay now or start a 3-day free trial with your email, then connect your account right after.
             </p>
           </div>
 
@@ -107,7 +107,6 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Single Purchase */}
             <div className="rounded-xl border border-white/[0.12] bg-white/[0.02] p-4 flex flex-col justify-between space-y-4">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -144,7 +143,6 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
               </button>
             </div>
 
-            {/* Monthly Membership */}
             <div className="rounded-xl border border-champagne-400/35 bg-gradient-to-b from-champagne-400/[0.1] to-transparent p-4 flex flex-col justify-between space-y-4">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -153,12 +151,12 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
                     Full Membership
                   </span>
                   <div className="text-right">
-                    <span className="text-xl font-serif text-champagne-50">$0.99</span>
-                    <span className="block text-[10px] text-slate-400">7 days, then $9.99/mo</span>
+                    <span className="text-xl font-serif text-champagne-50">Free</span>
+                    <span className="block text-[10px] text-slate-400">3 days, then $9.99/mo</span>
                   </div>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  $0.99 for 7 days, then $9.99/month. Cancel anytime.
+                  Subscribe and get it for free for 3 days, then $9.99/month. Cancel anytime.
                 </p>
                 <ul className="space-y-1.5 text-xs text-slate-200 pt-1">
                   <li className="flex items-center gap-2">
@@ -187,7 +185,7 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
                     <Loader2 className="w-3.5 h-3.5 animate-spin" /> Redirecting...
                   </span>
                 ) : (
-                  'Start for $0.99'
+                  'Subscribe and get it for free'
                 )}
               </button>
             </div>
