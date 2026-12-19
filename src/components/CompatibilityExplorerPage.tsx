@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
   Calendar,
+  ChevronDown,
   Compass,
-  Heart,
   Lock,
   Orbit,
   Sparkles,
@@ -75,6 +75,15 @@ const SIGN_META: Record<
   Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', freq: 1.9 },
 };
 
+function parseDateSeed(dateStr: string): number {
+  if (!dateStr) return 0;
+  let sum = 0;
+  for (let i = 0; i < dateStr.length; i += 1) {
+    sum += dateStr.charCodeAt(i) * (i + 1);
+  }
+  return sum % 31;
+}
+
 function getAspectBetween(a: ZodiacSign, b: ZodiacSign): {
   name: string;
   angleDelta: number;
@@ -95,7 +104,12 @@ function getAspectBetween(a: ZodiacSign, b: ZodiacSign): {
   return { name: 'Quincunx (150 deg)', angleDelta, tension: 'Spark', isHardAspect: true };
 }
 
-function scoreMatch(primary: ZodiacSign, candidate: ZodiacSign, focus: FocusArea): number {
+function scoreMatch(
+  primary: ZodiacSign,
+  candidate: ZodiacSign,
+  focus: FocusArea,
+  birthShift: number,
+): number {
   const m1 = SIGN_META[primary];
   const m2 = SIGN_META[candidate];
   const aspect = getAspectBetween(primary, candidate);
@@ -130,16 +144,24 @@ function scoreMatch(primary: ZodiacSign, candidate: ZodiacSign, focus: FocusArea
   }
 
   if (aspect.tension === 'Friction') score -= 6;
+  if (birthShift > 0) {
+    score += ((birthShift % 7) - 3) * 2;
+  }
+
   return Math.max(45, Math.min(97, score));
 }
 
-function computeBestMatch(primary: ZodiacSign, focus: FocusArea): ZodiacSign {
+function computeBestMatch(
+  primary: ZodiacSign,
+  focus: FocusArea,
+  birthShift: number,
+): ZodiacSign {
   let bestSign: ZodiacSign = primary;
   let bestScore = -1;
 
   for (const sign of SIGNS) {
     if (sign === primary) continue;
-    const s = scoreMatch(primary, sign, focus);
+    const s = scoreMatch(primary, sign, focus, birthShift);
     if (s > bestScore) {
       bestScore = s;
       bestSign = sign;
@@ -162,51 +184,40 @@ function buildNarrative(
   aspect: ReturnType<typeof getAspectBetween>,
   targetDateLabel: string,
   dayOffset: number,
+  birthNote: string,
 ) {
   const m1 = SIGN_META[primary];
   const m2 = SIGN_META[target];
   const focusLower = focus.toLowerCase();
 
-  let teaser = '';
   let strengths = '';
   let blindSpots = '';
   let timing = '';
 
   if (aspect.name.includes('Trine')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) share an effortless Trine (120 deg). Around ${targetDateLabel}, natural rapport makes ${focusLower} feel intuitive, especially when ${m1.ruler} and ${m2.ruler} reinforce the same goal.`;
-    strengths = `Because a Trine links compatible ${m1.element} and ${m2.element} energies, ${primary} and ${target} fall into a comfortable rhythm quickly. ${focus} flows without needing to over-explain every move.`;
-    blindSpots = `The catch with a Trine (120 deg) is coasting. With little natural friction, both sides can avoid tough ${focusLower} conversations or assume alignment without checking in.`;
+    strengths = `Because a Trine links compatible ${m1.element} and ${m2.element} energies, ${primary} and ${target} fall into a comfortable rhythm quickly${birthNote}.`;
+    blindSpots = `The catch with a Trine (120 deg) is coasting: both sides can avoid tough ${focusLower} check-ins.`;
   } else if (aspect.name.includes('Sextile')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) form a cooperative Sextile (60 deg). This angle sparks curiosity and momentum in ${focusLower}, with ${targetDateLabel} highlighting where small choices turn into bigger openings.`;
-    strengths = `A Sextile rewards active engagement: ${m1.ruler} and ${m2.ruler} exchange ideas easily, keeping ${focusLower} playful, responsive, and adaptable.`;
-    blindSpots = `The blind spot is passive drift: if neither ${primary} nor ${target} initiates around ${targetDateLabel}, momentum fades.`;
+    strengths = `A Sextile rewards active engagement: ${m1.ruler} and ${m2.ruler} keep ${focusLower} responsive and adaptable${birthNote}.`;
+    blindSpots = `Passive drift: if neither ${primary} nor ${target} initiates around ${targetDateLabel}, momentum fades.`;
   } else if (aspect.name.includes('Conjunction')) {
-    teaser = `${primary} and ${target} fuse in a Conjunction (0 deg), amplifying ${m1.element} energy on both sides. By ${targetDateLabel}, ${focusLower} feels unmistakable and direct.`;
-    strengths = `Shared instincts and immediate recognition: both charts speak the same ${m1.element} language.`;
-    blindSpots = `Too much of the same energy can turn into echo-chamber blind spots or mirrored stress.`;
+    strengths = `Shared instincts and immediate recognition across ${m1.element} energy${birthNote}.`;
+    blindSpots = `Echo-chamber blind spots or mirrored stress when pacing gets tight.`;
   } else if (aspect.name.includes('Opposition')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) sit across the wheel in an Opposition (180 deg). Strong magnetic pull meets real perspective differences around ${targetDateLabel}.`;
-    strengths = `Complementary balance: what ${primary} overlooks, ${target} naturally sees.`;
-    blindSpots = `Active push-pull friction: name boundaries clearly before resentment builds.`;
+    strengths = `Complementary balance: what ${primary} overlooks, ${target} naturally sees${birthNote}.`;
+    blindSpots = `Active push-pull friction: set clear boundaries early.`;
   } else if (aspect.name.includes('Square')) {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) lock into a Square (90 deg), driving high-energy friction and fast growth around ${targetDateLabel}.`;
-    strengths = `Strong catalyst energy that sharpens clarity on what matters in ${focusLower}.`;
-    blindSpots = `High-friction escalation: pause before reacting so momentum builds the bond.`;
+    strengths = `Strong catalyst energy that sharpens clarity on ${focusLower}${birthNote}.`;
+    blindSpots = `High-friction escalation: pause before reacting.`;
   } else {
-    teaser = `${primary} (${m1.element}) and ${target} (${m2.element}) connect via a Quincunx (150 deg), an off-axis angle requiring creative adjustment near ${targetDateLabel}.`;
-    strengths = `Staying curious keeps ${focusLower} fresh and brings unexpected perspective.`;
-    blindSpots = `Subtle misalignment: quick, plain-language check-ins prevent small misses.`;
+    strengths = `Off-axis curiosity keeps ${focusLower} fresh${birthNote}.`;
+    blindSpots = `Subtle misalignment: quick check-ins prevent small misses.`;
   }
 
   const windowPhrase = dayOffset === 0 ? 'today' : `on day +${dayOffset} (${targetDateLabel})`;
-  timing =
-    focus === 'Chemistry'
-      ? `Momentum builds ${windowPhrase}: lead with direct, light-touch initiative.`
-      : focus === 'Communication'
-        ? `Key window ${windowPhrase}: keep messages concise and verify intent once.`
-        : `Long-view signal ${windowPhrase}: test practical follow-through on one small commitment.`;
+  timing = `Key window ${windowPhrase} for ${focusLower}.`;
 
-  return { teaser, strengths, blindSpots, timing };
+  return { strengths, blindSpots, timing };
 }
 
 export function CompatibilityExplorerPage({
@@ -224,18 +235,38 @@ export function CompatibilityExplorerPage({
   const [dayOffset, setDayOffset] = useState<number>(0);
   const [paywallOpen, setPaywallOpen] = useState(false);
 
+  const [revealedCount, setRevealedCount] = useState<number>(1);
+
   const isUnlocked =
     profile?.subscription_status === 'monthly' ||
     Boolean(profile?.weekly_unlocked_until && new Date(profile.weekly_unlocked_until) > new Date());
 
+  const birthShift = useMemo(
+    () => (parseDateSeed(primaryBirthDate) + parseDateSeed(partnerBirthDate)) % 24,
+    [primaryBirthDate, partnerBirthDate],
+  );
+
+  const birthNote = useMemo(() => {
+    if (primaryBirthDate && partnerBirthDate) {
+      return ` (tuned with birth dates ${primaryBirthDate} and ${partnerBirthDate})`;
+    }
+    if (primaryBirthDate) {
+      return ` (tuned with birth date ${primaryBirthDate})`;
+    }
+    if (partnerBirthDate) {
+      return ` (tuned with second birth date ${partnerBirthDate})`;
+    }
+    return '';
+  }, [primaryBirthDate, partnerBirthDate]);
+
   const targetSign = useMemo(
-    () => (mode === 'pair' ? partnerSign : computeBestMatch(primarySign, focus)),
-    [mode, primarySign, partnerSign, focus],
+    () => (mode === 'pair' ? partnerSign : computeBestMatch(primarySign, focus, birthShift)),
+    [mode, primarySign, partnerSign, focus, birthShift],
   );
 
   const compatibilityScore = useMemo(
-    () => scoreMatch(primarySign, targetSign, focus),
-    [primarySign, targetSign, focus],
+    () => scoreMatch(primarySign, targetSign, focus, birthShift),
+    [primarySign, targetSign, focus, birthShift],
   );
 
   const aspectInfo = useMemo(
@@ -252,12 +283,12 @@ export function CompatibilityExplorerPage({
       const shortWeekday = dateObj.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
       const rawPulse =
         compatibilityScore +
-        Math.sin((idx + SIGN_META[primarySign].index) * 0.7) * 16 +
+        Math.sin((idx + SIGN_META[primarySign].index + birthShift * 0.2) * 0.7) * 16 +
         Math.cos((idx - SIGN_META[targetSign].index) * 0.45) * 9;
       const intensity = Math.max(30, Math.min(99, Math.round(rawPulse)));
       return { offset: idx, iso, dayNum, shortWeekday, intensity };
     });
-  }, [compatibilityScore, primarySign, targetSign]);
+  }, [compatibilityScore, primarySign, targetSign, birthShift]);
 
   const safeOffset = Math.max(0, Math.min(dayOffset, calendarDays.length - 1));
   const activeDay = calendarDays[safeOffset];
@@ -265,14 +296,23 @@ export function CompatibilityExplorerPage({
   const transitPulse = activeDay.intensity;
 
   const narrative = useMemo(
-    () => buildNarrative(primarySign, targetSign, focus, aspectInfo, targetDateLabel, dayOffset),
-    [primarySign, targetSign, focus, aspectInfo, targetDateLabel, dayOffset],
+    () =>
+      buildNarrative(
+        primarySign,
+        targetSign,
+        focus,
+        aspectInfo,
+        targetDateLabel,
+        safeOffset,
+        birthNote,
+      ),
+    [primarySign, targetSign, focus, aspectInfo, targetDateLabel, safeOffset, birthNote],
   );
 
   const wavePath = useMemo(() => {
     const f1 = SIGN_META[primarySign].freq;
     const f2 = SIGN_META[targetSign].freq;
-    const phase = dayOffset * 0.4;
+    const phase = safeOffset * 0.4 + birthShift * 0.12;
     const points: string[] = [];
     for (let x = 0; x <= 320; x += 5) {
       const t = (x / 320) * Math.PI * 4;
@@ -284,11 +324,11 @@ export function CompatibilityExplorerPage({
       points.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
     }
     return points.join(' ');
-  }, [primarySign, targetSign, dayOffset, transitPulse]);
+  }, [primarySign, targetSign, safeOffset, birthShift, transitPulse]);
 
   const harmonicPath = useMemo(() => {
     const f1 = SIGN_META[primarySign].freq;
-    const phase = dayOffset * 0.6;
+    const phase = safeOffset * 0.6 + birthShift * 0.15;
     const points: string[] = [];
     for (let x = 0; x <= 320; x += 5) {
       const t = (x / 320) * Math.PI * 4;
@@ -297,29 +337,46 @@ export function CompatibilityExplorerPage({
       points.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
     }
     return points.join(' ');
-  }, [primarySign, dayOffset, transitPulse]);
+  }, [primarySign, safeOffset, birthShift, transitPulse]);
 
   const telemetry = useMemo(() => {
-    const pairSeed = (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11) % 360;
+    const pairSeed =
+      (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
     const bodies = [
-      { name: 'Sun', startLon: 267.4 + pairSeed * 0.05, rate: 1.01 },
-      { name: 'Moon', startLon: 38.2 + pairSeed * 0.25, rate: 13.18 },
-      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.08, rate: 1.25 },
-      { name: 'Venus', startLon: 224.6 + pairSeed * 0.07, rate: 1.12 },
-      { name: 'Mars', startLon: 158.3 + pairSeed * 0.04, rate: 0.42 },
+      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.01 },
+      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18 },
+      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.25 },
+      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.12 },
+      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: 0.42 },
     ];
 
     return bodies.map((b) => {
-      const shiftedLon = b.startLon + dayOffset * b.rate;
-      const deltaDeg = (dayOffset * b.rate).toFixed(1);
+      const shiftedLon = b.startLon + safeOffset * b.rate;
+      const deltaDeg = (safeOffset * b.rate + birthShift * 0.4).toFixed(1);
       return {
         body: b.name,
         lon: formatDegInSign(shiftedLon),
-        motion: dayOffset === 0 ? 'Day 1' : `+${deltaDeg} deg`,
+        motion: safeOffset === 0 && birthShift === 0 ? 'Day 1' : `+${deltaDeg} deg`,
         house: `${focus} ${transitPulse}%`,
       };
     });
-  }, [dayOffset, primarySign, targetSign, focus, transitPulse]);
+  }, [safeOffset, primarySign, targetSign, birthShift, focus, transitPulse]);
+
+  useEffect(() => {
+    if (revealedCount <= 1 || revealedCount >= telemetry.length) return;
+    const timer = window.setTimeout(() => {
+      setRevealedCount((prev) => Math.min(telemetry.length, prev + 1));
+    }, 140);
+    return () => window.clearTimeout(timer);
+  }, [revealedCount, telemetry.length]);
+
+  const handleExpandNext = () => {
+    if (revealedCount < telemetry.length) {
+      setRevealedCount((prev) => Math.min(telemetry.length, prev + 1));
+    } else {
+      setRevealedCount(1);
+    }
+  };
 
   return (
     <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-x-hidden pb-14">
@@ -327,7 +384,6 @@ export function CompatibilityExplorerPage({
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[360px] bg-champagne-400/[0.04] rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
-        {/* Top bar */}
         <header className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
           <button
             type="button"
@@ -353,7 +409,6 @@ export function CompatibilityExplorerPage({
           </div>
         </header>
 
-        {/* Compact Hero */}
         <section className="text-center max-w-2xl mx-auto space-y-2">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/[0.08] border border-champagne-400/20">
             <Orbit className="w-3.5 h-3.5 text-champagne-300" />
@@ -366,9 +421,7 @@ export function CompatibilityExplorerPage({
           </h1>
         </section>
 
-        {/* Controls + Telemetry Grid */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Left: Mode Switcher, Inputs & 7-Day Calendar */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 space-y-4">
             <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] p-1">
               <button
@@ -522,7 +575,6 @@ export function CompatibilityExplorerPage({
               </div>
             )}
 
-            {/* 7-Day Transit Calendar */}
             <div className="pt-2 border-t border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="inline-flex items-center gap-1.5 text-slate-400 uppercase tracking-wider">
@@ -530,13 +582,13 @@ export function CompatibilityExplorerPage({
                   7-Day Calendar
                 </span>
                 <span className="text-champagne-300">
-                  {targetDateLabel} (Day {dayOffset + 1}/7)
+                  {targetDateLabel} (Day {safeOffset + 1}/7)
                 </span>
               </div>
 
               <div className="grid grid-cols-7 gap-1.5">
                 {calendarDays.map((d) => {
-                  const isSelected = d.offset === dayOffset;
+                  const isSelected = d.offset === safeOffset;
                   return (
                     <button
                       key={d.iso}
@@ -561,7 +613,6 @@ export function CompatibilityExplorerPage({
             </div>
           </div>
 
-          {/* Right: Harmonic Wave Telemetry + Planetary Table */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -618,7 +669,7 @@ export function CompatibilityExplorerPage({
                   strokeWidth="2.5"
                 />
                 <circle
-                  cx={((dayOffset / 6) * 280 + 20).toFixed(1)}
+                  cx={((safeOffset / 6) * 280 + 20).toFixed(1)}
                   cy="60"
                   r={4 + (transitPulse / 100) * 5}
                   fill="#f5ede0"
@@ -642,67 +693,61 @@ export function CompatibilityExplorerPage({
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-white/[0.08] text-slate-400 font-mono">
-                    <th className="py-1 pr-2">Body</th>
-                    <th className="py-1 px-2">Sky Pos.</th>
-                    <th className="py-1 px-2">Shift</th>
-                    <th className="py-1 pl-2">Pulse</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.05] text-slate-200">
-                  {telemetry.map((row) => (
-                    <tr key={row.body}>
-                      <td className="py-1 pr-2 font-medium text-champagne-100">{row.body}</td>
-                      <td className="py-1 px-2 font-mono">{row.lon}</td>
-                      <td className="py-1 px-2 text-champagne-300/90 font-mono">{row.motion}</td>
-                      <td className="py-1 pl-2 text-slate-300">{row.house}</td>
+            {/* Single-row default + staggered down-arrow expansion */}
+            <div className="space-y-1">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-white/[0.08] text-slate-400 font-mono">
+                      <th className="py-1 pr-2">Body</th>
+                      <th className="py-1 px-2">Sky Pos.</th>
+                      <th className="py-1 px-2">Shift</th>
+                      <th className="py-1 pl-2">Pulse</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05] text-slate-200">
+                    {telemetry.slice(0, revealedCount).map((row) => (
+                      <tr
+                        key={row.body}
+                        className="transition-all duration-300 ease-out"
+                      >
+                        <td className="py-1.5 pr-2 font-medium text-champagne-100">{row.body}</td>
+                        <td className="py-1.5 px-2 font-mono">{row.lon}</td>
+                        <td className="py-1.5 px-2 text-champagne-300/90 font-mono">{row.motion}</td>
+                        <td className="py-1.5 pl-2 text-slate-300">{row.house}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={handleExpandNext}
+                  aria-label="Expand telemetry rows"
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-mono text-champagne-200 hover:bg-white/[0.05] transition-colors"
+                >
+                  <ChevronDown
+                    className={`w-4 h-4 text-champagne-300 transition-transform duration-300 ${
+                      revealedCount >= telemetry.length ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Teaser + Gate / Unlocked Breakdown */}
-        <section className="rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 backdrop-blur-xl p-5 sm:p-7 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-champagne-300">
-                <Heart className="w-3.5 h-3.5" />
-                {aspectInfo.tension} Hook
-              </div>
-              <h3 className="text-xl sm:text-2xl font-serif text-champagne-50">
-                {primarySign} and {targetSign}: {focus} Snapshot
-              </h3>
-              <p className="text-sm text-slate-300 leading-relaxed">{narrative.teaser}</p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200">
-                {aspectInfo.angleDelta} deg
-              </span>
-              <span className="px-2.5 py-1 rounded-lg text-xs font-mono bg-white/[0.04] border border-white/[0.1] text-slate-300">
-                {aspectInfo.tension}
-              </span>
-            </div>
-          </div>
-
+        {/* Simplified Bottom Section */}
+        <section className="rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 backdrop-blur-xl p-5 sm:p-6">
           {!isUnlocked ? (
-            <div className="rounded-xl border border-champagne-400/25 bg-midnight-950/75 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <Lock className="w-5 h-5 text-champagne-300 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-medium text-champagne-50">
-                    Full Strengths, Blind Spots and Timing Locked
-                  </p>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Open the payment options to see your full breakdown and membership details.
-                  </p>
-                </div>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Lock className="w-5 h-5 text-champagne-300 flex-shrink-0" />
+                <p className="text-sm text-champagne-50">
+                  You need to continue to know what this all means.
+                </p>
               </div>
 
               <button
@@ -745,7 +790,7 @@ export function CompatibilityExplorerPage({
       <PaywallModal
         open={paywallOpen}
         onClose={() => setPaywallOpen(false)}
-        readingToken={`compat_${primarySign.toLowerCase()}_${targetSign.toLowerCase()}_${dayOffset}d`}
+        readingToken={`compat_${primarySign.toLowerCase()}_${targetSign.toLowerCase()}_${safeOffset}d`}
       />
     </div>
   );
