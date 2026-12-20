@@ -151,10 +151,10 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
                     <span className="text-3xl font-serif font-medium text-champagne-50">
                       Free
                     </span>
-                    <span className="text-xs text-slate-400">3 days, then $9.99/mo</span>
+                    <span className="text-xs text-slate-400">3-day free trial</span>
                   </div>
                   <p className="text-xs text-slate-300">
-                    Subscribe and get it for free for 3 days, then $9.99/month. Cancel anytime.
+                    Start with a 3-day free trial and explore the full report experience. Cancel anytime.
                   </p>
                   <ul className="space-y-1 text-xs text-slate-200 pt-0.5">
                     <li className="flex items-center gap-2">
