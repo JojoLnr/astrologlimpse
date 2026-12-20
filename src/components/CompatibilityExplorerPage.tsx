@@ -81,28 +81,45 @@ const SIGN_META: Record<
   Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', glyph: 'Pi', dateRange: 'Feb 19 - Mar 20', sampleDob: '1995-03-06' },
 };
 
+// Irregularly scattered star dots across the full 360x224 diagram box
 const DIAGRAM_STARS = [
-  { cx: 18, cy: 20, r: 1.7, opacity: 0.95 },
-  { cx: 64, cy: 12, r: 1.2, opacity: 0.8 },
-  { cx: 162, cy: 14, r: 1.5, opacity: 0.85 },
-  { cx: 206, cy: 24, r: 1.8, opacity: 0.95 },
-  { cx: 214, cy: 112, r: 1.3, opacity: 0.75 },
-  { cx: 202, cy: 196, r: 1.7, opacity: 0.9 },
-  { cx: 152, cy: 210, r: 1.2, opacity: 0.8 },
-  { cx: 68, cy: 208, r: 1.4, opacity: 0.85 },
-  { cx: 20, cy: 194, r: 1.8, opacity: 0.95 },
-  { cx: 8, cy: 108, r: 1.3, opacity: 0.8 },
-  { cx: 38, cy: 56, r: 1.1, opacity: 0.75 },
-  { cx: 184, cy: 60, r: 1.1, opacity: 0.75 },
+  { cx: 14, cy: 19, r: 1.5, opacity: 0.85 },
+  { cx: 47, cy: 9, r: 1.1, opacity: 0.7 },
+  { cx: 93, cy: 27, r: 1.7, opacity: 0.9 },
+  { cx: 141, cy: 11, r: 1.2, opacity: 0.75 },
+  { cx: 218, cy: 16, r: 1.6, opacity: 0.85 },
+  { cx: 274, cy: 33, r: 1.1, opacity: 0.7 },
+  { cx: 338, cy: 14, r: 1.8, opacity: 0.95 },
+  { cx: 351, cy: 68, r: 1.2, opacity: 0.8 },
+  { cx: 292, cy: 94, r: 1.5, opacity: 0.85 },
+  { cx: 344, cy: 149, r: 1.7, opacity: 0.9 },
+  { cx: 312, cy: 204, r: 1.2, opacity: 0.75 },
+  { cx: 249, cy: 191, r: 1.4, opacity: 0.85 },
+  { cx: 187, cy: 212, r: 1.6, opacity: 0.9 },
+  { cx: 116, cy: 197, r: 1.1, opacity: 0.75 },
+  { cx: 58, cy: 211, r: 1.7, opacity: 0.9 },
+  { cx: 19, cy: 163, r: 1.3, opacity: 0.8 },
+  { cx: 41, cy: 118, r: 1.1, opacity: 0.7 },
+  { cx: 9, cy: 76, r: 1.5, opacity: 0.85 },
 ];
 
-const BODY_COLORS: Record<string, string> = {
-  Sun: '#f5d08a',
-  Moon: '#38bdf8',
-  Mercury: '#a78bfa',
-  Venus: '#f472b6',
-  Mars: '#fb7185',
-};
+const BODY_POOL: {
+  name: string;
+  color: string;
+  startLon: number;
+  rate: number;
+  baseAlign: number;
+  phase: number;
+  retro?: boolean;
+}[] = [
+  { name: 'Sun', color: '#f59e0b', startLon: 267.4, rate: 1.02, baseAlign: 76, phase: 0.4 },
+  { name: 'Moon', color: '#38bdf8', startLon: 38.2, rate: 13.18, baseAlign: 84, phase: 1.6 },
+  { name: 'Mercury', color: '#a78bfa', startLon: 259.1, rate: 1.35, baseAlign: 70, phase: 2.5 },
+  { name: 'Venus', color: '#f472b6', startLon: 224.6, rate: 1.18, baseAlign: 80, phase: 3.4 },
+  { name: 'Mars', color: '#fb7185', startLon: 158.3, rate: -0.45, baseAlign: 65, phase: 4.3, retro: true },
+  { name: 'Jupiter', color: '#34d399', startLon: 94.0, rate: 0.14, baseAlign: 78, phase: 5.1 },
+  { name: 'Saturn', color: '#60a5fa', startLon: 318.5, rate: 0.08, baseAlign: 72, phase: 2.0 },
+];
 
 const LUNAR_PHASES = [
   'Waxing Gibbous',
@@ -411,21 +428,18 @@ export function CompatibilityExplorerPage({
     [primarySign, targetSign, focus, aspectInfo, targetDateLabel, safeOffset, birthNote],
   );
 
+  // Sign-specific selection of 5 transit bodies so different signs feature distinct bodies
   const transitPlanets = useMemo(() => {
     const pairSeed =
       (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
+    const startIdx = (SIGN_META[primarySign].index + SIGN_META[targetSign].index) % BODY_POOL.length;
+    const picked = Array.from({ length: 5 }, (_, k) => BODY_POOL[(startIdx + k) % BODY_POOL.length]);
+    const radii = [68, 57, 46, 35, 24];
+    const dotSizes = [5.0, 5.2, 4.3, 4.4, 4.2];
 
-    const specs = [
-      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.02, radius: 74, rDot: 5.2, baseAlign: 76, phase: 0.4, retro: false },
-      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18, radius: 62, rDot: 5.5, baseAlign: 84, phase: 1.6, retro: false },
-      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.35, radius: 50, rDot: 4.3, baseAlign: 70, phase: 2.5, retro: false },
-      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.18, radius: 38, rDot: 4.5, baseAlign: 80, phase: 3.4, retro: false },
-      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: -0.45, radius: 26, rDot: 4.2, baseAlign: 65, phase: 4.3, retro: true },
-    ];
-
-    return specs.map((b, bIdx) => {
-      const currentLon = b.startLon + safeOffset * b.rate;
-      const animatedLon = b.startLon + animatedOffset * b.rate;
+    return picked.map((b, bIdx) => {
+      const currentLon = b.startLon + pairSeed * 0.12 + safeOffset * b.rate;
+      const animatedLon = b.startLon + pairSeed * 0.12 + animatedOffset * b.rate;
       const moveDeg = ((safeOffset + 1) * b.rate).toFixed(1);
       const signedMove = b.rate >= 0 ? `+${moveDeg} deg` : `${moveDeg} deg`;
       const wave = Math.sin((safeOffset + 1) * 1.2 + b.phase + (pairSeed % 13) * 0.15) * 16;
@@ -433,13 +447,13 @@ export function CompatibilityExplorerPage({
 
       return {
         body: b.name,
-        color: BODY_COLORS[b.name] || '#e6c88a',
+        color: b.color,
         lon: formatDegInSign(currentLon),
         rawLon: currentLon,
         animatedLon,
         motion: b.retro ? `${signedMove} (Rx)` : signedMove,
-        radius: b.radius,
-        rDot: b.rDot,
+        radius: radii[bIdx],
+        rDot: dotSizes[bIdx],
         alignScore,
         index: bIdx,
       };
@@ -447,7 +461,13 @@ export function CompatibilityExplorerPage({
   }, [safeOffset, animatedOffset, primarySign, targetSign, birthShift]);
 
   const activePlanet =
-    transitPlanets.find((p) => p.body === selectedBody) || transitPlanets[1];
+    transitPlanets.find((p) => p.body === selectedBody) || transitPlanets[0];
+
+  useEffect(() => {
+    if (!transitPlanets.some((p) => p.body === selectedBody)) {
+      setSelectedBody(transitPlanets[0].body);
+    }
+  }, [transitPlanets, selectedBody]);
 
   useEffect(() => {
     if (revealedCount <= 1 || revealedCount >= transitPlanets.length) return;
@@ -465,19 +485,20 @@ export function CompatibilityExplorerPage({
     }
   };
 
-  const cx = 112;
+  // Wider diagram box (360x224) so subtle leader lines reach side labels cleanly
+  const cx = 180;
   const cy = 112;
-  const outerR = 88;
-  const signLabelR = 98;
+  const outerR = 76;
+  const signLabelR = 85;
   const toRadClockwise = (deg: number) => ((deg - 90) * Math.PI) / 180;
 
   const primaryFixedDeg = SIGN_META[primarySign].index * 30 + 15;
   const targetFixedDeg = SIGN_META[targetSign].index * 30 + 15;
 
-  const pAnchorX = cx + Math.cos(toRadClockwise(primaryFixedDeg)) * (outerR - 6);
-  const pAnchorY = cy + Math.sin(toRadClockwise(primaryFixedDeg)) * (outerR - 6);
-  const tAnchorX = cx + Math.cos(toRadClockwise(targetFixedDeg)) * (outerR - 6);
-  const tAnchorY = cy + Math.sin(toRadClockwise(targetFixedDeg)) * (outerR - 6);
+  const pAnchorX = cx + Math.cos(toRadClockwise(primaryFixedDeg)) * (outerR - 5);
+  const pAnchorY = cy + Math.sin(toRadClockwise(primaryFixedDeg)) * (outerR - 5);
+  const tAnchorX = cx + Math.cos(toRadClockwise(targetFixedDeg)) * (outerR - 5);
+  const tAnchorY = cy + Math.sin(toRadClockwise(targetFixedDeg)) * (outerR - 5);
 
   const activePlanetRad = toRadClockwise(activePlanet.animatedLon);
   const activePlanetX = cx + Math.cos(activePlanetRad) * activePlanet.radius;
@@ -489,14 +510,24 @@ export function CompatibilityExplorerPage({
       0.3 +
     animatedOffset * 13.18;
   const moonTrackRad = toRadClockwise(moonLonAnimated);
-  const moonTrackX = cx + Math.cos(moonTrackRad) * 81;
-  const moonTrackY = cy + Math.sin(moonTrackRad) * 81;
+  const moonTrackX = cx + Math.cos(moonTrackRad) * 72;
+  const moonTrackY = cy + Math.sin(moonTrackRad) * 72;
   const lunarPhaseLabel = LUNAR_PHASES[safeOffset % LUNAR_PHASES.length];
 
   const sweepDeg = -120 + animatedOffset * 40;
   const sweepRad = (sweepDeg * Math.PI) / 180;
-  const sweepX = cx + Math.cos(sweepRad) * 80;
-  const sweepY = cy + Math.sin(sweepRad) * 80;
+  const sweepX = cx + Math.cos(sweepRad) * 71;
+  const sweepY = cy + Math.sin(sweepRad) * 71;
+
+  // Callout labels on left & right edges with subtle leader lines
+  const leftCallouts = [
+    { label: `${primarySign} (${primaryFixedDeg} deg)`, x: pAnchorX, y: pAnchorY, lx: 58, ty: 44 },
+    { label: `Moon (${lunarPhaseLabel.split(' ')[0]})`, x: moonTrackX, y: moonTrackY, lx: 58, ty: 176 },
+  ];
+  const rightCallouts = [
+    { label: `${targetSign} (${targetFixedDeg} deg)`, x: tAnchorX, y: tAnchorY, lx: 302, ty: 44 },
+    { label: `${activePlanet.body} (${activePlanet.alignScore}%)`, x: activePlanetX, y: activePlanetY, lx: 302, ty: 176 },
+  ];
 
   return (
     <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-x-hidden pb-14">
@@ -529,7 +560,7 @@ export function CompatibilityExplorerPage({
           </div>
         </header>
 
-        <section className="text-center max-w-2xl mx-auto space-y-2">
+        <section className="text-center max-w-2xl mx-auto space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/[0.08] border border-champagne-400/20">
             <Orbit className="w-3.5 h-3.5 text-champagne-300" />
             <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-champagne-200">
@@ -539,6 +570,9 @@ export function CompatibilityExplorerPage({
           <h1 className="text-2xl sm:text-4xl font-serif font-light text-champagne-50 tracking-tight">
             Synastry and Transit Telemetry
           </h1>
+          <p className="text-xs sm:text-sm text-slate-300">
+            There is a science in astrology, and here we help people uncover it.
+          </p>
         </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -578,24 +612,24 @@ export function CompatibilityExplorerPage({
                     {SIGN_META[primarySign].dateRange}
                   </span>
                 </div>
-                <select
-                  value={primarySign}
-                  onChange={(e) => handlePrimarySignSelect(e.target.value as ZodiacSign)}
-                  className="w-full rounded-lg bg-midnight-950/90 border border-white/[0.12] px-3 py-2 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
-                >
-                  {SIGNS.map((s) => (
-                    <option key={s} value={s}>
-                      {s} ({SIGN_META[s].element})
-                    </option>
-                  ))}
-                </select>
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-[10px] font-mono text-slate-400">Or birth date:</span>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={primarySign}
+                    onChange={(e) => handlePrimarySignSelect(e.target.value as ZodiacSign)}
+                    className="min-w-0 flex-1 rounded-lg bg-midnight-950/90 border border-white/[0.12] px-2.5 py-1.5 text-xs sm:text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
+                  >
+                    {SIGNS.map((s) => (
+                      <option key={s} value={s}>
+                        {s} ({SIGN_META[s].element})
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="date"
                     value={primaryBirthDate}
                     onChange={(e) => handlePrimaryDobChange(e.target.value)}
-                    className="rounded-lg bg-midnight-950/90 border border-white/[0.1] px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-champagne-400/50"
+                    aria-label="Your birth date"
+                    className="w-32 rounded-lg bg-midnight-950/90 border border-white/[0.1] px-2 py-1.5 text-[11px] text-slate-200 focus:outline-none focus:border-champagne-400/50"
                   />
                 </div>
               </div>
@@ -610,33 +644,33 @@ export function CompatibilityExplorerPage({
                       {SIGN_META[partnerSign].dateRange}
                     </span>
                   </div>
-                  <select
-                    value={partnerSign}
-                    onChange={(e) => handlePartnerSignSelect(e.target.value as ZodiacSign)}
-                    className="w-full rounded-lg bg-midnight-950/90 border border-white/[0.12] px-3 py-2 text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
-                  >
-                    {SIGNS.map((s) => (
-                      <option key={s} value={s}>
-                        {s} ({SIGN_META[s].element})
-                      </option>
-                    ))}
-                  </select>
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className="text-[10px] font-mono text-slate-400">Or birth date:</span>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={partnerSign}
+                      onChange={(e) => handlePartnerSignSelect(e.target.value as ZodiacSign)}
+                      className="min-w-0 flex-1 rounded-lg bg-midnight-950/90 border border-white/[0.12] px-2.5 py-1.5 text-xs sm:text-sm text-champagne-50 focus:outline-none focus:border-champagne-400/50"
+                    >
+                      {SIGNS.map((s) => (
+                        <option key={s} value={s}>
+                          {s} ({SIGN_META[s].element})
+                        </option>
+                      ))}
+                    </select>
                     <input
                       type="date"
                       value={partnerBirthDate}
                       onChange={(e) => handlePartnerDobChange(e.target.value)}
-                      className="rounded-lg bg-midnight-950/90 border border-white/[0.1] px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-champagne-400/50"
+                      aria-label="Partner birth date"
+                      className="w-32 rounded-lg bg-midnight-950/90 border border-white/[0.1] px-2 py-1.5 text-[11px] text-slate-200 focus:outline-none focus:border-champagne-400/50"
                     />
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 p-3 flex flex-col justify-between space-y-1.5">
+                <div className="rounded-xl bg-champagne-400/[0.08] border border-champagne-400/25 p-3 flex flex-col justify-between space-y-1">
                   <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
                     Calculated Best Match
                   </span>
-                  <div className="text-base font-medium text-champagne-100">
+                  <div className="text-sm sm:text-base font-medium text-champagne-100">
                     {targetSign} ({SIGN_META[targetSign].element})
                   </div>
                   <span className="text-[11px] font-mono text-champagne-300">
@@ -646,27 +680,29 @@ export function CompatibilityExplorerPage({
               )}
             </div>
 
-            <div>
-              <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                Focus Area
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {FOCUS_OPTIONS.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setFocus(item.key)}
-                    className={`min-w-0 py-2 px-2.5 rounded-xl text-xs font-medium border transition-all ${
-                      focus === item.key
-                        ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
-                        : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+            {mode === 'best_match' && (
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                  Focus Area
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {FOCUS_OPTIONS.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setFocus(item.key)}
+                      className={`min-w-0 py-2 px-2.5 rounded-xl text-xs font-medium border transition-all ${
+                        focus === item.key
+                          ? 'bg-champagne-400/15 border-champagne-400/40 text-champagne-100'
+                          : 'bg-white/[0.02] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="pt-2 border-t border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
@@ -721,9 +757,10 @@ export function CompatibilityExplorerPage({
               </span>
             </div>
 
-            <div className="rounded-xl bg-midnight-950/85 border border-white/[0.09] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
-              <div className="sm:col-span-6 flex items-center justify-center">
-                <svg viewBox="0 0 224 224" className="w-48 h-48 overflow-visible">
+            <div className="rounded-xl bg-midnight-950/85 border border-white/[0.09] p-3.5 space-y-3">
+              {/* Full-box stationary diagram with leader callouts & scattered stars */}
+              <div className="w-full overflow-hidden rounded-lg bg-midnight-950/90 border border-white/[0.06] p-1">
+                <svg viewBox="0 0 360 224" className="w-full h-52 overflow-visible">
                   {DIAGRAM_STARS.map((st, i) => (
                     <circle
                       key={i}
@@ -766,8 +803,8 @@ export function CompatibilityExplorerPage({
                     return (
                       <g key={s}>
                         <line
-                          x1={cx + Math.cos(rad) * 22}
-                          y1={cy + Math.sin(rad) * 22}
+                          x1={cx + Math.cos(rad) * 18}
+                          y1={cy + Math.sin(rad) * 18}
                           x2={cx + Math.cos(rad) * outerR}
                           y2={cy + Math.sin(rad) * outerR}
                           stroke="rgba(230,200,138,0.16)"
@@ -777,7 +814,7 @@ export function CompatibilityExplorerPage({
                           x={cx + Math.cos(labelRad) * signLabelR}
                           y={cy + Math.sin(labelRad) * signLabelR + 3}
                           textAnchor="middle"
-                          className={`text-[7.5px] font-mono ${
+                          className={`text-[7px] font-mono ${
                             isPrimary || isTarget
                               ? 'fill-champagne-200 font-bold'
                               : 'fill-slate-400'
@@ -820,10 +857,49 @@ export function CompatibilityExplorerPage({
                     strokeDasharray="2 2"
                   />
 
+                  {/* Subtle leader lines to left & right labels */}
+                  {leftCallouts.map((c, idx) => (
+                    <g key={idx}>
+                      <polyline
+                        points={`${c.x.toFixed(1)},${c.y.toFixed(1)} ${c.lx},${c.ty} 8,${c.ty}`}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.24)"
+                        strokeWidth="0.85"
+                      />
+                      <text
+                        x="8"
+                        y={c.ty - 3}
+                        textAnchor="start"
+                        className="fill-slate-300 text-[7px] font-mono"
+                      >
+                        {c.label}
+                      </text>
+                    </g>
+                  ))}
+
+                  {rightCallouts.map((c, idx) => (
+                    <g key={idx}>
+                      <polyline
+                        points={`${c.x.toFixed(1)},${c.y.toFixed(1)} ${c.lx},${c.ty} 352,${c.ty}`}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.24)"
+                        strokeWidth="0.85"
+                      />
+                      <text
+                        x="352"
+                        y={c.ty - 3}
+                        textAnchor="end"
+                        className="fill-slate-300 text-[7px] font-mono"
+                      >
+                        {c.label}
+                      </text>
+                    </g>
+                  ))}
+
                   <circle
                     cx={pAnchorX}
                     cy={pAnchorY}
-                    r="5"
+                    r="4.8"
                     fill="#f5ede0"
                     stroke="#0b0f19"
                     strokeWidth="1.2"
@@ -831,7 +907,7 @@ export function CompatibilityExplorerPage({
                   <circle
                     cx={tAnchorX}
                     cy={tAnchorY}
-                    r="5"
+                    r="4.8"
                     fill="#e6c88a"
                     stroke="#0b0f19"
                     strokeWidth="1.2"
@@ -840,7 +916,7 @@ export function CompatibilityExplorerPage({
                   <circle
                     cx={moonTrackX}
                     cy={moonTrackY}
-                    r="4.2"
+                    r="4"
                     fill="#e2e8f0"
                     stroke="#0284c7"
                     strokeWidth="1.3"
@@ -879,7 +955,7 @@ export function CompatibilityExplorerPage({
                   <circle
                     cx={cx}
                     cy={cy}
-                    r="16"
+                    r="14"
                     fill="rgba(19, 24, 38, 0.9)"
                     stroke="rgba(230,200,138,0.4)"
                     strokeWidth="1.2"
@@ -888,44 +964,61 @@ export function CompatibilityExplorerPage({
                     x={cx}
                     y={cy + 3}
                     textAnchor="middle"
-                    className="fill-champagne-100 text-[8.5px] font-mono font-bold"
+                    className="fill-champagne-100 text-[8px] font-mono font-bold"
                   >
                     D{safeOffset + 1}
                   </text>
                 </svg>
               </div>
 
-              <div className="sm:col-span-6 space-y-2 text-xs font-mono">
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 uppercase">Active Transit</span>
-                    <span style={{ color: activePlanet.color }} className="font-semibold">
-                      {activePlanet.body} ({activePlanet.alignScore}%)
-                    </span>
+              {/* Distinct body legend & active transit readout */}
+              <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5 space-y-2 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {transitPlanets.map((pl) => {
+                      const active = pl.body === selectedBody;
+                      return (
+                        <button
+                          key={pl.body}
+                          type="button"
+                          onClick={() => setSelectedBody(pl.body)}
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border transition-all ${
+                            active
+                              ? 'bg-white/[0.09] border-champagne-300/60 text-champagne-50'
+                              : 'border-transparent text-slate-300 hover:text-champagne-100'
+                          }`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full inline-block flex-shrink-0"
+                            style={{ backgroundColor: pl.color }}
+                          />
+                          <span>{pl.body}</span>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-snug">
-                    Glides {activePlanet.motion} daily along its orbit track; % shows aspect closeness.
-                  </p>
+                  <span style={{ color: activePlanet.color }} className="font-semibold">
+                    {activePlanet.body}: {activePlanet.alignScore}% fit ({activePlanet.motion})
+                  </span>
                 </div>
 
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5 space-y-1.5 text-[10px] text-slate-300">
-                  <div className="text-slate-400 uppercase tracking-wider">Diagram Legend</div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-champagne-50 inline-block flex-shrink-0" />
-                    <span>Fixed sign markers ({primarySign} &amp; {targetSign})</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block flex-shrink-0" />
-                    <span>Moving transit planets (Sun, Moon, Merc, Ven, Mars)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-200 border border-sky-500 inline-block flex-shrink-0" />
-                    <span>Moving Moon marker ({lunarPhaseLabel})</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-3.5 border-t border-dashed border-amber-300 inline-block flex-shrink-0" />
-                    <span>Transit aspect beam &amp; day-sweep arm</span>
-                  </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-400 border-t border-white/[0.06] pt-1.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-champagne-50 inline-block" />
+                    Your sign marker
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-300 inline-block" />
+                    Partner sign marker
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-slate-200 border border-sky-500 inline-block" />
+                    Moon phase marker
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 border-t border-dashed border-amber-300 inline-block" />
+                    Aspect beam &amp; day sweep
+                  </span>
                 </div>
               </div>
             </div>
