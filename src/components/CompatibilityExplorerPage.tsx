@@ -82,15 +82,18 @@ const SIGN_META: Record<
 };
 
 const DIAGRAM_STARS = [
-  { cx: 24, cy: 16, r: 1.6, opacity: 0.9 },
-  { cx: 88, cy: 12, r: 1.2, opacity: 0.75 },
-  { cx: 166, cy: 18, r: 1.8, opacity: 0.95 },
-  { cx: 246, cy: 14, r: 1.3, opacity: 0.8 },
-  { cx: 316, cy: 22, r: 1.7, opacity: 0.9 },
-  { cx: 42, cy: 144, r: 1.4, opacity: 0.85 },
-  { cx: 144, cy: 148, r: 1.2, opacity: 0.75 },
-  { cx: 238, cy: 144, r: 1.6, opacity: 0.9 },
-  { cx: 304, cy: 138, r: 1.3, opacity: 0.8 },
+  { cx: 18, cy: 20, r: 1.7, opacity: 0.95 },
+  { cx: 64, cy: 12, r: 1.2, opacity: 0.8 },
+  { cx: 162, cy: 14, r: 1.5, opacity: 0.85 },
+  { cx: 206, cy: 24, r: 1.8, opacity: 0.95 },
+  { cx: 214, cy: 112, r: 1.3, opacity: 0.75 },
+  { cx: 202, cy: 196, r: 1.7, opacity: 0.9 },
+  { cx: 152, cy: 210, r: 1.2, opacity: 0.8 },
+  { cx: 68, cy: 208, r: 1.4, opacity: 0.85 },
+  { cx: 20, cy: 194, r: 1.8, opacity: 0.95 },
+  { cx: 8, cy: 108, r: 1.3, opacity: 0.8 },
+  { cx: 38, cy: 56, r: 1.1, opacity: 0.75 },
+  { cx: 184, cy: 60, r: 1.1, opacity: 0.75 },
 ];
 
 const BODY_COLORS: Record<string, string> = {
@@ -100,6 +103,16 @@ const BODY_COLORS: Record<string, string> = {
   Venus: '#f472b6',
   Mars: '#fb7185',
 };
+
+const LUNAR_PHASES = [
+  'Waxing Gibbous',
+  'Full Moon',
+  'Waning Gibbous',
+  'Third Quarter',
+  'Waning Crescent',
+  'New Moon',
+  'Waxing Crescent',
+];
 
 function zodiacFromDate(dateStr: string): ZodiacSign | null {
   if (!dateStr) return null;
@@ -281,7 +294,8 @@ export function CompatibilityExplorerPage({
   const [partnerBirthDate, setPartnerBirthDate] = useState<string>('');
   const [focus, setFocus] = useState<FocusArea>('Chemistry');
   const [dayOffset, setDayOffset] = useState<number>(0);
-  const [selectedBody, setSelectedBody] = useState<string>('Sun');
+  const [animatedOffset, setAnimatedOffset] = useState<number>(0);
+  const [selectedBody, setSelectedBody] = useState<string>('Moon');
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [revealedCount, setRevealedCount] = useState<number>(1);
 
@@ -365,6 +379,22 @@ export function CompatibilityExplorerPage({
   }, [compatibilityScore, primarySign, targetSign, birthShift]);
 
   const safeOffset = Math.max(0, Math.min(dayOffset, calendarDays.length - 1));
+
+  // Smoothly interpolate animatedOffset when selecting a day
+  useEffect(() => {
+    let rafId = 0;
+    const step = () => {
+      setAnimatedOffset((prev) => {
+        const diff = safeOffset - prev;
+        if (Math.abs(diff) < 0.01) return safeOffset;
+        return prev + diff * 0.14;
+      });
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [safeOffset]);
+
   const activeDay = calendarDays[safeOffset];
   const targetDateLabel = activeDay.iso;
 
@@ -382,82 +412,97 @@ export function CompatibilityExplorerPage({
     [primarySign, targetSign, focus, aspectInfo, targetDateLabel, safeOffset, birthNote],
   );
 
-  // Per-body resonance, orb accuracy, and daily alignment vectors
-  const bodyTelemetry = useMemo(() => {
+  // All 5 transit planets with individual orbit radii, speeds, and daily aspect alignment
+  const transitPlanets = useMemo(() => {
     const pairSeed =
       (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
 
     const specs = [
-      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.01, baseRes: 74, phase: 0.4, retro: false },
-      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18, baseRes: 81, phase: 1.7, retro: false },
-      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.25, baseRes: 68, phase: 2.6, retro: false },
-      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.12, baseRes: 79, phase: 3.5, retro: false },
-      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: -0.42, baseRes: 62, phase: 4.4, retro: true },
+      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.02, radius: 74, rDot: 5.2, baseAlign: 76, phase: 0.4, retro: false },
+      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18, radius: 62, rDot: 5.5, baseAlign: 84, phase: 1.6, retro: false },
+      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.35, radius: 50, rDot: 4.3, baseAlign: 70, phase: 2.5, retro: false },
+      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.18, radius: 38, rDot: 4.5, baseAlign: 80, phase: 3.4, retro: false },
+      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: -0.45, radius: 26, rDot: 4.2, baseAlign: 65, phase: 4.3, retro: true },
     ];
 
     return specs.map((b, bIdx) => {
-      const wave = Math.sin((safeOffset + 1) * 1.25 + b.phase + (pairSeed % 13) * 0.15) * 17;
-      const orbNum = Number(
-        Math.abs(Math.cos((safeOffset + 1) * 0.95 + bIdx * 0.75 + birthShift * 0.1) * 3.8).toFixed(1),
-      );
-      const lockRatio = Math.max(0.18, Math.min(1, 1 - orbNum / 4.5));
-      const orbBonus = Math.round(lockRatio * 14);
-      const resScore = Math.max(30, Math.min(99, Math.round(b.baseRes + wave + orbBonus)));
-      const shiftedLon = b.startLon + safeOffset * b.rate;
+      const currentLon = b.startLon + safeOffset * b.rate;
+      const animatedLon = b.startLon + animatedOffset * b.rate;
       const moveDeg = ((safeOffset + 1) * b.rate).toFixed(1);
       const signedMove = b.rate >= 0 ? `+${moveDeg} deg` : `${moveDeg} deg`;
+      const wave = Math.sin((safeOffset + 1) * 1.2 + b.phase + (pairSeed % 13) * 0.15) * 16;
+      const alignScore = Math.max(35, Math.min(99, Math.round(b.baseAlign + wave)));
 
       return {
         body: b.name,
         color: BODY_COLORS[b.name] || '#e6c88a',
-        lon: formatDegInSign(shiftedLon),
+        lon: formatDegInSign(currentLon),
+        rawLon: currentLon,
+        animatedLon,
         motion: b.retro ? `${signedMove} (Rx)` : signedMove,
-        orbDeg: orbNum.toFixed(1),
-        lockRatio,
-        resonance: resScore,
+        radius: b.radius,
+        rDot: b.rDot,
+        alignScore,
+        index: bIdx,
       };
     });
-  }, [safeOffset, primarySign, targetSign, birthShift]);
+  }, [safeOffset, animatedOffset, primarySign, targetSign, birthShift]);
 
-  const activeBody =
-    bodyTelemetry.find((item) => item.body === selectedBody) || bodyTelemetry[0];
+  const activePlanet =
+    transitPlanets.find((p) => p.body === selectedBody) || transitPlanets[1];
 
   useEffect(() => {
-    if (revealedCount <= 1 || revealedCount >= bodyTelemetry.length) return;
+    if (revealedCount <= 1 || revealedCount >= transitPlanets.length) return;
     const timer = window.setTimeout(() => {
-      setRevealedCount((prev) => Math.min(bodyTelemetry.length, prev + 1));
+      setRevealedCount((prev) => Math.min(transitPlanets.length, prev + 1));
     }, 140);
     return () => window.clearTimeout(timer);
-  }, [revealedCount, bodyTelemetry.length]);
+  }, [revealedCount, transitPlanets.length]);
 
   const handleExpandNext = () => {
-    if (revealedCount < bodyTelemetry.length) {
-      setRevealedCount((prev) => Math.min(bodyTelemetry.length, prev + 1));
+    if (revealedCount < transitPlanets.length) {
+      setRevealedCount((prev) => Math.min(transitPlanets.length, prev + 1));
     } else {
       setRevealedCount(1);
     }
   };
 
-  // Orb-accuracy & resonance diagram geometry (changes smoothly per day & body)
-  const diagW = 340;
-  const diagH = 156;
-  const axisX = 152;
-  const topY = 24;
-  const botY = 132;
-  const midY = (topY + botY) / 2;
+  // Stationary circle geometry (0 deg at top, clockwise)
+  const cx = 112;
+  const cy = 112;
+  const outerR = 88;
+  const signLabelR = 98;
+  const toRadClockwise = (deg: number) => ((deg - 90) * Math.PI) / 180;
 
-  const spreadPx = 12 + (1 - activeBody.lockRatio) * 36;
-  const lockY = botY - activeBody.lockRatio * (botY - topY);
+  const primaryFixedDeg = SIGN_META[primarySign].index * 30 + 15;
+  const targetFixedDeg = SIGN_META[targetSign].index * 30 + 15;
 
-  // Outer resonance cone (0% to 100% orb tolerance band)
-  const outerCone = `${axisX - spreadPx},${topY} ${axisX + spreadPx},${topY} ${axisX},${botY}`;
-  // Inner high-lock zone (proportional to active body resonance)
-  const innerSpread = spreadPx * (activeBody.resonance / 100);
-  const innerCone = `${axisX - innerSpread},${lockY} ${axisX + innerSpread},${lockY} ${axisX},${botY}`;
+  const pAnchorX = cx + Math.cos(toRadClockwise(primaryFixedDeg)) * (outerR - 6);
+  const pAnchorY = cy + Math.sin(toRadClockwise(primaryFixedDeg)) * (outerR - 6);
+  const tAnchorX = cx + Math.cos(toRadClockwise(targetFixedDeg)) * (outerR - 6);
+  const tAnchorY = cy + Math.sin(toRadClockwise(targetFixedDeg)) * (outerR - 6);
+
+  // Moving active planet coordinates
+  const activePlanetRad = toRadClockwise(activePlanet.animatedLon);
+  const activePlanetX = cx + Math.cos(activePlanetRad) * activePlanet.radius;
+  const activePlanetY = cy + Math.sin(activePlanetRad) * activePlanet.radius;
+
+  // Moving lunar phase marker along outer transit track
+  const moonLonAnimated = 38.2 + ((SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360) * 0.3 + animatedOffset * 13.18;
+  const moonTrackRad = toRadClockwise(moonLonAnimated);
+  const moonTrackX = cx + Math.cos(moonTrackRad) * 81;
+  const moonTrackY = cy + Math.sin(moonTrackRad) * 81;
+  const lunarPhaseLabel = LUNAR_PHASES[safeOffset % LUNAR_PHASES.length];
+
+  // Moving day-index sweep arm (glides smoothly across days 1..7)
+  const sweepDeg = -120 + animatedOffset * 40;
+  const sweepRad = (sweepDeg * Math.PI) / 180;
+  const sweepX = cx + Math.cos(sweepRad) * 80;
+  const sweepY = cy + Math.sin(sweepRad) * 80;
 
   return (
     <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-x-hidden pb-14">
-      <StarryBackground />
+      <StarryBackground/>
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[360px] bg-champagne-400/[0.04] rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
@@ -467,7 +512,7 @@ export function CompatibilityExplorerPage({
             onClick={onNavigateHome}
             className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-300 hover:text-champagne-200 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4 text-champagne-300" />
+            <ArrowLeft className="w-4 h-4 text-champagne-300"/>
             Home
           </button>
 
@@ -480,7 +525,7 @@ export function CompatibilityExplorerPage({
               onClick={onNavigateDashboard}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-champagne-200 hover:border-champagne-400/35 transition-all"
             >
-              <Compass className="w-3.5 h-3.5 text-champagne-300" />
+              <Compass className="w-3.5 h-3.5 text-champagne-300"/>
               Dashboard
             </button>
           </div>
@@ -488,7 +533,7 @@ export function CompatibilityExplorerPage({
 
         <section className="text-center max-w-2xl mx-auto space-y-2">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/[0.08] border border-champagne-400/20">
-            <Orbit className="w-3.5 h-3.5 text-champagne-300" />
+            <Orbit className="w-3.5 h-3.5 text-champagne-300"/>
             <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-champagne-200">
               Compatibility and Sky Explorer
             </span>
@@ -628,7 +673,7 @@ export function CompatibilityExplorerPage({
             <div className="pt-2 border-t border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="inline-flex items-center gap-1.5 text-slate-400 uppercase tracking-wider">
-                  <Calendar className="w-3.5 h-3.5 text-champagne-300" />
+                  <Calendar className="w-3.5 h-3.5 text-champagne-300"/>
                   7-Day Calendar
                 </span>
                 <span className="text-champagne-300">
@@ -663,56 +708,26 @@ export function CompatibilityExplorerPage({
             </div>
           </div>
 
-          {/* Right: Resonance & Orb Diagram + Telemetry */}
+          {/* Right: Stationary Illustrated Transit Diagram + Legend + Telemetry */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-[11px] font-mono uppercase tracking-wider text-champagne-300">
-                  Live Telemetry: {targetDateLabel}
+                  Daily Transits: {targetDateLabel}
                 </p>
                 <h2 className="text-lg sm:text-xl font-serif text-champagne-50 mt-0.5">
                   {primarySign} vs. {targetSign}
                 </h2>
               </div>
               <span className="px-2.5 py-1 rounded-full text-xs font-mono bg-champagne-400/10 border border-champagne-400/25 text-champagne-200 whitespace-nowrap">
-                {aspectInfo.name}
+                {lunarPhaseLabel}
               </span>
             </div>
 
-            <div className="rounded-xl bg-midnight-950/85 border border-white/[0.09] p-3.5 space-y-3">
-              {/* Body selector pills */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {bodyTelemetry.map((b) => {
-                    const active = b.body === selectedBody;
-                    return (
-                      <button
-                        key={b.body}
-                        type="button"
-                        onClick={() => setSelectedBody(b.body)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-all ${
-                          active
-                            ? 'bg-white/[0.09] border-champagne-300/60 text-champagne-50'
-                            : 'bg-white/[0.02] border-white/[0.07] text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <span
-                          className="w-2 h-2 rounded-full"
-                          style={{ backgroundColor: b.color }}
-                        />
-                        {b.body}
-                      </button>
-                    );
-                  })}
-                </div>
-                <span className="text-[11px] font-mono text-champagne-300">
-                  {activeBody.body}: {activeBody.resonance}% | Orb {activeBody.orbDeg} deg
-                </span>
-              </div>
-
-              {/* Orb-Accuracy & Resonance Diagram with shining stars */}
-              <div className="w-full overflow-hidden rounded-lg bg-midnight-950/90 border border-white/[0.06] p-1.5">
-                <svg viewBox={`0 0 ${diagW} ${diagH}`} className="w-full h-36 overflow-visible">
+            <div className="rounded-xl bg-midnight-950/85 border border-white/[0.09] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
+              {/* Stationary zodiac diagram with moving planets, moon marker & sweep */}
+              <div className="sm:col-span-6 flex items-center justify-center">
+                <svg viewBox="0 0 224 224" className="w-48 h-48 overflow-visible">
                   {DIAGRAM_STARS.map((st, i) => (
                     <circle
                       key={i}
@@ -724,133 +739,209 @@ export function CompatibilityExplorerPage({
                     />
                   ))}
 
-                  {/* Left callout: Candidate / Primary anchor */}
-                  <text
-                    x="14"
-                    y={midY - 6}
-                    className="fill-slate-400 text-[7.5px] font-mono uppercase"
-                  >
-                    {primarySign}
-                  </text>
-                  <text
-                    x="14"
-                    y={midY + 5}
-                    className="fill-champagne-100 text-[8.5px] font-mono font-semibold"
-                  >
-                    {SIGN_META[primarySign].ruler} ({activeBody.body})
-                  </text>
-                  <line
-                    x1="84"
-                    y1={midY}
-                    x2={axisX - spreadPx * 0.5}
-                    y2={midY}
-                    stroke="rgba(255,255,255,0.18)"
-                    strokeDasharray="2 2"
-                    strokeWidth="0.9"
-                  />
-
-                  {/* Orb tolerance outer cone */}
-                  <polygon
-                    points={outerCone}
-                    fill="rgba(148,163,184,0.14)"
-                    stroke="rgba(148,163,184,0.35)"
-                    strokeWidth="0.9"
-                    className="transition-all duration-500 ease-out"
-                  />
-
-                  {/* Active body inner resonance cone */}
-                  <polygon
-                    points={innerCone}
-                    fill={activeBody.color}
-                    fillOpacity="0.24"
-                    stroke={activeBody.color}
-                    strokeWidth="1.2"
-                    className="transition-all duration-500 ease-out"
-                  />
-
-                  {/* Center exact-aspect axis */}
-                  <line
-                    x1={axisX}
-                    y1={topY - 6}
-                    x2={axisX}
-                    y2={botY + 6}
-                    stroke={activeBody.color}
-                    strokeWidth="1.6"
-                    className="transition-all duration-500 ease-out"
-                  />
+                  {/* Fixed outer zodiac ring (never rotates) */}
                   <circle
-                    cx={axisX}
-                    cy={lockY}
-                    r="4"
-                    fill={activeBody.color}
-                    stroke="#0b0f19"
-                    strokeWidth="1.2"
-                    className="transition-all duration-500 ease-out"
+                    cx={cx}
+                    cy={cy}
+                    r={outerR}
+                    fill="rgba(15, 21, 36, 0.72)"
+                    stroke="rgba(230,200,138,0.36)"
+                    strokeWidth="1.5"
                   />
 
-                  {/* Right scale ticks: 100% down to 0% orb lock */}
-                  {[
-                    { label: '100%', y: topY },
-                    { label: '75%', y: topY + (botY - topY) * 0.25 },
-                    { label: '50%', y: midY },
-                    { label: '25%', y: topY + (botY - topY) * 0.75 },
-                    { label: '0%', y: botY },
-                  ].map((tk) => (
-                    <g key={tk.label}>
-                      <line
-                        x1={axisX + spreadPx + 8}
-                        y1={tk.y}
-                        x2={axisX + spreadPx + 13}
-                        y2={tk.y}
-                        stroke="rgba(230,200,138,0.45)"
-                        strokeWidth="1"
-                        className="transition-all duration-500 ease-out"
-                      />
-                      <text
-                        x={axisX + spreadPx + 16}
-                        y={tk.y + 3}
-                        className="fill-slate-400 text-[7px] font-mono transition-all duration-500 ease-out"
-                      >
-                        {tk.label}
-                      </text>
-                    </g>
+                  {/* Concentric planet orbit tracks */}
+                  {transitPlanets.map((pl) => (
+                    <circle
+                      key={pl.body}
+                      cx={cx}
+                      cy={cy}
+                      r={pl.radius}
+                      fill="none"
+                      stroke={pl.body === selectedBody ? pl.color : 'rgba(255,255,255,0.08)'}
+                      strokeWidth={pl.body === selectedBody ? '1.2' : '0.75'}
+                      strokeDasharray={pl.body === selectedBody ? undefined : '2 3'}
+                    />
                   ))}
 
-                  {/* Right readout summary */}
+                  {/* 12 fixed zodiac sector dividers & labels */}
+                  {SIGNS.map((s, idx) => {
+                    const deg = idx * 30;
+                    const rad = toRadClockwise(deg);
+                    const labelRad = toRadClockwise(deg + 15);
+                    const isPrimary = s === primarySign;
+                    const isTarget = s === targetSign;
+                    return (
+                      <g key={s}>
+                        <line
+                          x1={cx + Math.cos(rad) * 22}
+                          y1={cy + Math.sin(rad) * 22}
+                          x2={cx + Math.cos(rad) * outerR}
+                          y2={cy + Math.sin(rad) * outerR}
+                          stroke="rgba(230,200,138,0.16)"
+                          strokeWidth="0.8"
+                        />
+                        <text
+                          x={cx + Math.cos(labelRad) * signLabelR}
+                          y={cy + Math.sin(labelRad) * signLabelR + 3}
+                          textAnchor="middle"
+                          className={`text-[7.5px] font-mono ${
+                            isPrimary || isTarget
+                              ? 'fill-champagne-200 font-bold'
+                              : 'fill-slate-400'
+                          }`}
+                        >
+                          {SIGN_META[s].glyph}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Moving day-index sweep ray */}
+                  <line
+                    x1={cx}
+                    y1={cy}
+                    x2={sweepX}
+                    y2={sweepY}
+                    stroke="rgba(230,200,138,0.28)"
+                    strokeWidth="1"
+                    strokeDasharray="2 2"
+                  />
+
+                  {/* Aspect beam from moving active planet to fixed target sign anchor */}
+                  <line
+                    x1={activePlanetX}
+                    y1={activePlanetY}
+                    x2={tAnchorX}
+                    y2={tAnchorY}
+                    stroke={activePlanet.color}
+                    strokeWidth="1.8"
+                    strokeDasharray={aspectInfo.isHardAspect ? '4 2' : undefined}
+                    opacity="0.85"
+                  />
+
+                  {/* Subtle link from moving active planet to fixed primary sign anchor */}
+                  <line
+                    x1={activePlanetX}
+                    y1={activePlanetY}
+                    x2={pAnchorX}
+                    y2={pAnchorY}
+                    stroke="rgba(245,237,224,0.32)"
+                    strokeWidth="1"
+                    strokeDasharray="2 2"
+                  />
+
+                  {/* Fixed primary & partner sign markers */}
+                  <circle
+                    cx={pAnchorX}
+                    cy={pAnchorY}
+                    r="5"
+                    fill="#f5ede0"
+                    stroke="#0b0f19"
+                    strokeWidth="1.2"
+                  />
+                  <circle
+                    cx={tAnchorX}
+                    cy={tAnchorY}
+                    r="5"
+                    fill="#e6c88a"
+                    stroke="#0b0f19"
+                    strokeWidth="1.2"
+                  />
+
+                  {/* Moving lunar phase marker */}
+                  <circle
+                    cx={moonTrackX}
+                    cy={moonTrackY}
+                    r="4.2"
+                    fill="#e2e8f0"
+                    stroke="#0284c7"
+                    strokeWidth="1.3"
+                  />
+
+                  {/* All 5 moving transit planet dots */}
+                  {transitPlanets.map((pl) => {
+                    const rad = toRadClockwise(pl.animatedLon);
+                    const px = cx + Math.cos(rad) * pl.radius;
+                    const py = cy + Math.sin(rad) * pl.radius;
+                    const isSel = pl.body === selectedBody;
+                    return (
+                      <g key={pl.body}>
+                        {isSel && (
+                          <circle
+                            cx={px}
+                            cy={py}
+                            r={pl.rDot + 3.5}
+                            fill="none"
+                            stroke={pl.color}
+                            strokeOpacity="0.45"
+                            strokeWidth="1.2"
+                          />
+                        )}
+                        <circle
+                          cx={px}
+                          cy={py}
+                          r={pl.rDot}
+                          fill={pl.color}
+                          stroke="#0b0f19"
+                          strokeWidth="1.2"
+                        />
+                      </g>
+                    );
+                  })}
+
+                  {/* Center hub */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r="16"
+                    fill="rgba(19, 24, 38, 0.9)"
+                    stroke="rgba(230,200,138,0.4)"
+                    strokeWidth="1.2"
+                  />
                   <text
-                    x={diagW - 12}
-                    y={topY + 12}
-                    textAnchor="end"
-                    className="fill-slate-400 text-[7.5px] font-mono uppercase"
+                    x={cx}
+                    y={cy + 3}
+                    textAnchor="middle"
+                    className="fill-champagne-100 text-[8.5px] font-mono font-bold"
                   >
-                    Day +{safeOffset} Orb
-                  </text>
-                  <text
-                    x={diagW - 12}
-                    y={topY + 24}
-                    textAnchor="end"
-                    fill={activeBody.color}
-                    className="text-[10px] font-mono font-bold"
-                  >
-                    {activeBody.orbDeg} deg
-                  </text>
-                  <text
-                    x={diagW - 12}
-                    y={botY - 12}
-                    textAnchor="end"
-                    className="fill-slate-400 text-[7.5px] font-mono uppercase"
-                  >
-                    Resonance
-                  </text>
-                  <text
-                    x={diagW - 12}
-                    y={botY}
-                    textAnchor="end"
-                    className="fill-champagne-100 text-[10px] font-mono font-bold"
-                  >
-                    {activeBody.resonance}%
+                    D{safeOffset + 1}
                   </text>
                 </svg>
+              </div>
+
+              {/* Clear legend & active transit readout */}
+              <div className="sm:col-span-6 space-y-2 text-xs font-mono">
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-slate-400 uppercase">Active Transit</span>
+                    <span style={{ color: activePlanet.color }} className="font-semibold">
+                      {activePlanet.body} ({activePlanet.alignScore}%)
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-snug">
+                    Glides {activePlanet.motion} daily along its orbit track; % shows aspect closeness.
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5 space-y-1.5 text-[10px] text-slate-300">
+                  <div className="text-slate-400 uppercase tracking-wider">Diagram Legend</div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-champagne-50 inline-block flex-shrink-0" />
+                    <span>Fixed sign markers ({primarySign} &amp; {targetSign})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block flex-shrink-0" />
+                    <span>Moving transit planets (Sun, Moon, Merc, Ven, Mars)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-200 border border-sky-500 inline-block flex-shrink-0" />
+                    <span>Moving Moon marker ({lunarPhaseLabel})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3.5 border-t border-dashed border-amber-300 inline-block flex-shrink-0" />
+                    <span>Transit aspect beam &amp; day-sweep arm</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -859,13 +950,14 @@ export function CompatibilityExplorerPage({
               <div className="grid grid-cols-4 text-left text-xs font-mono text-slate-400 border-b border-white/[0.08] py-1">
                 <span className="pr-2">Body</span>
                 <span className="px-2">Sky Pos.</span>
-                <span className="px-2">Shift</span>
-                <span className="pl-2">Resonance</span>
+                <span className="px-2">Daily Shift</span>
+                <span className="pl-2">Aspect Fit</span>
               </div>
 
               <div className="divide-y divide-white/[0.05] text-xs text-slate-200">
-                {bodyTelemetry.map((row, idx) => {
+                {transitPlanets.map((row, idx) => {
                   const isOpen = idx < revealedCount;
+                  const isSelected = row.body === selectedBody;
                   return (
                     <div
                       key={row.body}
@@ -879,7 +971,9 @@ export function CompatibilityExplorerPage({
                         <button
                           type="button"
                           onClick={() => setSelectedBody(row.body)}
-                          className="w-full grid grid-cols-4 items-center py-1.5 text-left hover:bg-white/[0.03] transition-colors"
+                          className={`w-full grid grid-cols-4 items-center py-1.5 text-left transition-colors ${
+                            isSelected ? 'bg-white/[0.05]' : 'hover:bg-white/[0.03]'
+                          }`}
                         >
                           <span className="pr-2 font-medium text-champagne-100 inline-flex items-center gap-1.5">
                             <span
@@ -890,9 +984,7 @@ export function CompatibilityExplorerPage({
                           </span>
                           <span className="px-2 font-mono">{row.lon}</span>
                           <span className="px-2 text-champagne-300/90 font-mono">{row.motion}</span>
-                          <span className="pl-2 text-slate-300 font-mono">
-                            {row.resonance}% ({row.orbDeg}d)
-                          </span>
+                          <span className="pl-2 text-slate-300 font-mono">{row.alignScore}%</span>
                         </button>
                       </div>
                     </div>
@@ -907,9 +999,7 @@ export function CompatibilityExplorerPage({
                   aria-label="Expand telemetry rows"
                   className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-mono text-champagne-200 hover:bg-white/[0.05] transition-colors"
                 >
-                  <ChevronDown
-                    className={`w-4 h-4 text-champagne-300 transition-transform duration-500 ease-in-out ${
-                      revealedCount >= bodyTelemetry.length ? 'rotate-180' : ''
+                  <ChevronDown ${ className="{`w-4" duration-500 ease-in-out h-4 revealedCount text-champagne-300 transition-transform>= transitPlanets.length ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
@@ -930,7 +1020,7 @@ export function CompatibilityExplorerPage({
                 onClick={() => setPaywallOpen(true)}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5"/>
                 Let&apos;s ask them
               </button>
             </div>
@@ -938,7 +1028,7 @@ export function CompatibilityExplorerPage({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase text-champagne-300">
-                  <Unlock className="w-3.5 h-3.5" />
+                  <Unlock className="w-3.5 h-3.5"/>
                   Core Strengths
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">{narrative.strengths}</p>
@@ -962,9 +1052,7 @@ export function CompatibilityExplorerPage({
         </section>
       </div>
 
-      <PaywallModal
-        open={paywallOpen}
-        onClose={() => setPaywallOpen(false)}
+      <PaywallModal onClose="{()" open="{paywallOpen}"> setPaywallOpen(false)}
         readingToken={`compat_${primarySign.toLowerCase()}_${targetSign.toLowerCase()}_${safeOffset}d`}
       />
     </div>
