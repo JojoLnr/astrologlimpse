@@ -81,24 +81,25 @@ const SIGN_META: Record<
   Pisces: { index: 11, element: 'Water', modality: 'Mutable', ruler: 'Neptune', glyph: 'Pi', dateRange: 'Feb 19 - Mar 20', sampleDob: '1995-03-06' },
 };
 
-const WHEEL_STARS = [
-  { cx: 18, cy: 22, r: 1.9, opacity: 0.95 },
-  { cx: 64, cy: 14, r: 1.3, opacity: 0.8 },
-  { cx: 158, cy: 16, r: 1.5, opacity: 0.85 },
-  { cx: 202, cy: 26, r: 2.0, opacity: 0.95 },
-  { cx: 212, cy: 112, r: 1.4, opacity: 0.75 },
-  { cx: 198, cy: 194, r: 1.9, opacity: 0.9 },
-  { cx: 148, cy: 208, r: 1.3, opacity: 0.8 },
-  { cx: 68, cy: 206, r: 1.5, opacity: 0.85 },
-  { cx: 20, cy: 192, r: 2.0, opacity: 0.95 },
-  { cx: 10, cy: 106, r: 1.4, opacity: 0.8 },
-  { cx: 42, cy: 56, r: 1.2, opacity: 0.75 },
-  { cx: 178, cy: 62, r: 1.2, opacity: 0.75 },
-  { cx: 174, cy: 160, r: 1.3, opacity: 0.8 },
-  { cx: 44, cy: 162, r: 1.2, opacity: 0.75 },
+const CHART_STARS = [
+  { cx: 28, cy: 18, r: 1.6, opacity: 0.9 },
+  { cx: 92, cy: 12, r: 1.2, opacity: 0.75 },
+  { cx: 175, cy: 20, r: 1.8, opacity: 0.95 },
+  { cx: 248, cy: 14, r: 1.3, opacity: 0.8 },
+  { cx: 315, cy: 22, r: 1.7, opacity: 0.9 },
+  { cx: 54, cy: 136, r: 1.4, opacity: 0.85 },
+  { cx: 138, cy: 142, r: 1.2, opacity: 0.75 },
+  { cx: 224, cy: 138, r: 1.6, opacity: 0.9 },
+  { cx: 296, cy: 134, r: 1.3, opacity: 0.8 },
 ];
 
-const FINE_TICKS = Array.from({ length: 72 }, (_, idx) => idx * 5);
+const BODY_COLORS: Record<string, string> = {
+  Sun: '#f5d08a',
+  Moon: '#38bdf8',
+  Mercury: '#a78bfa',
+  Venus: '#f472b6',
+  Mars: '#fb7185',
+};
 
 function zodiacFromDate(dateStr: string): ZodiacSign | null {
   if (!dateStr) return null;
@@ -281,6 +282,7 @@ export function CompatibilityExplorerPage({
   const [focus, setFocus] = useState<FocusArea>('Chemistry');
   const [dayOffset, setDayOffset] = useState<number>(0);
   const [animatedOffset, setAnimatedOffset] = useState<number>(0);
+  const [selectedBody, setSelectedBody] = useState<string>('Sun');
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [revealedCount, setRevealedCount] = useState<number>(1);
 
@@ -371,7 +373,7 @@ export function CompatibilityExplorerPage({
       setAnimatedOffset((prev) => {
         const diff = safeOffset - prev;
         if (Math.abs(diff) < 0.015) return safeOffset;
-        return prev + diff * 0.14;
+        return prev + diff * 0.16;
       });
       rafId = window.requestAnimationFrame(step);
     };
@@ -382,21 +384,6 @@ export function CompatibilityExplorerPage({
   const activeDay = calendarDays[safeOffset];
   const targetDateLabel = activeDay.iso;
   const transitPulse = activeDay.intensity;
-
-  // Day-specific resonance & orb calculations (changes noticeably every day)
-  const dayResonance = useMemo(() => {
-    const rawOrb = ((Math.sin((safeOffset + 1) * 1.45 + SIGN_META[primarySign].index) * 3.8 + birthShift * 0.15) % 4.5);
-    const orbDeg = Math.abs(rawOrb).toFixed(1);
-    const orbRatio = Math.max(0.2, Math.min(1, 1 - Number(orbDeg) / 5));
-    const resonanceScore = Math.max(32, Math.min(99, Math.round(transitPulse * 0.65 + orbRatio * 35)));
-    const harmonicIndex = ((safeOffset * 17 + SIGN_META[primarySign].index * 5 + SIGN_META[targetSign].index * 9) % 12) + 1;
-    return {
-      orbDeg,
-      orbRatio,
-      resonanceScore,
-      harmonicIndex,
-    };
-  }, [safeOffset, primarySign, targetSign, birthShift, transitPulse]);
 
   const narrative = useMemo(
     () =>
@@ -412,80 +399,83 @@ export function CompatibilityExplorerPage({
     [primarySign, targetSign, focus, aspectInfo, targetDateLabel, safeOffset, birthNote],
   );
 
-  const telemetry = useMemo(() => {
+  // Per-body 7-day resonance curves and daily orb values
+  const bodySeries = useMemo(() => {
     const pairSeed =
       (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
-    const bodies = [
-      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.01, pulseOffset: 0, retro: false },
-      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18, pulseOffset: 9, retro: false },
-      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.25, pulseOffset: -6, retro: false },
-      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.12, pulseOffset: 5, retro: false },
-      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: -0.42, pulseOffset: -9, retro: true },
+
+    const specs = [
+      { name: 'Sun', startLon: 267.4 + pairSeed * 0.08, rate: 1.01, baseRes: 74, phase: 0.4, retro: false },
+      { name: 'Moon', startLon: 38.2 + pairSeed * 0.3, rate: 13.18, baseRes: 81, phase: 1.7, retro: false },
+      { name: 'Mercury', startLon: 259.1 + pairSeed * 0.12, rate: 1.25, baseRes: 68, phase: 2.6, retro: false },
+      { name: 'Venus', startLon: 224.6 + pairSeed * 0.1, rate: 1.12, baseRes: 79, phase: 3.5, retro: false },
+      { name: 'Mars', startLon: 158.3 + pairSeed * 0.06, rate: -0.42, baseRes: 62, phase: 4.4, retro: true },
     ];
 
-    return bodies.map((b, idx) => {
+    return specs.map((b, bIdx) => {
+      const dailyPoints = Array.from({ length: 7 }, (_, dIdx) => {
+        const wave = Math.sin((dIdx + 1) * 1.15 + b.phase + (pairSeed % 13) * 0.15) * 16;
+        const orbVal = Math.abs(
+          Math.cos((dIdx + 1) * 0.9 + bIdx * 0.7 + birthShift * 0.1) * 3.8,
+        );
+        const orbBonus = Math.round((1 - Math.min(1, orbVal / 4.2)) * 12);
+        const resScore = Math.max(30, Math.min(99, Math.round(b.baseRes + wave + orbBonus)));
+        return {
+          day: dIdx,
+          resonance: resScore,
+          orbDeg: orbVal.toFixed(1),
+        };
+      });
+
+      const currentPoint = dailyPoints[safeOffset];
       const shiftedLon = b.startLon + safeOffset * b.rate;
       const moveDeg = ((safeOffset + 1) * b.rate).toFixed(1);
       const signedMove = b.rate >= 0 ? `+${moveDeg} deg` : `${moveDeg} deg`;
-      const bodyPulse = Math.max(
-        35,
-        Math.min(99, transitPulse + b.pulseOffset + ((idx + safeOffset) % 5) - 2),
-      );
+
       return {
         body: b.name,
+        color: BODY_COLORS[b.name] || '#e6c88a',
         lon: formatDegInSign(shiftedLon),
         motion: b.retro ? `${signedMove} (Rx)` : signedMove,
-        house: `${bodyPulse}%`,
+        orbDeg: currentPoint.orbDeg,
+        resonance: currentPoint.resonance,
+        points: dailyPoints,
       };
     });
-  }, [safeOffset, primarySign, targetSign, birthShift, transitPulse]);
+  }, [safeOffset, primarySign, targetSign, birthShift]);
+
+  const activeBodyData =
+    bodySeries.find((item) => item.body === selectedBody) || bodySeries[0];
 
   useEffect(() => {
-    if (revealedCount <= 1 || revealedCount >= telemetry.length) return;
+    if (revealedCount <= 1 || revealedCount >= bodySeries.length) return;
     const timer = window.setTimeout(() => {
-      setRevealedCount((prev) => Math.min(telemetry.length, prev + 1));
+      setRevealedCount((prev) => Math.min(bodySeries.length, prev + 1));
     }, 140);
     return () => window.clearTimeout(timer);
-  }, [revealedCount, telemetry.length]);
+  }, [revealedCount, bodySeries.length]);
 
   const handleExpandNext = () => {
-    if (revealedCount < telemetry.length) {
-      setRevealedCount((prev) => Math.min(telemetry.length, prev + 1));
+    if (revealedCount < bodySeries.length) {
+      setRevealedCount((prev) => Math.min(bodySeries.length, prev + 1));
     } else {
       setRevealedCount(1);
     }
   };
 
-  const activeFocusLabel = focus === 'Communication' ? 'Connection' : focus;
-  const effectiveAngle = (aspectInfo.angleDelta + safeOffset * 4) % 360;
-  const phaseLabel =
-    safeOffset === 0 ? 'Opening' : safeOffset <= 3 ? 'Building' : 'Peak Shift';
+  // Multi-curve SVG chart dimensions
+  const chartW = 340;
+  const chartH = 152;
+  const padLeft = 28;
+  const padRight = 12;
+  const padTop = 14;
+  const padBottom = 22;
+  const plotW = chartW - padLeft - padRight;
+  const plotH = chartH - padTop - padBottom;
 
-  // Resonance-style Celestial Wheel with orb cones & animated progressive offset
-  const wheelCx = 110;
-  const wheelCy = 110;
-  const outerR = 88;
-  const nodeR = 72;
-  const angleForIndex = (idx: number) => ((idx * 30 - 90 + animatedOffset * 9) * Math.PI) / 180;
-  const pAngle = angleForIndex(SIGN_META[primarySign].index);
-  const tAngle = angleForIndex(SIGN_META[targetSign].index);
-  const hAngle = angleForIndex((SIGN_META[primarySign].index + dayResonance.harmonicIndex) % 12);
-
-  const px = wheelCx + Math.cos(pAngle) * nodeR;
-  const py = wheelCy + Math.sin(pAngle) * nodeR;
-  const tx = wheelCx + Math.cos(tAngle) * nodeR;
-  const ty = wheelCy + Math.sin(tAngle) * nodeR;
-  const hx = wheelCx + Math.cos(hAngle) * (nodeR - 18);
-  const hy = wheelCy + Math.sin(hAngle) * (nodeR - 18);
-
-  const coneSpread = 0.08 + (1 - dayResonance.orbRatio) * 0.14;
-  const coneLeftX = wheelCx + Math.cos(tAngle - coneSpread) * outerR;
-  const coneLeftY = wheelCy + Math.sin(tAngle - coneSpread) * outerR;
-  const coneRightX = wheelCx + Math.cos(tAngle + coneSpread) * outerR;
-  const coneRightY = wheelCy + Math.sin(tAngle + coneSpread) * outerR;
-  const conePoints = `${px},${py} ${coneLeftX},${coneLeftY} ${coneRightX},${coneRightY}`;
-
-  const chordStroke = aspectInfo.isHardAspect ? '#f59e0b' : '#e6c88a';
+  const xForDay = (d: number) => padLeft + (d / 6) * plotW;
+  const yForRes = (res: number) => padTop + ((100 - res) / 75) * plotH;
+  const scrubberX = xForDay(animatedOffset);
 
   return (
     <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-x-hidden pb-14">
@@ -695,6 +685,7 @@ export function CompatibilityExplorerPage({
             </div>
           </div>
 
+          {/* Right: Multi-Body Resonance Graph + Telemetry */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -710,19 +701,41 @@ export function CompatibilityExplorerPage({
               </span>
             </div>
 
-            <div className="relative rounded-xl bg-midnight-950/80 border border-white/[0.09] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4 overflow-hidden">
-              <div className="sm:col-span-6 relative flex items-center justify-center">
-                <div className="w-36 h-36 rounded-full bg-champagne-400/[0.08] blur-2xl pointer-events-none absolute animate-pulse" />
-                <svg viewBox="0 0 220 220" className="relative w-44 h-44 overflow-visible">
-                  <defs>
-                    <radialGradient id="wheelGlow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#e6c88a" stopOpacity="0.18" />
-                      <stop offset="70%" stopColor="#e6c88a" stopOpacity="0.04" />
-                      <stop offset="100%" stopColor="#e6c88a" stopOpacity="0" />
-                    </radialGradient>
-                  </defs>
-                  <circle cx={wheelCx} cy={wheelCy} r={outerR + 14} fill="url(#wheelGlow)" />
-                  {WHEEL_STARS.map((st, i) => (
+            <div className="rounded-xl bg-midnight-950/85 border border-white/[0.09] p-3.5 space-y-3">
+              {/* Body curve selector pills */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {bodySeries.map((b) => {
+                    const active = b.body === selectedBody;
+                    return (
+                      <button
+                        key={b.body}
+                        type="button"
+                        onClick={() => setSelectedBody(b.body)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-all ${
+                          active
+                            ? 'bg-white/[0.09] border-champagne-300/60 text-champagne-50'
+                            : 'bg-white/[0.02] border-white/[0.07] text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: b.color }}
+                        />
+                        {b.body}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-[11px] font-mono text-champagne-300">
+                  {activeBodyData.body}: {activeBodyData.resonance}% | Orb {activeBodyData.orbDeg} deg
+                </span>
+              </div>
+
+              {/* Multi-curve 7-day resonance SVG with shining star dots */}
+              <div className="w-full overflow-hidden rounded-lg bg-midnight-950/90 border border-white/[0.06] p-1.5">
+                <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-36 overflow-visible">
+                  {CHART_STARS.map((st, i) => (
                     <circle
                       key={i}
                       cx={st.cx}
@@ -732,169 +745,110 @@ export function CompatibilityExplorerPage({
                       opacity={st.opacity}
                     />
                   ))}
-                  <circle
-                    cx={wheelCx}
-                    cy={wheelCy}
-                    r={outerR}
-                    fill="rgba(19, 24, 38, 0.58)"
-                    stroke="rgba(230,200,138,0.32)"
-                    strokeWidth="1.5"
-                  />
-                  {FINE_TICKS.map((deg) => {
-                    const rad = ((deg - 90 + animatedOffset * 9) * Math.PI) / 180;
-                    const isMajor = deg % 30 === 0;
-                    const inner = isMajor ? outerR - 8 : outerR - 4;
+
+                  {/* Horizontal resonance gridlines */}
+                  {[100, 75, 50, 25].map((tick) => {
+                    const y = yForRes(tick);
                     return (
-                      <line
-                        key={deg}
-                        x1={wheelCx + Math.cos(rad) * inner}
-                        y1={wheelCy + Math.sin(rad) * inner}
-                        x2={wheelCx + Math.cos(rad) * outerR}
-                        y2={wheelCy + Math.sin(rad) * outerR}
-                        stroke={isMajor ? 'rgba(230,200,138,0.42)' : 'rgba(230,200,138,0.16)'}
-                        strokeWidth={isMajor ? '1.3' : '0.8'}
-                      />
+                      <g key={tick}>
+                        <line
+                          x1={padLeft}
+                          y1={y}
+                          x2={chartW - padRight}
+                          y2={y}
+                          stroke="rgba(255,255,255,0.07)"
+                          strokeDasharray="2 3"
+                          strokeWidth="0.9"
+                        />
+                        <text
+                          x={padLeft - 5}
+                          y={y + 3}
+                          textAnchor="end"
+                          className="fill-slate-500 text-[7.5px] font-mono"
+                        >
+                          {tick}
+                        </text>
+                      </g>
                     );
                   })}
-                  <circle
-                    cx={wheelCx}
-                    cy={wheelCy}
-                    r={nodeR}
-                    fill="none"
-                    stroke="rgba(230,200,138,0.16)"
-                    strokeDasharray="2 5"
-                    strokeWidth="1"
-                  />
-                  <circle
-                    cx={wheelCx}
-                    cy={wheelCy}
-                    r={44}
-                    fill="none"
-                    stroke="rgba(255,255,255,0.08)"
-                    strokeWidth="0.9"
-                  />
-                  {SIGNS.map((s, idx) => {
-                    const a = angleForIndex(idx);
-                    const lx = wheelCx + Math.cos(a) * (outerR + 9);
-                    const ly = wheelCy + Math.sin(a) * (outerR + 9);
+
+                  {/* X-axis day labels */}
+                  {calendarDays.map((d) => {
+                    const x = xForDay(d.offset);
+                    const isCur = d.offset === safeOffset;
                     return (
                       <text
-                        key={s}
-                        x={lx}
-                        y={ly + 3}
+                        key={d.iso}
+                        x={x}
+                        y={chartH - 5}
                         textAnchor="middle"
-                        className="fill-slate-400 text-[7px] font-mono"
+                        className={`text-[8px] font-mono transition-colors ${
+                          isCur ? 'fill-champagne-200 font-bold' : 'fill-slate-500'
+                        }`}
                       >
-                        {idx * 30}
+                        D{d.offset + 1}
                       </text>
                     );
                   })}
 
-                  {/* Orb resonance cone */}
-                  <polygon
-                    points={conePoints}
-                    fill="rgba(230,200,138,0.14)"
-                    stroke="rgba(230,200,138,0.28)"
-                    strokeWidth="0.8"
-                  />
-
-                  {/* Harmonic ray */}
+                  {/* Smooth sliding day vertical line */}
                   <line
-                    x1={px}
-                    y1={py}
-                    x2={hx}
-                    y2={hy}
-                    stroke="rgba(148,163,184,0.45)"
+                    x1={scrubberX}
+                    y1={padTop}
+                    x2={scrubberX}
+                    y2={chartH - padBottom}
+                    stroke="rgba(230,200,138,0.45)"
                     strokeWidth="1.2"
-                    strokeDasharray="2 2"
+                    strokeDasharray="3 2"
                   />
-                  <circle cx={hx} cy={hy} r="4.5" fill="#94a3b8" opacity="0.8" />
 
-                  {/* Primary aspect chord */}
-                  <line
-                    x1={px}
-                    y1={py}
-                    x2={tx}
-                    y2={ty}
-                    stroke={chordStroke}
-                    strokeWidth="2.5"
-                    strokeDasharray={aspectInfo.isHardAspect ? '5 3' : undefined}
-                  />
-                  <circle cx={px} cy={py} r="13" fill="#131826" stroke="#f5ede0" strokeWidth="2" />
-                  <text
-                    x={px}
-                    y={py + 4}
-                    textAnchor="middle"
-                    className="fill-champagne-50 text-[10px] font-mono font-semibold"
-                  >
-                    {SIGN_META[primarySign].glyph}
-                  </text>
-                  <circle cx={tx} cy={ty} r="13" fill="#131826" stroke={chordStroke} strokeWidth="2" />
-                  <text
-                    x={tx}
-                    y={ty + 4}
-                    textAnchor="middle"
-                    className="fill-champagne-200 text-[10px] font-mono font-semibold"
-                  >
-                    {SIGN_META[targetSign].glyph}
-                  </text>
-                  <circle
-                    cx={wheelCx}
-                    cy={wheelCy}
-                    r="24"
-                    fill="rgba(230,200,138,0.14)"
-                    stroke="rgba(230,200,138,0.5)"
-                    strokeWidth="1.5"
-                  />
-                  <text
-                    x={wheelCx}
-                    y={wheelCy + 4}
-                    textAnchor="middle"
-                    className="fill-champagne-100 text-xs font-mono font-bold transition-all duration-300"
-                  >
-                    {dayResonance.resonanceScore}%
-                  </text>
+                  {/* Separate curve per planet */}
+                  {bodySeries.map((b) => {
+                    const isFocused = b.body === selectedBody;
+                    const dPath = b.points
+                      .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xForDay(pt.day).toFixed(1)} ${yForRes(pt.resonance).toFixed(1)}`)
+                      .join(' ');
+                    const curPt = b.points[safeOffset];
+                    const cx = xForDay(safeOffset);
+                    const cy = yForRes(curPt.resonance);
+
+                    return (
+                      <g key={b.body} opacity={isFocused ? 1 : 0.45} className="transition-opacity duration-300">
+                        <path
+                          d={dPath}
+                          fill="none"
+                          stroke={b.color}
+                          strokeWidth={isFocused ? 2.4 : 1.3}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={isFocused ? 4.2 : 2.5}
+                          fill={b.color}
+                          stroke="#0b0f19"
+                          strokeWidth="1.2"
+                          className="transition-all duration-300"
+                        />
+                      </g>
+                    );
+                  })}
                 </svg>
-              </div>
-
-              <div className="sm:col-span-6 space-y-2 text-xs font-mono">
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2 transition-all duration-300">
-                  <span className="block text-[10px] text-slate-400 uppercase">
-                    {activeFocusLabel} &amp; Phase
-                  </span>
-                  <span className="text-champagne-100 font-semibold">
-                    {activeFocusLabel} ({phaseLabel})
-                  </span>
-                </div>
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2 transition-all duration-300">
-                  <span className="block text-[10px] text-slate-400 uppercase">
-                    Orb &amp; Harmonic H{dayResonance.harmonicIndex}
-                  </span>
-                  <span className="text-champagne-200">
-                    Orb {dayResonance.orbDeg} deg ({Math.round(dayResonance.orbRatio * 100)}% lock)
-                  </span>
-                </div>
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2 transition-all duration-300">
-                  <span className="block text-[10px] text-slate-400 uppercase">
-                    Span &amp; Rulers
-                  </span>
-                  <span className="text-amber-300">
-                    {effectiveAngle} deg | {SIGN_META[primarySign].ruler} / {SIGN_META[targetSign].ruler}
-                  </span>
-                </div>
               </div>
             </div>
 
+            {/* Smoothly expanding and retracting telemetry rows */}
             <div className="space-y-1">
               <div className="grid grid-cols-4 text-left text-xs font-mono text-slate-400 border-b border-white/[0.08] py-1">
                 <span className="pr-2">Body</span>
                 <span className="px-2">Sky Pos.</span>
                 <span className="px-2">Shift</span>
-                <span className="pl-2">Pulse</span>
+                <span className="pl-2">Resonance</span>
               </div>
 
               <div className="divide-y divide-white/[0.05] text-xs text-slate-200">
-                {telemetry.map((row, idx) => {
+                {bodySeries.map((row, idx) => {
                   const isOpen = idx < revealedCount;
                   return (
                     <div
@@ -906,12 +860,24 @@ export function CompatibilityExplorerPage({
                       }`}
                     >
                       <div className="overflow-hidden">
-                        <div className="grid grid-cols-4 items-center py-1.5">
-                          <span className="pr-2 font-medium text-champagne-100">{row.body}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBody(row.body)}
+                          className="w-full grid grid-cols-4 items-center py-1.5 text-left hover:bg-white/[0.03] transition-colors"
+                        >
+                          <span className="pr-2 font-medium text-champagne-100 inline-flex items-center gap-1.5">
+                            <span
+                              className="w-2 h-2 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: row.color }}
+                            />
+                            {row.body}
+                          </span>
                           <span className="px-2 font-mono">{row.lon}</span>
                           <span className="px-2 text-champagne-300/90 font-mono">{row.motion}</span>
-                          <span className="pl-2 text-slate-300">{row.house}</span>
-                        </div>
+                          <span className="pl-2 text-slate-300 font-mono">
+                            {row.resonance}% ({row.orbDeg}d)
+                          </span>
+                        </button>
                       </div>
                     </div>
                   );
@@ -927,7 +893,7 @@ export function CompatibilityExplorerPage({
                 >
                   <ChevronDown
                     className={`w-4 h-4 text-champagne-300 transition-transform duration-500 ease-in-out ${
-                      revealedCount >= telemetry.length ? 'rotate-180' : ''
+                      revealedCount >= bodySeries.length ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
