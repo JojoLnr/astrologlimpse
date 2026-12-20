@@ -98,6 +98,8 @@ const WHEEL_STARS = [
   { cx: 44, cy: 162, r: 1.2, opacity: 0.75 },
 ];
 
+const FINE_TICKS = Array.from({ length: 72 }, (_, idx) => idx * 5);
+
 function zodiacFromDate(dateStr: string): ZodiacSign | null {
   if (!dateStr) return null;
   const parts = dateStr.split('-');
@@ -354,8 +356,8 @@ export function CompatibilityExplorerPage({
       const shortWeekday = dateObj.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
       const rawPulse =
         compatibilityScore +
-        Math.sin((idx + SIGN_META[primarySign].index + birthShift * 0.2) * 0.7) * 16 +
-        Math.cos((idx - SIGN_META[targetSign].index) * 0.45) * 9;
+        Math.sin((idx + SIGN_META[primarySign].index + birthShift * 0.2) * 0.85) * 18 +
+        Math.cos((idx - SIGN_META[targetSign].index) * 0.55) * 11;
       const intensity = Math.max(30, Math.min(99, Math.round(rawPulse)));
       return { offset: idx, iso, dayNum, shortWeekday, intensity };
     });
@@ -380,6 +382,21 @@ export function CompatibilityExplorerPage({
   const activeDay = calendarDays[safeOffset];
   const targetDateLabel = activeDay.iso;
   const transitPulse = activeDay.intensity;
+
+  // Day-specific resonance & orb calculations (changes noticeably every day)
+  const dayResonance = useMemo(() => {
+    const rawOrb = ((Math.sin((safeOffset + 1) * 1.45 + SIGN_META[primarySign].index) * 3.8 + birthShift * 0.15) % 4.5);
+    const orbDeg = Math.abs(rawOrb).toFixed(1);
+    const orbRatio = Math.max(0.2, Math.min(1, 1 - Number(orbDeg) / 5));
+    const resonanceScore = Math.max(32, Math.min(99, Math.round(transitPulse * 0.65 + orbRatio * 35)));
+    const harmonicIndex = ((safeOffset * 17 + SIGN_META[primarySign].index * 5 + SIGN_META[targetSign].index * 9) % 12) + 1;
+    return {
+      orbDeg,
+      orbRatio,
+      resonanceScore,
+      harmonicIndex,
+    };
+  }, [safeOffset, primarySign, targetSign, birthShift, transitPulse]);
 
   const narrative = useMemo(
     () =>
@@ -444,17 +461,30 @@ export function CompatibilityExplorerPage({
   const phaseLabel =
     safeOffset === 0 ? 'Opening' : safeOffset <= 3 ? 'Building' : 'Peak Shift';
 
+  // Resonance-style Celestial Wheel with orb cones & animated progressive offset
   const wheelCx = 110;
   const wheelCy = 110;
   const outerR = 88;
   const nodeR = 72;
-  const angleForIndex = (idx: number) => ((idx * 30 - 90 + animatedOffset * 8) * Math.PI) / 180;
+  const angleForIndex = (idx: number) => ((idx * 30 - 90 + animatedOffset * 9) * Math.PI) / 180;
   const pAngle = angleForIndex(SIGN_META[primarySign].index);
   const tAngle = angleForIndex(SIGN_META[targetSign].index);
+  const hAngle = angleForIndex((SIGN_META[primarySign].index + dayResonance.harmonicIndex) % 12);
+
   const px = wheelCx + Math.cos(pAngle) * nodeR;
   const py = wheelCy + Math.sin(pAngle) * nodeR;
   const tx = wheelCx + Math.cos(tAngle) * nodeR;
   const ty = wheelCy + Math.sin(tAngle) * nodeR;
+  const hx = wheelCx + Math.cos(hAngle) * (nodeR - 18);
+  const hy = wheelCy + Math.sin(hAngle) * (nodeR - 18);
+
+  const coneSpread = 0.08 + (1 - dayResonance.orbRatio) * 0.14;
+  const coneLeftX = wheelCx + Math.cos(tAngle - coneSpread) * outerR;
+  const coneLeftY = wheelCy + Math.sin(tAngle - coneSpread) * outerR;
+  const coneRightX = wheelCx + Math.cos(tAngle + coneSpread) * outerR;
+  const coneRightY = wheelCy + Math.sin(tAngle + coneSpread) * outerR;
+  const conePoints = `${px},${py} ${coneLeftX},${coneLeftY} ${coneRightX},${coneRightY}`;
+
   const chordStroke = aspectInfo.isHardAspect ? '#f59e0b' : '#e6c88a';
 
   return (
@@ -682,12 +712,12 @@ export function CompatibilityExplorerPage({
 
             <div className="relative rounded-xl bg-midnight-950/80 border border-white/[0.09] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4 overflow-hidden">
               <div className="sm:col-span-6 relative flex items-center justify-center">
-                <div className="w-36 h-36 rounded-full bg-champagne-400/[0.07] blur-2xl pointer-events-none absolute" />
+                <div className="w-36 h-36 rounded-full bg-champagne-400/[0.08] blur-2xl pointer-events-none absolute animate-pulse" />
                 <svg viewBox="0 0 220 220" className="relative w-44 h-44 overflow-visible">
                   <defs>
                     <radialGradient id="wheelGlow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#e6c88a" stopOpacity="0.16" />
-                      <stop offset="70%" stopColor="#e6c88a" stopOpacity="0.03" />
+                      <stop offset="0%" stopColor="#e6c88a" stopOpacity="0.18" />
+                      <stop offset="70%" stopColor="#e6c88a" stopOpacity="0.04" />
                       <stop offset="100%" stopColor="#e6c88a" stopOpacity="0" />
                     </radialGradient>
                   </defs>
@@ -706,16 +736,32 @@ export function CompatibilityExplorerPage({
                     cx={wheelCx}
                     cy={wheelCy}
                     r={outerR}
-                    fill="rgba(19, 24, 38, 0.55)"
-                    stroke="rgba(230,200,138,0.28)"
+                    fill="rgba(19, 24, 38, 0.58)"
+                    stroke="rgba(230,200,138,0.32)"
                     strokeWidth="1.5"
                   />
+                  {FINE_TICKS.map((deg) => {
+                    const rad = ((deg - 90 + animatedOffset * 9) * Math.PI) / 180;
+                    const isMajor = deg % 30 === 0;
+                    const inner = isMajor ? outerR - 8 : outerR - 4;
+                    return (
+                      <line
+                        key={deg}
+                        x1={wheelCx + Math.cos(rad) * inner}
+                        y1={wheelCy + Math.sin(rad) * inner}
+                        x2={wheelCx + Math.cos(rad) * outerR}
+                        y2={wheelCy + Math.sin(rad) * outerR}
+                        stroke={isMajor ? 'rgba(230,200,138,0.42)' : 'rgba(230,200,138,0.16)'}
+                        strokeWidth={isMajor ? '1.3' : '0.8'}
+                      />
+                    );
+                  })}
                   <circle
                     cx={wheelCx}
                     cy={wheelCy}
                     r={nodeR}
                     fill="none"
-                    stroke="rgba(230,200,138,0.14)"
+                    stroke="rgba(230,200,138,0.16)"
                     strokeDasharray="2 5"
                     strokeWidth="1"
                   />
@@ -724,38 +770,47 @@ export function CompatibilityExplorerPage({
                     cy={wheelCy}
                     r={44}
                     fill="none"
-                    stroke="rgba(255,255,255,0.06)"
+                    stroke="rgba(255,255,255,0.08)"
                     strokeWidth="0.9"
                   />
                   {SIGNS.map((s, idx) => {
                     const a = angleForIndex(idx);
-                    const x1 = wheelCx + Math.cos(a) * (outerR - 7);
-                    const y1 = wheelCy + Math.sin(a) * (outerR - 7);
-                    const x2 = wheelCx + Math.cos(a) * outerR;
-                    const y2 = wheelCy + Math.sin(a) * outerR;
-                    const lx = wheelCx + Math.cos(a) * (outerR + 8);
-                    const ly = wheelCy + Math.sin(a) * (outerR + 8);
+                    const lx = wheelCx + Math.cos(a) * (outerR + 9);
+                    const ly = wheelCy + Math.sin(a) * (outerR + 9);
                     return (
-                      <g key={s}>
-                        <line
-                          x1={x1}
-                          y1={y1}
-                          x2={x2}
-                          y2={y2}
-                          stroke="rgba(230,200,138,0.35)"
-                          strokeWidth="1.2"
-                        />
-                        <text
-                          x={lx}
-                          y={ly + 3}
-                          textAnchor="middle"
-                          className="fill-slate-400 text-[7px] font-mono"
-                        >
-                          {idx * 30}
-                        </text>
-                      </g>
+                      <text
+                        key={s}
+                        x={lx}
+                        y={ly + 3}
+                        textAnchor="middle"
+                        className="fill-slate-400 text-[7px] font-mono"
+                      >
+                        {idx * 30}
+                      </text>
                     );
                   })}
+
+                  {/* Orb resonance cone */}
+                  <polygon
+                    points={conePoints}
+                    fill="rgba(230,200,138,0.14)"
+                    stroke="rgba(230,200,138,0.28)"
+                    strokeWidth="0.8"
+                  />
+
+                  {/* Harmonic ray */}
+                  <line
+                    x1={px}
+                    y1={py}
+                    x2={hx}
+                    y2={hy}
+                    stroke="rgba(148,163,184,0.45)"
+                    strokeWidth="1.2"
+                    strokeDasharray="2 2"
+                  />
+                  <circle cx={hx} cy={hy} r="4.5" fill="#94a3b8" opacity="0.8" />
+
+                  {/* Primary aspect chord */}
                   <line
                     x1={px}
                     y1={py}
@@ -795,15 +850,15 @@ export function CompatibilityExplorerPage({
                     x={wheelCx}
                     y={wheelCy + 4}
                     textAnchor="middle"
-                    className="fill-champagne-100 text-xs font-mono font-bold"
+                    className="fill-champagne-100 text-xs font-mono font-bold transition-all duration-300"
                   >
-                    {transitPulse}%
+                    {dayResonance.resonanceScore}%
                   </text>
                 </svg>
               </div>
 
-              <div className="sm:col-span-6 space-y-2.5 text-xs font-mono">
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
+              <div className="sm:col-span-6 space-y-2 text-xs font-mono">
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2 transition-all duration-300">
                   <span className="block text-[10px] text-slate-400 uppercase">
                     {activeFocusLabel} &amp; Phase
                   </span>
@@ -811,18 +866,20 @@ export function CompatibilityExplorerPage({
                     {activeFocusLabel} ({phaseLabel})
                   </span>
                 </div>
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2 transition-all duration-300">
                   <span className="block text-[10px] text-slate-400 uppercase">
-                    Span &amp; Dynamic
+                    Orb &amp; Harmonic H{dayResonance.harmonicIndex}
                   </span>
                   <span className="text-champagne-200">
-                    {effectiveAngle} deg ({aspectInfo.tension})
+                    Orb {dayResonance.orbDeg} deg ({Math.round(dayResonance.orbRatio * 100)}% lock)
                   </span>
                 </div>
-                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5">
-                  <span className="block text-[10px] text-slate-400 uppercase">Rulers</span>
+                <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2 transition-all duration-300">
+                  <span className="block text-[10px] text-slate-400 uppercase">
+                    Span &amp; Rulers
+                  </span>
                   <span className="text-amber-300">
-                    {SIGN_META[primarySign].ruler} &amp; {SIGN_META[targetSign].ruler}
+                    {effectiveAngle} deg | {SIGN_META[primarySign].ruler} / {SIGN_META[targetSign].ruler}
                   </span>
                 </div>
               </div>
@@ -881,7 +938,7 @@ export function CompatibilityExplorerPage({
 
         <section className="rounded-2xl border border-champagne-400/20 bg-gradient-to-br from-midnight-800/90 to-midnight-900/90 backdrop-blur-xl p-5 sm:p-6">
           {!isUnlocked ? (
-            <div className="flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-4">
+            <div className="space-y-4 text-center">
               <p className="text-sm text-champagne-50">
                 You could have astrologers break down what all of this means for you.
               </p>
@@ -889,7 +946,7 @@ export function CompatibilityExplorerPage({
               <button
                 type="button"
                 onClick={() => setPaywallOpen(true)}
-                className="mx-auto sm:mx-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all flex-shrink-0"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Let&apos;s ask them
