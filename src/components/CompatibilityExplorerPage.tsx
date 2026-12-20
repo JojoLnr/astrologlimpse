@@ -380,7 +380,6 @@ export function CompatibilityExplorerPage({
 
   const safeOffset = Math.max(0, Math.min(dayOffset, calendarDays.length - 1));
 
-  // Smoothly interpolate animatedOffset when selecting a day
   useEffect(() => {
     let rafId = 0;
     const step = () => {
@@ -412,7 +411,6 @@ export function CompatibilityExplorerPage({
     [primarySign, targetSign, focus, aspectInfo, targetDateLabel, safeOffset, birthNote],
   );
 
-  // All 5 transit planets with individual orbit radii, speeds, and daily aspect alignment
   const transitPlanets = useMemo(() => {
     const pairSeed =
       (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
@@ -467,7 +465,6 @@ export function CompatibilityExplorerPage({
     }
   };
 
-  // Stationary circle geometry (0 deg at top, clockwise)
   const cx = 112;
   const cy = 112;
   const outerR = 88;
@@ -482,19 +479,20 @@ export function CompatibilityExplorerPage({
   const tAnchorX = cx + Math.cos(toRadClockwise(targetFixedDeg)) * (outerR - 6);
   const tAnchorY = cy + Math.sin(toRadClockwise(targetFixedDeg)) * (outerR - 6);
 
-  // Moving active planet coordinates
   const activePlanetRad = toRadClockwise(activePlanet.animatedLon);
   const activePlanetX = cx + Math.cos(activePlanetRad) * activePlanet.radius;
   const activePlanetY = cy + Math.sin(activePlanetRad) * activePlanet.radius;
 
-  // Moving lunar phase marker along outer transit track
-  const moonLonAnimated = 38.2 + ((SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360) * 0.3 + animatedOffset * 13.18;
+  const moonLonAnimated =
+    38.2 +
+    ((SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360) *
+      0.3 +
+    animatedOffset * 13.18;
   const moonTrackRad = toRadClockwise(moonLonAnimated);
   const moonTrackX = cx + Math.cos(moonTrackRad) * 81;
   const moonTrackY = cy + Math.sin(moonTrackRad) * 81;
   const lunarPhaseLabel = LUNAR_PHASES[safeOffset % LUNAR_PHASES.length];
 
-  // Moving day-index sweep arm (glides smoothly across days 1..7)
   const sweepDeg = -120 + animatedOffset * 40;
   const sweepRad = (sweepDeg * Math.PI) / 180;
   const sweepX = cx + Math.cos(sweepRad) * 80;
@@ -502,7 +500,7 @@ export function CompatibilityExplorerPage({
 
   return (
     <div className="relative min-h-screen text-slate-100 bg-midnight-950 overflow-x-hidden pb-14">
-      <StarryBackground/>
+      <StarryBackground />
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[360px] bg-champagne-400/[0.04] rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
@@ -512,7 +510,7 @@ export function CompatibilityExplorerPage({
             onClick={onNavigateHome}
             className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-300 hover:text-champagne-200 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4 text-champagne-300"/>
+            <ArrowLeft className="w-4 h-4 text-champagne-300" />
             Home
           </button>
 
@@ -525,7 +523,7 @@ export function CompatibilityExplorerPage({
               onClick={onNavigateDashboard}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-champagne-200 hover:border-champagne-400/35 transition-all"
             >
-              <Compass className="w-3.5 h-3.5 text-champagne-300"/>
+              <Compass className="w-3.5 h-3.5 text-champagne-300" />
               Dashboard
             </button>
           </div>
@@ -533,7 +531,7 @@ export function CompatibilityExplorerPage({
 
         <section className="text-center max-w-2xl mx-auto space-y-2">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/[0.08] border border-champagne-400/20">
-            <Orbit className="w-3.5 h-3.5 text-champagne-300"/>
+            <Orbit className="w-3.5 h-3.5 text-champagne-300" />
             <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-champagne-200">
               Compatibility and Sky Explorer
             </span>
@@ -673,7 +671,7 @@ export function CompatibilityExplorerPage({
             <div className="pt-2 border-t border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="inline-flex items-center gap-1.5 text-slate-400 uppercase tracking-wider">
-                  <Calendar className="w-3.5 h-3.5 text-champagne-300"/>
+                  <Calendar className="w-3.5 h-3.5 text-champagne-300" />
                   7-Day Calendar
                 </span>
                 <span className="text-champagne-300">
@@ -708,7 +706,6 @@ export function CompatibilityExplorerPage({
             </div>
           </div>
 
-          {/* Right: Stationary Illustrated Transit Diagram + Legend + Telemetry */}
           <div className="lg:col-span-6 rounded-2xl border border-white/[0.09] bg-gradient-to-br from-midnight-800/80 to-midnight-900/80 backdrop-blur-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -725,7 +722,6 @@ export function CompatibilityExplorerPage({
             </div>
 
             <div className="rounded-xl bg-midnight-950/85 border border-white/[0.09] p-3.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
-              {/* Stationary zodiac diagram with moving planets, moon marker & sweep */}
               <div className="sm:col-span-6 flex items-center justify-center">
                 <svg viewBox="0 0 224 224" className="w-48 h-48 overflow-visible">
                   {DIAGRAM_STARS.map((st, i) => (
@@ -739,7 +735,6 @@ export function CompatibilityExplorerPage({
                     />
                   ))}
 
-                  {/* Fixed outer zodiac ring (never rotates) */}
                   <circle
                     cx={cx}
                     cy={cy}
@@ -749,7 +744,6 @@ export function CompatibilityExplorerPage({
                     strokeWidth="1.5"
                   />
 
-                  {/* Concentric planet orbit tracks */}
                   {transitPlanets.map((pl) => (
                     <circle
                       key={pl.body}
@@ -763,7 +757,6 @@ export function CompatibilityExplorerPage({
                     />
                   ))}
 
-                  {/* 12 fixed zodiac sector dividers & labels */}
                   {SIGNS.map((s, idx) => {
                     const deg = idx * 30;
                     const rad = toRadClockwise(deg);
@@ -796,7 +789,6 @@ export function CompatibilityExplorerPage({
                     );
                   })}
 
-                  {/* Moving day-index sweep ray */}
                   <line
                     x1={cx}
                     y1={cy}
@@ -807,7 +799,6 @@ export function CompatibilityExplorerPage({
                     strokeDasharray="2 2"
                   />
 
-                  {/* Aspect beam from moving active planet to fixed target sign anchor */}
                   <line
                     x1={activePlanetX}
                     y1={activePlanetY}
@@ -819,7 +810,6 @@ export function CompatibilityExplorerPage({
                     opacity="0.85"
                   />
 
-                  {/* Subtle link from moving active planet to fixed primary sign anchor */}
                   <line
                     x1={activePlanetX}
                     y1={activePlanetY}
@@ -830,7 +820,6 @@ export function CompatibilityExplorerPage({
                     strokeDasharray="2 2"
                   />
 
-                  {/* Fixed primary & partner sign markers */}
                   <circle
                     cx={pAnchorX}
                     cy={pAnchorY}
@@ -848,7 +837,6 @@ export function CompatibilityExplorerPage({
                     strokeWidth="1.2"
                   />
 
-                  {/* Moving lunar phase marker */}
                   <circle
                     cx={moonTrackX}
                     cy={moonTrackY}
@@ -858,7 +846,6 @@ export function CompatibilityExplorerPage({
                     strokeWidth="1.3"
                   />
 
-                  {/* All 5 moving transit planet dots */}
                   {transitPlanets.map((pl) => {
                     const rad = toRadClockwise(pl.animatedLon);
                     const px = cx + Math.cos(rad) * pl.radius;
@@ -889,7 +876,6 @@ export function CompatibilityExplorerPage({
                     );
                   })}
 
-                  {/* Center hub */}
                   <circle
                     cx={cx}
                     cy={cy}
@@ -909,7 +895,6 @@ export function CompatibilityExplorerPage({
                 </svg>
               </div>
 
-              {/* Clear legend & active transit readout */}
               <div className="sm:col-span-6 space-y-2 text-xs font-mono">
                 <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5 space-y-1">
                   <div className="flex items-center justify-between">
@@ -945,7 +930,6 @@ export function CompatibilityExplorerPage({
               </div>
             </div>
 
-            {/* Smoothly expanding and retracting telemetry rows */}
             <div className="space-y-1">
               <div className="grid grid-cols-4 text-left text-xs font-mono text-slate-400 border-b border-white/[0.08] py-1">
                 <span className="pr-2">Body</span>
@@ -999,7 +983,9 @@ export function CompatibilityExplorerPage({
                   aria-label="Expand telemetry rows"
                   className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-mono text-champagne-200 hover:bg-white/[0.05] transition-colors"
                 >
-                  <ChevronDown ${ className="{`w-4" duration-500 ease-in-out h-4 revealedCount text-champagne-300 transition-transform>= transitPlanets.length ? 'rotate-180' : ''
+                  <ChevronDown
+                    className={`w-4 h-4 text-champagne-300 transition-transform duration-500 ease-in-out ${
+                      revealedCount >= transitPlanets.length ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
@@ -1020,7 +1006,7 @@ export function CompatibilityExplorerPage({
                 onClick={() => setPaywallOpen(true)}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all"
               >
-                <Sparkles className="w-3.5 h-3.5"/>
+                <Sparkles className="w-3.5 h-3.5" />
                 Let&apos;s ask them
               </button>
             </div>
@@ -1028,7 +1014,7 @@ export function CompatibilityExplorerPage({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-xl border border-white/[0.09] bg-white/[0.02] p-4 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase text-champagne-300">
-                  <Unlock className="w-3.5 h-3.5"/>
+                  <Unlock className="w-3.5 h-3.5" />
                   Core Strengths
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">{narrative.strengths}</p>
@@ -1052,7 +1038,9 @@ export function CompatibilityExplorerPage({
         </section>
       </div>
 
-      <PaywallModal onClose="{()" open="{paywallOpen}"> setPaywallOpen(false)}
+      <PaywallModal
+        open={paywallOpen}
+        onClose={() => setPaywallOpen(false)}
         readingToken={`compat_${primarySign.toLowerCase()}_${targetSign.toLowerCase()}_${safeOffset}d`}
       />
     </div>
