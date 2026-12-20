@@ -95,66 +95,6 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
           </button>
 
           <div className="p-5 sm:p-7 pt-12 space-y-4">
-            {/* Compact Report Pages Carousel (01 - 08) */}
-            <div className="rounded-xl border border-white/[0.1] bg-white/[0.02] p-3 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="uppercase tracking-wider text-slate-400">
-                  Report Preview (01 - 08)
-                </span>
-                <span className="text-champagne-300">
-                  {currentSlide.page} ({slideIdx + 1}/{REPORT_SLIDES.length})
-                </span>
-              </div>
-
-              <div className="relative flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handlePrevSlide}
-                  aria-label="Previous preview page"
-                  className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-slate-300 hover:text-champagne-100 transition-colors flex-shrink-0"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setZoomedSrc(currentSlide.src)}
-                  className="flex-1 h-28 sm:h-32 rounded-lg overflow-hidden border border-white/[0.1] bg-midnight-950/80 hover:border-champagne-300/50 transition-all"
-                >
-                  <img
-                    src={currentSlide.src}
-                    alt={`Report preview ${currentSlide.page}`}
-                    className="w-full h-full object-cover object-top"
-                  />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleNextSlide}
-                  aria-label="Next preview page"
-                  className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-slate-300 hover:text-champagne-100 transition-colors flex-shrink-0"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex items-center justify-center gap-1.5 pt-0.5">
-                {REPORT_SLIDES.map((s, idx) => (
-                  <button
-                    key={s.page}
-                    type="button"
-                    onClick={() => setSlideIdx(idx)}
-                    aria-label={`Show ${s.page}`}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === slideIdx
-                        ? 'w-5 bg-champagne-300'
-                        : 'w-1.5 bg-white/[0.2] hover:bg-white/[0.35]'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
             {/* Single Pass */}
             <div className="rounded-xl border border-white/[0.12] bg-white/[0.02] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1.5">
@@ -199,52 +139,114 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
               <div className="h-px flex-1 bg-champagne-400/25" />
             </div>
 
-            {/* Full Membership */}
-            <div className="rounded-xl border border-champagne-400/35 bg-gradient-to-b from-champagne-400/[0.1] to-transparent p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-2">
-                <div className="flex items-baseline gap-2.5">
-                  <Crown className="w-4 h-4 text-champagne-300 self-center" />
-                  <span className="text-xs font-mono uppercase tracking-wider text-champagne-200">
-                    Full Membership
-                  </span>
-                  <span className="text-3xl font-serif font-medium text-champagne-50">
-                    Free
-                  </span>
-                  <span className="text-xs text-slate-400">3 days, then $9.99/mo</span>
+            {/* Full Membership (with 3-day free trial & report preview carousel) */}
+            <div className="rounded-xl border border-champagne-400/35 bg-gradient-to-b from-champagne-400/[0.1] to-transparent p-4 sm:p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-baseline gap-2.5">
+                    <Crown className="w-4 h-4 text-champagne-300 self-center" />
+                    <span className="text-xs font-mono uppercase tracking-wider text-champagne-200">
+                      Full Membership
+                    </span>
+                    <span className="text-3xl font-serif font-medium text-champagne-50">
+                      Free
+                    </span>
+                    <span className="text-xs text-slate-400">3 days, then $9.99/mo</span>
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    Subscribe and get it for free for 3 days, then $9.99/month. Cancel anytime.
+                  </p>
+                  <ul className="space-y-1 text-xs text-slate-200 pt-0.5">
+                    <li className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
+                      Weekly 10-page analytical report by email
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
+                      Daily personalized horoscope
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
+                      Chart reading included
+                    </li>
+                  </ul>
                 </div>
-                <p className="text-xs text-slate-300">
-                  Subscribe and get it for free for 3 days, then $9.99/month. Cancel anytime.
-                </p>
-                <ul className="space-y-1 text-xs text-slate-200 pt-0.5">
-                  <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
-                    Weekly 10-page analytical report by email
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
-                    Daily personalized horoscope
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
-                    Chart reading included
-                  </li>
-                </ul>
+
+                <button
+                  type="button"
+                  onClick={() => handleCheckout('monthly')}
+                  disabled={loadingPlan !== null}
+                  className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all disabled:opacity-50 flex-shrink-0"
+                >
+                  {loadingPlan === 'monthly' ? (
+                    <span className="inline-flex items-center justify-center gap-1.5">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Redirecting...
+                    </span>
+                  ) : (
+                    'Subscribe and get it for free'
+                  )}
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleCheckout('monthly')}
-                disabled={loadingPlan !== null}
-                className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-gradient-to-r from-champagne-300 to-champagne-400 text-midnight-950 text-xs font-semibold hover:from-champagne-200 hover:to-champagne-300 transition-all disabled:opacity-50 flex-shrink-0"
-              >
-                {loadingPlan === 'monthly' ? (
-                  <span className="inline-flex items-center justify-center gap-1.5">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Redirecting...
+              {/* Report Pages Carousel inside Free Subscription Section */}
+              <div className="rounded-xl border border-white/[0.1] bg-midnight-950/60 p-3 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="uppercase tracking-wider text-slate-400">
+                    Report Preview (01 - 08)
                   </span>
-                ) : (
-                  'Subscribe and get it for free'
-                )}
-              </button>
+                  <span className="text-champagne-300">
+                    {currentSlide.page} ({slideIdx + 1}/{REPORT_SLIDES.length})
+                  </span>
+                </div>
+
+                <div className="relative flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePrevSlide}
+                    aria-label="Previous preview page"
+                    className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-slate-300 hover:text-champagne-100 transition-colors flex-shrink-0"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setZoomedSrc(currentSlide.src)}
+                    className="flex-1 h-28 sm:h-32 rounded-lg overflow-hidden border border-white/[0.1] bg-midnight-950/80 hover:border-champagne-300/50 transition-all"
+                  >
+                    <img
+                      src={currentSlide.src}
+                      alt={`Report preview ${currentSlide.page}`}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleNextSlide}
+                    aria-label="Next preview page"
+                    className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-slate-300 hover:text-champagne-100 transition-colors flex-shrink-0"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-center gap-1.5 pt-0.5">
+                  {REPORT_SLIDES.map((s, idx) => (
+                    <button
+                      key={s.page}
+                      type="button"
+                      onClick={() => setSlideIdx(idx)}
+                      aria-label={`Show ${s.page}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === slideIdx
+                          ? 'w-5 bg-champagne-300'
+                          : 'w-1.5 bg-white/[0.2] hover:bg-white/[0.35]'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
 
             {error && <p className="text-red-400 text-xs text-center">{error}</p>}
