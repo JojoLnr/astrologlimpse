@@ -27,12 +27,14 @@ import {
   Telescope,
   Lock,
   CheckCircle2,
+  HeartHandshake,
 } from 'lucide-react';
 
 interface DashboardProps {
   onNavigateHome: () => void;
   onNavigateToReading?: (accessToken: string) => void;
   onNavigateDaily?: () => void;
+  onNavigateCompatibility?: () => void;
 }
 
 interface UserReadingSummary {
@@ -768,6 +770,7 @@ export function Dashboard({
   onNavigateHome,
   onNavigateToReading,
   onNavigateDaily,
+  onNavigateCompatibility,
 }: DashboardProps) {
   const { user, profile, loading, refreshProfile, signInWithGoogle } = useAuth();
   const [selectedSign, setSelectedSign] = useState<string>('');
@@ -1034,6 +1037,17 @@ export function Dashboard({
     dailyReadingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleCompatibilityClick = () => {
+    if (onNavigateCompatibility) {
+      onNavigateCompatibility();
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', '/compatibility');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  };
+
   const handleDailyHoroscopeClick = async () => {
     setCheckoutError('');
     if (isFreeUser) {
@@ -1227,7 +1241,17 @@ export function Dashboard({
         </div>
       )}
 
-      <div className="flex justify-center pt-1">
+      <div className="flex flex-wrap justify-center gap-3 pt-1">
+        <button
+          type="button"
+          onClick={handleCompatibilityClick}
+          className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white/[0.05] border border-champagne-400/35 text-champagne-100 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-400/15"
+        >
+          <HeartHandshake className="w-4 h-4 text-champagne-300" />
+          Compatibility Reading
+          <ArrowRight className="w-4 h-4" />
+        </button>
+
         <button
           type="button"
           onClick={() => void handleDailyHoroscopeClick()}
@@ -1275,6 +1299,15 @@ export function Dashboard({
           </button>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleCompatibilityClick}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-champagne-400/10 border border-champagne-400/30 text-xs font-mono text-champagne-200 hover:bg-champagne-400/20 transition-all"
+            >
+              <HeartHandshake className="w-3.5 h-3.5 text-champagne-300" />
+              Compatibility
+            </button>
+
             {user ? (
               <button
                 type="button"
