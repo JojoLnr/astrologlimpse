@@ -24,6 +24,12 @@ type View =
   | 'catalog'
   | 'tokenReading';
 
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
 function getReadingTokenFromPath(): string | null {
   if (typeof window === 'undefined') return null;
   const match = window.location.pathname.match(/^\/reading\/([^/?#]+)\/?$/);
@@ -104,7 +110,21 @@ function App() {
       )}
 
       {view === 'dashboard' && (
-        <Dashboard onNavigateHome={() => navigate('home')} />
+        <Dashboard
+          onNavigateHome={() => navigate('home')}
+          onNavigateToReading={(token) => {
+            if (typeof window !== 'undefined' && window.history) {
+              window.history.pushState(
+                null,
+                '',
+                `/reading/${encodeURIComponent(token)}`,
+              );
+            }
+            setView('tokenReading');
+          }}
+          onNavigateDaily={() => navigate('daily')}
+          onNavigateCompatibility={() => navigate('compatibility')}
+        />
       )}
       {view === 'daily' && (
         <DailyHoroscopePage
@@ -112,12 +132,8 @@ function App() {
           onNavigateDashboard={() => navigate('dashboard')}
         />
       )}
-      {view === 'privacy' && (
-        <Privacy onNavigateHome={() => navigate('home')} />
-      )}
-      {view === 'discount' && (
-        <Discount onNavigateHome={() => navigate('home')} />
-      )}
+      {view === 'privacy' && <Privacy onNavigateHome={() => navigate('home')} />}
+      {view === 'discount' && <Discount onNavigateHome={() => navigate('home')} />}
       {view === 'discountPurchased' && (
         <DiscountPurchased onNavigateDashboard={() => navigate('dashboard')} />
       )}
