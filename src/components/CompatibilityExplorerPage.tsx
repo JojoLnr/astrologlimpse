@@ -131,6 +131,27 @@ const LUNAR_PHASES = [
   'Waxing Crescent',
 ];
 
+const COMPATIBILITY_CONVERSION_SEND_TO = 'AW-718364257/20VjCLvyo5sdEOG8xdYC';
+
+function fireCompatibilityConversion(sessionId: string) {
+  if (typeof window === 'undefined') return;
+  const dedupKey = `compat_conv_${sessionId}`;
+  try {
+    if (sessionStorage.getItem(dedupKey)) return;
+    sessionStorage.setItem(dedupKey, '1');
+  } catch {
+    // Ignore storage errors
+  }
+
+  const gtagFn = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  if (typeof gtagFn === 'function') {
+    gtagFn('event', 'conversion', {
+      send_to: COMPATIBILITY_CONVERSION_SEND_TO,
+      transaction_id: sessionId,
+    });
+  }
+}
+
 function zodiacFromDate(dateStr: string): ZodiacSign | null {
   if (!dateStr) return null;
   const parts = dateStr.split('-');
@@ -315,10 +336,34 @@ export function CompatibilityExplorerPage({
   const [selectedBody, setSelectedBody] = useState<string>('Moon');
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [revealedCount, setRevealedCount] = useState<number>(1);
+  const [justReturnedFromCheckout, setJustReturnedFromCheckout] = useState<boolean>(false);
 
   const isUnlocked =
+    justReturnedFromCheckout ||
     profile?.subscription_status === 'monthly' ||
     Boolean(profile?.weekly_unlocked_until && new Date(profile.weekly_unlocked_until) > new Date());
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const checkoutParam = params.get('checkout');
+    const sessionId = params.get('session_id');
+    const isLocalhost = window.location.hostname === 'localhost';
+
+    if (checkoutParam === 'success' || sessionId) {
+      const effectiveId = sessionId || `compat_${Date.now()}`;
+      setJustReturnedFromCheckout(true);
+      fireCompatibilityConversion(effectiveId);
+
+      params.delete('checkout');
+      params.delete('session_id');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+      window.history.replaceState(null, '', nextUrl);
+    } else if (isLocalhost && params.get('test_conversion') === '1') {
+      fireCompatibilityConversion('local_test_conversion');
+    }
+  }, []);
 
   const handlePrimarySignSelect = (nextSign: ZodiacSign) => {
     setPrimarySign(nextSign);
@@ -428,7 +473,6 @@ export function CompatibilityExplorerPage({
     [primarySign, targetSign, focus, aspectInfo, targetDateLabel, safeOffset, birthNote],
   );
 
-  // Sign-specific selection of 5 transit bodies so different signs feature distinct bodies
   const transitPlanets = useMemo(() => {
     const pairSeed =
       (SIGN_META[primarySign].index * 7 + SIGN_META[targetSign].index * 11 + birthShift * 3) % 360;
@@ -485,7 +529,6 @@ export function CompatibilityExplorerPage({
     }
   };
 
-  // Wider diagram box (360x224) so subtle leader lines reach side labels cleanly
   const cx = 180;
   const cy = 112;
   const outerR = 76;
@@ -519,7 +562,6 @@ export function CompatibilityExplorerPage({
   const sweepX = cx + Math.cos(sweepRad) * 71;
   const sweepY = cy + Math.sin(sweepRad) * 71;
 
-  // Callout labels on left & right edges with subtle leader lines
   const leftCallouts = [
     { label: `${primarySign} (${primaryFixedDeg} deg)`, x: pAnchorX, y: pAnchorY, lx: 58, ty: 44 },
     { label: `Moon (${lunarPhaseLabel.split(' ')[0]})`, x: moonTrackX, y: moonTrackY, lx: 58, ty: 176 },
@@ -758,7 +800,6 @@ export function CompatibilityExplorerPage({
             </div>
 
             <div className="rounded-xl bg-midnight-950/85 border border-white/[0.09] p-3.5 space-y-3">
-              {/* Full-box stationary diagram with leader callouts & scattered stars */}
               <div className="w-full overflow-hidden rounded-lg bg-midnight-950/90 border border-white/[0.06] p-1">
                 <svg viewBox="0 0 360 224" className="w-full h-52 overflow-visible">
                   {DIAGRAM_STARS.map((st, i) => (
@@ -857,7 +898,6 @@ export function CompatibilityExplorerPage({
                     strokeDasharray="2 2"
                   />
 
-                  {/* Subtle leader lines to left & right labels */}
                   {leftCallouts.map((c, idx) => (
                     <g key={idx}>
                       <polyline
@@ -971,7 +1011,6 @@ export function CompatibilityExplorerPage({
                 </svg>
               </div>
 
-              {/* Distinct body legend & active transit readout */}
               <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2.5 space-y-2 text-[11px] font-mono">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2.5">
