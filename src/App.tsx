@@ -24,10 +24,9 @@ type View =
   | 'catalog'
   | 'tokenReading';
 
-declare global {
-  interface Window {
-    gtag?: (...args: unknown[]) => void;
-  }
+function getGtag(): ((...args: unknown[]) => void) | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
 }
 
 function getReadingTokenFromPath(): string | null {
@@ -50,8 +49,9 @@ function getRouteFromPath(): View {
 }
 
 const trackSPAPageView = (path: string) => {
-  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-    window.gtag('config', 'AW-718364257', {
+  const gtag = getGtag();
+  if (typeof gtag === 'function') {
+    gtag('config', 'AW-718364257', {
       page_path: path,
     });
   }
