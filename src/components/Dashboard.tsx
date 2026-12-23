@@ -788,6 +788,7 @@ export function Dashboard({
   const [authRedirecting, setAuthRedirecting] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const [showFloatingRequestBtn, setShowFloatingRequestBtn] = useState(false);
+  const [mobileDailyDetailsOpen, setMobileDailyDetailsOpen] = useState(false);
 
   const [dailyTemplate, setDailyTemplate] = useState<DailyTemplateData | null>(null);
   const [loadingDailyTemplate, setLoadingDailyTemplate] = useState(false);
@@ -1169,109 +1170,186 @@ export function Dashboard({
     dailyTemplate?.takeaway ||
     'Track high-clarity windows early and let slower alignments settle before locking in major decisions.';
 
-  const dailyHoroscopeSection = (
-    <section
-      ref={dailyReadingRef}
-      id="daily-reading"
-      className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/90 via-[#0e1529]/90 to-slate-950/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl space-y-6"
-    >
-      <div className="space-y-1.5 border-b border-white/[0.08] pb-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
-            <Telescope className="w-3.5 h-3.5" />
-            Daily Reading Horoscope
-          </span>
-          <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-slate-300">
-            {previewSignName}
-          </span>
-        </div>
-
-        <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-          {isFreeUser
-            ? `Daily Sky & Timing for ${previewSignName}`
-            : dailyTemplate?.title || `${previewSignName} Sky & Timing Brief`}
-        </h2>
-        <p className="text-sm text-slate-300 max-w-2xl">
-          {isFreeUser
-            ? 'Follow day-by-day sky shifts, timing windows, and practical takeaways tailored to your rhythm.'
-            : previewHook}
-        </p>
-      </div>
-
-      {checkoutError && (
-        <p className="text-xs font-mono text-red-300">{checkoutError}</p>
-      )}
-
-      {isFreeUser ? (
-        <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-6 text-center space-y-2">
-          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
-            <Sparkles className="w-4 h-4" />
-            <span>Included with Daily Horoscope Pass</span>
-          </div>
-          <p className="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
-            Unlock daily sky highlights, timing windows, and takeaways whenever you want a fresh daily check-in.
-          </p>
-        </div>
-      ) : loadingDailyTemplate ? (
-        <div className="py-4 flex items-center gap-2.5 text-xs font-mono text-slate-400">
-          <Loader2 className="w-4 h-4 animate-spin text-champagne-300" />
-          Loading daily sky strip...
-        </div>
-      ) : (
+  const dailyAndCompatibilitySection = (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <section
+        ref={dailyReadingRef}
+        id="daily-reading"
+        className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/90 via-[#0e1529]/90 to-slate-950/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between space-y-6"
+      >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {previewHighlights.slice(0, 3).map((item, i) => (
-              <div
-                key={`${item}-${i}`}
-                className="rounded-2xl bg-black/45 border border-champagne-400/15 px-4 py-3 text-xs font-mono text-champagne-100"
-              >
-                {item}
+          <div className="space-y-1.5 border-b border-white/[0.08] pb-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+                  <Telescope className="w-3.5 h-3.5" />
+                  Daily Reading Horoscope
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-slate-300">
+                  {previewSignName}
+                </span>
               </div>
-            ))}
-          </div>
 
-          <div className="rounded-2xl bg-champagne-400/[0.07] border border-champagne-400/20 px-4 py-3">
-            <p className="text-xs sm:text-sm text-champagne-100 leading-relaxed">
-              <span className="font-mono uppercase text-[11px] tracking-wider text-champagne-300 mr-2">
-                Daily Takeaway:
-              </span>
-              {previewTakeaway}
+              {/* Mobile-only dropdown arrow to expand/collapse extra daily reading content */}
+              <button
+                type="button"
+                onClick={() => setMobileDailyDetailsOpen((prev) => !prev)}
+                aria-expanded={mobileDailyDetailsOpen}
+                aria-label={
+                  mobileDailyDetailsOpen
+                    ? 'Collapse daily reading details'
+                    : 'Expand daily reading details'
+                }
+                className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.1] text-[11px] font-mono text-champagne-200 hover:bg-white/[0.08] transition-colors"
+              >
+                <span>{mobileDailyDetailsOpen ? 'Less' : 'Details'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    mobileDailyDetailsOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+              {isFreeUser
+                ? `Daily Sky & Timing for ${previewSignName}`
+                : dailyTemplate?.title || `${previewSignName} Sky & Timing Brief`}
+            </h2>
+            <p className="text-sm text-slate-300 max-w-2xl">
+              {isFreeUser
+                ? 'Follow day-by-day sky shifts, timing windows, and practical takeaways tailored to your rhythm.'
+                : previewHook}
             </p>
           </div>
-        </div>
-      )}
 
-      <div className="flex flex-wrap justify-center gap-3 pt-1">
-        <button
-          type="button"
-          onClick={handleCompatibilityClick}
-          className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white/[0.05] border border-champagne-400/35 text-champagne-100 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-400/15"
-        >
-          <HeartHandshake className="w-4 h-4 text-champagne-300" />
-          Compatibility Reading
-          <ArrowRight className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => void handleDailyHoroscopeClick()}
-          disabled={checkoutLoading}
-          className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
-        >
-          {checkoutLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            isFreeUser && <Lock className="w-3.5 h-3.5" />
+          {checkoutError && (
+            <p className="text-xs font-mono text-red-300">{checkoutError}</p>
           )}
-          {isFreeUser
-            ? checkoutLoading
-              ? 'Opening Checkout...'
-              : 'Unlock Daily Horoscopes'
-            : 'Open Daily Horoscope'}
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
-    </section>
+
+          {/* Hidden behind dropdown arrow on mobile (< lg); always shown on laptop/desktop (lg+) */}
+          <div
+            className={`${
+              mobileDailyDetailsOpen ? 'block' : 'hidden'
+            } lg:block space-y-4`}
+          >
+            {isFreeUser ? (
+              <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-5 text-center space-y-2">
+                <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
+                  <Sparkles className="w-4 h-4" />
+                  <span>Included with Daily Horoscope Pass</span>
+                </div>
+                <p className="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+                  Unlock daily sky highlights, timing windows, and takeaways whenever you want a fresh daily check-in.
+                </p>
+              </div>
+            ) : loadingDailyTemplate ? (
+              <div className="py-4 flex items-center gap-2.5 text-xs font-mono text-slate-400">
+                <Loader2 className="w-4 h-4 animate-spin text-champagne-300" />
+                Loading daily sky strip...
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-2.5">
+                  {previewHighlights.slice(0, 3).map((item, i) => (
+                    <div
+                      key={`${item}-${i}`}
+                      className="rounded-2xl bg-black/45 border border-champagne-400/15 px-4 py-3 text-xs font-mono text-champagne-100"
+                    >
+                      {item}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rounded-2xl bg-champagne-400/[0.07] border border-champagne-400/20 px-4 py-3">
+                  <p className="text-xs sm:text-sm text-champagne-100 leading-relaxed">
+                    <span className="font-mono uppercase text-[11px] tracking-wider text-champagne-300 mr-2">
+                      Daily Takeaway:
+                    </span>
+                    {previewTakeaway}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={() => void handleDailyHoroscopeClick()}
+            disabled={checkoutLoading}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
+          >
+            {checkoutLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              isFreeUser && <Lock className="w-3.5 h-3.5" />
+            )}
+            {isFreeUser
+              ? checkoutLoading
+                ? 'Opening Checkout...'
+                : 'Unlock Daily Horoscopes'
+              : 'Open Daily Horoscope'}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </section>
+
+      <section
+        id="compatibility-reading"
+        className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/90 via-[#12162b]/90 to-slate-950/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between space-y-6"
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5 border-b border-white/[0.08] pb-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+                <HeartHandshake className="w-3.5 h-3.5" />
+                Compatibility Explorer
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-slate-300">
+                {previewSignName}
+              </span>
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+              Pair Dynamics &amp; Best Match
+            </h2>
+            <p className="text-sm text-slate-300 max-w-2xl">
+              Compare any two signs or scan best matches across chemistry, communication, and long-term timing.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="rounded-2xl bg-black/45 border border-champagne-400/15 px-4 py-3 text-xs font-mono text-champagne-100">
+              Chemistry &amp; attraction spark mapping
+            </div>
+            <div className="rounded-2xl bg-black/45 border border-champagne-400/15 px-4 py-3 text-xs font-mono text-champagne-100">
+              Connection blind spots &amp; pacing windows
+            </div>
+            <div className="rounded-2xl bg-champagne-400/[0.07] border border-champagne-400/20 px-4 py-3">
+              <p className="text-xs sm:text-sm text-champagne-100 leading-relaxed">
+                <span className="font-mono uppercase text-[11px] tracking-wider text-champagne-300 mr-2">
+                  Synastry Focus:
+                </span>
+                Test sign combinations interactively and see timing shifts day by day.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={handleCompatibilityClick}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0"
+          >
+            Open Compatibility Reading
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </section>
+    </div>
   );
 
   if (loading) {
@@ -1332,7 +1410,7 @@ export function Dashboard({
 
         {readingAlreadyRequested ? (
           <>
-            {dailyHoroscopeSection}
+            {dailyAndCompatibilitySection}
 
             <section className="rounded-3xl border border-champagne-400/30 bg-slate-900/75 backdrop-blur-xl p-6 sm:p-10 shadow-2xl space-y-6">
               {isReadingReady ? (
@@ -1678,7 +1756,7 @@ export function Dashboard({
               </div>
             </section>
 
-            {dailyHoroscopeSection}
+            {dailyAndCompatibilitySection}
           </>
         )}
 
