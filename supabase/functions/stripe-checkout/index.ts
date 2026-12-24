@@ -26,6 +26,47 @@ const PRICE_SINGLE_DISCOUNT = Deno.env.get('STRIPE_SINGLE_PRICE_ID') ?? 'price_1
 const PRICE_SUBSCRIPTION_DISCOUNT =
   Deno.env.get('STRIPE_MONTHLY_PRICE_ID') ?? 'price_1U2UjIHtzNB13yyaN1rnf69N';
 
+const VALID_SIGNS = new Set([
+  'Aries',
+  'Taurus',
+  'Gemini',
+  'Cancer',
+  'Leo',
+  'Virgo',
+  'Libra',
+  'Scorpio',
+  'Sagittarius',
+  'Capricorn',
+  'Aquarius',
+  'Pisces',
+]);
+
+function normalizeSign(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const cap = trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+  return VALID_SIGNS.has(cap) ? cap : '';
+}
+
+function parseCompatFromToken(token: unknown) {
+  if (typeof token !== 'string') return null;
+  const parts = token.split('_');
+  if (parts.length < 4 || parts[0] !== 'compat') return null;
+  const dayPart = parts[parts.length - 1];
+  const partnerPart = parts[parts.length - 2];
+  const primaryPart = parts.slice(1, parts.length - 2).join('_');
+  const primarySign = normalizeSign(primaryPart);
+  const partnerSign = normalizeSign(partnerPart);
+  const dayOffset = Number.parseInt(dayPart.replace(/d$/i, ''), 10);
+  if (!primarySign || !partnerSign) return null;
+  return {
+    primary_sign: primarySign,
+    partner_sign: partnerSign,
+    day_offset: Number.isFinite(dayOffset) ? dayOffset : 0,
+  };
+}
+
 function corsResponse(body: Record<string, unknown> | null, status = 200) {
   if (status === 204) {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -245,16 +286,29 @@ Deno.serve(async (req) => {
       }
     }
 
+    const parsedToken = parseCompatFromToken(reading_token);
+    const resolvedPrimarySign = normalizeSign(primary_sign) || parsedToken?.primary_sign || '';
+    const resolvedPartnerSign = normalizeSign(partner_sign) || parsedToken?.partner_sign || '';
+    const resolvedDayOffset =
+      day_offset !== undefined && day_offset !== null && String(day_offset) !== ''
+        ? Number(day_offset) || 0
+        : parsedToken?.day_offset ?? 0;
+
     const compatMetadata: Record<string, string> = {};
-    if (flow || primary_sign || partner_sign || String(reading_token ?? '').startsWith('compat_')) {
+    if (
+      flow ||
+      resolvedPrimarySign ||
+      resolvedPartnerSign ||
+      String(reading_token ?? '').startsWith('compat_')
+    ) {
       compatMetadata.flow = String(flow || 'compatibility');
       if (compatibility_mode) compatMetadata.compatibility_mode = String(compatibility_mode);
-      if (primary_sign) compatMetadata.primary_sign = String(primary_sign);
-      if (partner_sign) compatMetadata.partner_sign = String(partner_sign);
+      if (resolvedPrimarySign) compatMetadata.primary_sign = resolvedPrimarySign;
+      if (resolvedPartnerSign) compatMetadata.partner_sign = resolvedPartnerSign;
       if (primary_birth_date) compatMetadata.primary_birth_date = String(primary_birth_date);
       if (partner_birth_date) compatMetadata.partner_birth_date = String(partner_birth_date);
       if (focus) compatMetadata.focus = String(focus);
-      compatMetadata.day_offset = String(Number(day_offset) || 0);
+      compatMetadata.day_offset = String(resolvedDayOffset);
     }
 
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
