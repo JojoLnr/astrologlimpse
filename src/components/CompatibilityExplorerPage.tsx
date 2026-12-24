@@ -131,7 +131,7 @@ const LUNAR_PHASES = [
   'Waxing Crescent',
 ];
 
-const COMPATIBILITY_CONVERSION_SEND_TO = 'AW-718364257/20VjCLvyo5sdEOG8xdYC';
+const COMPATIBILITY_CONVERSION_SEND_TO = 'AW-718364257/nmRzCKfQ8J4dEOG8xdYC';
 
 function fireCompatibilityConversion(sessionId: string) {
   if (typeof window === 'undefined') return;
