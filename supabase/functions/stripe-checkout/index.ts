@@ -87,7 +87,19 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { priceType, isDiscountRoute, reading_token } = body ?? {};
+    const {
+      priceType,
+      isDiscountRoute,
+      reading_token,
+      flow = '',
+      compatibility_mode = '',
+      primary_sign = '',
+      partner_sign = '',
+      primary_birth_date = '',
+      partner_birth_date = '',
+      focus = '',
+      day_offset = 0,
+    } = body ?? {};
     const origin = req.headers.get('origin') ?? 'https://astrologlimpse.com';
 
     let price_id = '';
@@ -233,6 +245,18 @@ Deno.serve(async (req) => {
       }
     }
 
+    const compatMetadata: Record<string, string> = {};
+    if (flow || primary_sign || partner_sign || String(reading_token ?? '').startsWith('compat_')) {
+      compatMetadata.flow = String(flow || 'compatibility');
+      if (compatibility_mode) compatMetadata.compatibility_mode = String(compatibility_mode);
+      if (primary_sign) compatMetadata.primary_sign = String(primary_sign);
+      if (partner_sign) compatMetadata.partner_sign = String(partner_sign);
+      if (primary_birth_date) compatMetadata.primary_birth_date = String(primary_birth_date);
+      if (partner_birth_date) compatMetadata.partner_birth_date = String(partner_birth_date);
+      if (focus) compatMetadata.focus = String(focus);
+      compatMetadata.day_offset = String(Number(day_offset) || 0);
+    }
+
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       customer: customerId,
       payment_method_types: ['card'],
@@ -249,6 +273,7 @@ Deno.serve(async (req) => {
         user_id: user.id,
         user_email: user.email ?? '',
         reading_token: reading_token ?? '',
+        ...compatMetadata,
       },
       ...(mode === 'subscription'
         ? {
@@ -257,6 +282,7 @@ Deno.serve(async (req) => {
               metadata: {
                 user_id: user.id,
                 user_email: user.email ?? '',
+                ...compatMetadata,
               },
             },
           }
