@@ -148,7 +148,7 @@ function extractIlluminationPct(numbers: Record<string, unknown>): number | null
 }
 
 /* -------------------------------------------------------------------------- */
-/*                         DIVERSE FIGURE VISUALIZERS                         */
+/*                         DISTINCT FIGURE VISUALIZERS                        */
 /* -------------------------------------------------------------------------- */
 
 function MoonDiscVisual({ pct }: { pct: number }) {
@@ -179,61 +179,140 @@ function MoonDiscVisual({ pct }: { pct: number }) {
   );
 }
 
-/** 1. Circular Dial Gauge for Zodiac Degree Positions (0°–30°) */
-function DegreeDialGauge({ deg, label }: { deg: number; label: string }) {
-  const r = 22;
-  const circ = 2 * Math.PI * r;
-  const ratio = Math.min(1, Math.max(0, deg / 30));
-  const dashOffset = circ * (1 - ratio);
-  const angleRad = (-90 + ratio * 360) * (Math.PI / 180);
-  const dotX = 28 + r * Math.cos(angleRad);
-  const dotY = 28 + r * Math.sin(angleRad);
+/** 12-Sector House Wheel for House Numbers */
+function HouseWheelBadge({ house }: { house: number }) {
+  const h = Math.min(12, Math.max(1, Math.round(house)));
+  const startAngle = ((h - 1) * 30 - 90) * (Math.PI / 180);
+  const endAngle = (h * 30 - 90) * (Math.PI / 180);
+  const r = 18;
+  const cx = 24;
+  const cy = 24;
+  const x1 = cx + r * Math.cos(startAngle);
+  const y1 = cy + r * Math.sin(startAngle);
+  const x2 = cx + r * Math.cos(endAngle);
+  const y2 = cy + r * Math.sin(endAngle);
 
   return (
     <div className="mt-2.5 flex items-center gap-3">
-      <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
-        <circle
-          cx="28"
-          cy="28"
-          r={r}
-          fill="none"
-          stroke="rgba(255,255,255,0.08)"
-          strokeWidth="4"
-        />
-        <circle
-          cx="28"
-          cy="28"
-          r={r}
-          fill="none"
+      <svg viewBox="0 0 48 48" className="w-11 h-11 shrink-0" aria-hidden="true">
+        <circle cx={cx} cy={cy} r={r} fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" />
+        <path
+          d={`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z`}
+          fill="rgba(229, 190, 123, 0.35)"
           stroke="#e5be7b"
-          strokeWidth="4"
-          strokeDasharray={circ}
-          strokeDashoffset={dashOffset}
-          strokeLinecap="round"
-          transform="rotate(-90 28 28)"
+          strokeWidth="1.2"
         />
-        <circle cx={dotX} cy={dotY} r="3.5" fill="#fef3c7" stroke="#090d16" strokeWidth="1.2" />
-        <text
-          x="28"
-          y="31"
-          textAnchor="middle"
-          fill="#fef3c7"
-          fontSize="10"
-          fontFamily="monospace"
-          fontWeight="600"
-        >
-          {deg.toFixed(0)}°
+        {Array.from({ length: 12 }).map((_, i) => {
+          const a = (i * 30 - 90) * (Math.PI / 180);
+          return (
+            <line
+              key={i}
+              x1={cx}
+              y1={cy}
+              x2={cx + r * Math.cos(a)}
+              y2={cy + r * Math.sin(a)}
+              stroke="rgba(255,255,255,0.1)"
+              strokeWidth="0.8"
+            />
+          );
+        })}
+        <circle cx={cx} cy={cy} r="8" fill="#090d16" />
+        <text x={cx} y={cy + 3} textAnchor="middle" fill="#fef3c7" fontSize="8.5" fontFamily="monospace">
+          H{h}
         </text>
       </svg>
-      <div className="text-[10px] font-mono text-slate-400 leading-snug">
-        <div className="text-champagne-300 font-medium">{deg.toFixed(2)}° of 30°</div>
-        <div>{label}</div>
+      <div className="text-[10px] font-mono text-slate-400">
+        <div className="text-champagne-300">Sector {h} of 12</div>
+        <div>Whole-sign house</div>
       </div>
     </div>
   );
 }
 
-/** 2. Semicircular Protractor for Aspect / Phase / Elongation Angles (0°–180°) */
+/** Solar Horizon Arc for Sun Degrees */
+function SolarHorizonArc({ deg }: { deg: number }) {
+  const ratio = Math.min(1, Math.max(0, deg / 30));
+  const angle = Math.PI * (1 - ratio);
+  const rx = 34;
+  const ry = 22;
+  const cx = 42;
+  const cy = 34;
+  const sx = cx + rx * Math.cos(angle);
+  const sy = cy - ry * Math.sin(angle);
+
+  return (
+    <div className="mt-2.5 flex items-center gap-3">
+      <svg viewBox="0 0 84 42" className="w-20 h-10 shrink-0" aria-hidden="true">
+        <line x1="6" y1={cy} x2="78" y2={cy} stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" strokeDasharray="2 2" />
+        <path
+          d={`M ${cx - rx} ${cy} A ${rx} ${ry} 0 0 1 ${cx + rx} ${cy}`}
+          fill="none"
+          stroke="rgba(251, 191, 36, 0.35)"
+          strokeWidth="1.5"
+        />
+        <circle cx={sx} cy={sy} r="4.5" fill="#fbbf24" />
+        <circle cx={sx} cy={sy} r="8" fill="rgba(251, 191, 36, 0.18)" />
+      </svg>
+      <div className="text-[10px] font-mono text-slate-400">
+        <div className="text-amber-300">{deg.toFixed(2)}° solar arc</div>
+        <div>{ratio < 0.33 ? 'Rising arc' : ratio < 0.67 ? 'Mid arc' : 'Descending arc'}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Retrograde / Epicycle Loop for Retrograde & Outer Planet Degrees */
+function RetrogradeLoopVisual({ deg }: { deg: number }) {
+  const ratio = Math.min(1, Math.max(0, deg / 30));
+  const px = 14 + ratio * 52;
+
+  return (
+    <div className="mt-2.5 flex items-center gap-3">
+      <svg viewBox="0 0 80 42" className="w-20 h-10 shrink-0" aria-hidden="true">
+        <path
+          d="M 10 24 C 24 8, 42 36, 54 18 C 60 9, 68 14, 58 26 C 50 35, 62 34, 72 20"
+          fill="none"
+          stroke="rgba(244, 114, 182, 0.65)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <circle cx={px} cy="21" r="3.8" fill="#fda4af" />
+      </svg>
+      <div className="text-[10px] font-mono text-slate-400">
+        <div className="text-rose-300">{deg.toFixed(2)}° loop</div>
+        <div>Retrograde trajectory</div>
+      </div>
+    </div>
+  );
+}
+
+/** Nodal Wave Axis for North/South Node Degrees */
+function NodalAxisVisual({ deg }: { deg: number }) {
+  const ratio = Math.min(1, Math.max(0, deg / 30));
+  const x = 10 + ratio * 60;
+  const y = 21 - Math.sin(ratio * Math.PI * 2) * 11;
+
+  return (
+    <div className="mt-2.5 flex items-center gap-3">
+      <svg viewBox="0 0 80 42" className="w-20 h-10 shrink-0" aria-hidden="true">
+        <line x1="8" y1="21" x2="72" y2="21" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+        <path
+          d="M 10 21 Q 25 6, 40 21 T 70 21"
+          fill="none"
+          stroke="rgba(125, 211, 252, 0.55)"
+          strokeWidth="1.6"
+        />
+        <circle cx={x} cy={y} r="3.8" fill="#7dd3fc" />
+      </svg>
+      <div className="text-[10px] font-mono text-slate-400">
+        <div className="text-sky-300">{deg.toFixed(2)}° nodal wave</div>
+        <div>Mean/True node</div>
+      </div>
+    </div>
+  );
+}
+
+/** Semicircular Protractor for Aspect / Phase / Elongation Angles */
 function AspectProtractor({ angleDeg }: { angleDeg: number }) {
   const clamped = Math.min(180, Math.max(0, angleDeg));
   const rad = ((180 - clamped) * Math.PI) / 180;
@@ -266,40 +345,22 @@ function AspectProtractor({ angleDeg }: { angleDeg: number }) {
           strokeWidth="4"
           strokeLinecap="round"
         />
-        <line
-          x1={cx}
-          y1={cy}
-          x2={nx}
-          y2={ny}
-          stroke="#fbbf24"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
+        <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" />
         <circle cx={cx} cy={cy} r="3" fill="#e5be7b" />
         <circle cx={nx} cy={ny} r="3.5" fill="#fef3c7" stroke="#090d16" strokeWidth="1" />
-        <text x="6" y="49" fill="#64748b" fontSize="7" fontFamily="monospace">
-          0°
-        </text>
-        <text x="39" y="6" fill="#64748b" fontSize="7" fontFamily="monospace">
-          90°
-        </text>
-        <text x="71" y="49" fill="#64748b" fontSize="7" fontFamily="monospace">
-          180°
-        </text>
       </svg>
-      <div className="text-[10px] font-mono text-slate-400 leading-snug">
-        <div className="text-amber-300 font-medium">{aspectTag}</div>
+      <div className="text-[10px] font-mono text-slate-400">
+        <div className="text-amber-300">{aspectTag}</div>
         <div>{clamped.toFixed(1)}° separation</div>
       </div>
     </div>
   );
 }
 
-/** 3. Bidirectional Motion Bar for Speed / Rate / Daily Shift */
+/** Bidirectional Motion Bar for Speed / Rate */
 function SpeedGaugeBar({ speed }: { speed: number }) {
   const isRetro = speed < 0;
-  const maxRef = 2.0;
-  const magPct = Math.min(50, (Math.abs(speed) / maxRef) * 50);
+  const magPct = Math.min(50, (Math.abs(speed) / 2.0) * 50);
 
   return (
     <div className="mt-3 space-y-1.5">
@@ -326,7 +387,7 @@ function SpeedGaugeBar({ speed }: { speed: number }) {
   );
 }
 
-/** 4. Vertical Illumination Meter for Moon Light / Percentage Metrics */
+/** Illumination Bar for Moon Light / Percentage Metrics */
 function IlluminationBarIndicator({ pct }: { pct: number }) {
   const clamped = Math.min(100, Math.max(0, pct));
   return (
@@ -346,8 +407,9 @@ function IlluminationBarIndicator({ pct }: { pct: number }) {
   );
 }
 
-function renderMetricVisual(key: string, val: unknown) {
+function renderMetricVisual(key: string, val: unknown, figureContext = '') {
   const lowerKey = key.toLowerCase();
+  const lowerCtx = figureContext.toLowerCase();
   const numVal = parseNumeric(val);
   const strVal = String(val);
 
@@ -357,6 +419,10 @@ function renderMetricVisual(key: string, val: unknown) {
         State readout
       </div>
     );
+  }
+
+  if (/\bhouse\b/.test(lowerKey)) {
+    return <HouseWheelBadge house={numVal} />;
   }
 
   if (/illum|phase_pct|lit/.test(lowerKey) || (strVal.includes('%') && numVal >= 0 && numVal <= 100)) {
@@ -376,8 +442,16 @@ function renderMetricVisual(key: string, val: unknown) {
 
   const degInSign = extractDegreeValue(val);
   if (degInSign !== null) {
-    const zone = degInSign < 10 ? 'Early decan' : degInSign < 20 ? 'Mid decan' : 'Late decan';
-    return <DegreeDialGauge deg={degInSign} label={zone} />;
+    if (/node/.test(lowerKey) || /\bnode\b/.test(lowerCtx)) {
+      return <NodalAxisVisual deg={degInSign} />;
+    }
+    if (/retrograde|jupiter|saturn|uranus|neptune|pluto/.test(lowerKey) || /retrograde/.test(lowerCtx)) {
+      return <RetrogradeLoopVisual deg={degInSign} />;
+    }
+    if (/sun|solar/.test(lowerKey) || /\bsun\b|\bsolar\b/.test(lowerCtx)) {
+      return <SolarHorizonArc deg={degInSign} />;
+    }
+    return <SolarHorizonArc deg={degInSign} />;
   }
 
   return null;
@@ -757,7 +831,7 @@ export function DailyHoroscopePage({
                               </div>
                             </div>
 
-                            {renderMetricVisual(key, val)}
+                            {renderMetricVisual(key, val, contextText)}
                           </div>
                         ))}
                       </div>
