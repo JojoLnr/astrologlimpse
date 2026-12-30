@@ -130,15 +130,16 @@ function extractDegreeValue(val: unknown): number | null {
   return ((n % 30) + 30) % 30;
 }
 
-function extractAngle360(val: unknown): number | null {
+function extractAngle180(val: unknown): number | null {
   const n = parseNumeric(val);
   if (n === null) return null;
-  return ((n % 360) + 360) % 360;
+  const mod360 = ((n % 360) + 360) % 360;
+  return mod360 > 180 ? 360 - mod360 : mod360;
 }
 
 function extractIlluminationPct(numbers: Record<string, unknown>): number | null {
   for (const [k, v] of Object.entries(numbers)) {
-    if (/illum|phase|moon/i.test(k)) {
+    if (/illum|phase/i.test(k)) {
       const n = parseNumeric(v);
       if (n !== null && n >= 0 && n <= 100) return n;
     }
@@ -146,123 +147,245 @@ function extractIlluminationPct(numbers: Record<string, unknown>): number | null
   return null;
 }
 
+/* -------------------------------------------------------------------------- */
+/*                         DIVERSE FIGURE VISUALIZERS                         */
+/* -------------------------------------------------------------------------- */
+
 function MoonDiscVisual({ pct }: { pct: number }) {
   const clamped = Math.min(100, Math.max(0, pct));
-  const rx = Math.abs(Math.cos((clamped / 100) * Math.PI)) * 12;
+  const rx = Math.abs(Math.cos((clamped / 100) * Math.PI)) * 14;
   const waxing = clamped <= 50;
-  const sweep = waxing ? (rx > 6 ? 1 : 0) : 1;
+  const sweep = waxing ? (rx > 7 ? 1 : 0) : 1;
   const d =
     clamped >= 98
-      ? 'M 14 2 A 12 12 0 1 0 13.99 2 Z'
-      : `M 14 2 A 12 12 0 0 1 14 26 A ${Math.max(1.5, rx)} 12 0 0 ${sweep} 14 2 Z`;
+      ? 'M 16 2 A 14 14 0 1 0 15.99 2 Z'
+      : `M 16 2 A 14 14 0 0 1 16 30 A ${Math.max(1.5, rx)} 14 0 0 ${sweep} 16 2 Z`;
 
   return (
-    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-champagne-200">
-      <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-hidden="true">
+    <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-black/45 border border-champagne-400/20 text-[11px] font-mono text-champagne-200">
+      <svg viewBox="0 0 32 32" className="w-6 h-6 shrink-0" aria-hidden="true">
         <circle
-          cx="14"
-          cy="14"
-          r="12"
+          cx="16"
+          cy="16"
+          r="14"
           fill="#0f172a"
           stroke="rgba(226, 194, 134, 0.45)"
           strokeWidth="1.5"
         />
         <path d={d} fill="#e5be7b" />
       </svg>
-      <span>{Math.round(clamped)}% lit</span>
+      <span>{clamped.toFixed(1)}% Lit</span>
     </div>
   );
 }
 
-function DegreeArcMarker({ deg }: { deg: number }) {
-  const pct = Math.min(100, Math.max(0, (deg / 30) * 100));
-  return (
-    <div className="mt-2 space-y-1">
-      <div className="flex justify-between text-[10px] font-mono text-slate-400">
-        <span>0°</span>
-        <span className="text-champagne-300">{deg.toFixed(1)}° in sign</span>
-        <span>30°</span>
-      </div>
-      <div className="relative h-1.5 w-full rounded-full bg-white/[0.08] overflow-visible">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-champagne-400/40 to-champagne-300"
-          style={{ width: `${pct}%` }}
-        />
-        <span
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-champagne-200 border border-slate-950 shadow"
-          style={{ left: `${pct}%` }}
-        />
-      </div>
-    </div>
-  );
-}
+/** 1. Circular Dial Gauge for Zodiac Degree Positions (0°–30°) */
+function DegreeDialGauge({ deg, label }: { deg: number; label: string }) {
+  const r = 22;
+  const circ = 2 * Math.PI * r;
+  const ratio = Math.min(1, Math.max(0, deg / 30));
+  const dashOffset = circ * (1 - ratio);
+  const angleRad = (-90 + ratio * 360) * (Math.PI / 180);
+  const dotX = 28 + r * Math.cos(angleRad);
+  const dotY = 28 + r * Math.sin(angleRad);
 
-function OppositionAxisIndicator({ angleDeg }: { angleDeg: number }) {
-  const isOpposition = Math.abs(angleDeg - 180) <= 15;
   return (
-    <div className="mt-2.5 flex items-center gap-3 text-[10px] font-mono text-slate-300">
-      <svg viewBox="0 0 120 20" className="w-24 h-5 shrink-0" aria-hidden="true">
-        <line
-          x1="12"
-          y1="10"
-          x2="108"
-          y2="10"
-          stroke="rgba(226, 194, 134, 0.35)"
-          strokeWidth="1.5"
-          strokeDasharray="2 2"
+    <div className="mt-2.5 flex items-center gap-3">
+      <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+        <circle
+          cx="28"
+          cy="28"
+          r={r}
+          fill="none"
+          stroke="rgba(255,255,255,0.08)"
+          strokeWidth="4"
         />
-        <circle cx="12" cy="10" r="4" fill="#e5be7b" />
-        <line x1="60" y1="4" x2="60" y2="16" stroke="rgba(148, 163, 184, 0.45)" strokeWidth="1" />
-        <circle cx="108" cy="10" r="4" fill="#fbbf24" />
+        <circle
+          cx="28"
+          cy="28"
+          r={r}
+          fill="none"
+          stroke="#e5be7b"
+          strokeWidth="4"
+          strokeDasharray={circ}
+          strokeDashoffset={dashOffset}
+          strokeLinecap="round"
+          transform="rotate(-90 28 28)"
+        />
+        <circle cx={dotX} cy={dotY} r="3.5" fill="#fef3c7" stroke="#090d16" strokeWidth="1.2" />
+        <text
+          x="28"
+          y="31"
+          textAnchor="middle"
+          fill="#fef3c7"
+          fontSize="10"
+          fontFamily="monospace"
+          fontWeight="600"
+        >
+          {deg.toFixed(0)}°
+        </text>
       </svg>
-      <span className="text-champagne-300">
-        {isOpposition ? `180° Opposition Axis (${angleDeg.toFixed(0)}°)` : `${angleDeg.toFixed(1)}° Axis`}
-      </span>
+      <div className="text-[10px] font-mono text-slate-400 leading-snug">
+        <div className="text-champagne-300 font-medium">{deg.toFixed(2)}° of 30°</div>
+        <div>{label}</div>
+      </div>
     </div>
   );
 }
 
-function ElongationArcIndicator({ deg }: { deg: number }) {
-  const pct = Math.min(100, Math.max(0, (deg / 360) * 100));
+/** 2. Semicircular Protractor for Aspect / Phase / Elongation Angles (0°–180°) */
+function AspectProtractor({ angleDeg }: { angleDeg: number }) {
+  const clamped = Math.min(180, Math.max(0, angleDeg));
+  const rad = ((180 - clamped) * Math.PI) / 180;
+  const r = 34;
+  const cx = 44;
+  const cy = 42;
+  const nx = cx + r * Math.cos(rad);
+  const ny = cy - r * Math.sin(rad);
+
+  const aspectTag =
+    clamped <= 12
+      ? 'Conjunction'
+      : Math.abs(clamped - 60) <= 10
+        ? 'Sextile'
+        : Math.abs(clamped - 90) <= 10
+          ? 'Square'
+          : Math.abs(clamped - 120) <= 10
+            ? 'Trine'
+            : Math.abs(clamped - 180) <= 12
+              ? 'Opposition'
+              : 'Transit Arc';
+
   return (
-    <div className="mt-2.5 space-y-1">
-      <div className="flex justify-between text-[10px] font-mono text-slate-400">
-        <span>0° Conj.</span>
-        <span className="text-champagne-300">{deg.toFixed(1)}° from Sun</span>
-        <span>360°</span>
-      </div>
-      <div className="relative h-1.5 w-full rounded-full bg-white/[0.08]">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-amber-300/60 to-champagne-300"
-          style={{ width: `${pct}%` }}
+    <div className="mt-2.5 flex items-center gap-3">
+      <svg viewBox="0 0 88 50" className="w-20 h-11 shrink-0" aria-hidden="true">
+        <path
+          d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+          fill="none"
+          stroke="rgba(255,255,255,0.1)"
+          strokeWidth="4"
+          strokeLinecap="round"
         />
-        <span
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-champagne-200 border border-slate-950"
-          style={{ left: `${pct}%` }}
+        <line
+          x1={cx}
+          y1={cy}
+          x2={nx}
+          y2={ny}
+          stroke="#fbbf24"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <circle cx={cx} cy={cy} r="3" fill="#e5be7b" />
+        <circle cx={nx} cy={ny} r="3.5" fill="#fef3c7" stroke="#090d16" strokeWidth="1" />
+        <text x="6" y="49" fill="#64748b" fontSize="7" fontFamily="monospace">
+          0°
+        </text>
+        <text x="39" y="6" fill="#64748b" fontSize="7" fontFamily="monospace">
+          90°
+        </text>
+        <text x="71" y="49" fill="#64748b" fontSize="7" fontFamily="monospace">
+          180°
+        </text>
+      </svg>
+      <div className="text-[10px] font-mono text-slate-400 leading-snug">
+        <div className="text-amber-300 font-medium">{aspectTag}</div>
+        <div>{clamped.toFixed(1)}° separation</div>
+      </div>
+    </div>
+  );
+}
+
+/** 3. Bidirectional Motion Bar for Speed / Rate / Daily Shift */
+function SpeedGaugeBar({ speed }: { speed: number }) {
+  const isRetro = speed < 0;
+  const maxRef = 2.0;
+  const magPct = Math.min(50, (Math.abs(speed) / maxRef) * 50);
+
+  return (
+    <div className="mt-3 space-y-1.5">
+      <div className="flex justify-between text-[10px] font-mono">
+        <span className={isRetro ? 'text-rose-300' : 'text-slate-500'}>Rx Retro</span>
+        <span className={isRetro ? 'text-rose-300' : 'text-champagne-300'}>
+          {speed >= 0 ? `+${speed.toFixed(2)}` : speed.toFixed(2)}°/d
+        </span>
+        <span className={!isRetro ? 'text-champagne-300' : 'text-slate-500'}>Direct</span>
+      </div>
+      <div className="relative h-2 w-full rounded-full bg-white/[0.08] overflow-hidden">
+        <div className="absolute left-1/2 top-0 bottom-0 w-px bg-white/30 z-10" />
+        <div
+          className={`absolute top-0 bottom-0 rounded-full ${
+            isRetro ? 'bg-rose-400/80' : 'bg-gradient-to-r from-champagne-400/70 to-amber-200'
+          }`}
+          style={{
+            left: isRetro ? `${50 - magPct}%` : '50%',
+            width: `${Math.max(3, magPct)}%`,
+          }}
         />
       </div>
     </div>
   );
 }
 
+/** 4. Vertical Illumination Meter for Moon Light / Percentage Metrics */
 function IlluminationBarIndicator({ pct }: { pct: number }) {
   const clamped = Math.min(100, Math.max(0, pct));
   return (
-    <div className="mt-2.5 space-y-1">
+    <div className="mt-3 space-y-1.5">
       <div className="flex justify-between text-[10px] font-mono text-slate-400">
         <span>0% New</span>
-        <span className="text-champagne-300">{clamped.toFixed(1)}% Lit</span>
+        <span className="text-champagne-200 font-medium">{clamped.toFixed(1)}% Lit</span>
         <span>100% Full</span>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+      <div className="h-2 w-full rounded-full bg-white/[0.08] overflow-hidden">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-champagne-400/50 to-champagne-200"
+          className="h-full rounded-full bg-gradient-to-r from-sky-400/60 via-champagne-300 to-amber-100"
           style={{ width: `${clamped}%` }}
         />
       </div>
     </div>
   );
 }
+
+function renderMetricVisual(key: string, val: unknown) {
+  const lowerKey = key.toLowerCase();
+  const numVal = parseNumeric(val);
+  const strVal = String(val);
+
+  if (numVal === null) {
+    return (
+      <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-[10px] font-mono text-slate-300">
+        State readout
+      </div>
+    );
+  }
+
+  if (/illum|phase_pct|lit/.test(lowerKey) || (strVal.includes('%') && numVal >= 0 && numVal <= 100)) {
+    return <IlluminationBarIndicator pct={numVal} />;
+  }
+
+  if (/speed|motion|rate|shift|velocity/.test(lowerKey) || /\/d|per day/i.test(strVal)) {
+    return <SpeedGaugeBar speed={numVal} />;
+  }
+
+  if (/angle|elongation|aspect|orb|opposition|separation|arc|delta/.test(lowerKey)) {
+    const angle = extractAngle180(val);
+    if (angle !== null) {
+      return <AspectProtractor angleDeg={angle} />;
+    }
+  }
+
+  const degInSign = extractDegreeValue(val);
+  if (degInSign !== null) {
+    const zone = degInSign < 10 ? 'Early decan' : degInSign < 20 ? 'Mid decan' : 'Late decan';
+    return <DegreeDialGauge deg={degInSign} label={zone} />;
+  }
+
+  return null;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                MAIN PAGE                                   */
+/* -------------------------------------------------------------------------- */
 
 export function DailyHoroscopePage({
   onNavigateHome,
@@ -429,8 +552,6 @@ export function DailyHoroscopePage({
       };
     });
 
-    // Exclude any highlight whose house already matches a figure's house so it doesn't duplicate the figure card,
-    // and order remaining highlights to match the figure house order first.
     const deduplicated = mapped.filter(
       (item) => item.houseNum === null || !figureHouseOrder.includes(item.houseNum),
     );
@@ -511,8 +632,7 @@ export function DailyHoroscopePage({
             </div>
             <div>
               <h1 className="text-2xl sm:text-4xl font-serif font-light text-champagne-50">
-                {currentTemplate?.title ||
-                  `Today's Sky for ${signMeta.name}`}
+                {currentTemplate?.title || `Today's Sky for ${signMeta.name}`}
               </h1>
               <p className="text-xs font-mono text-slate-400 mt-0.5">
                 {signMeta.name} ({signMeta.element} · Ruled by {signMeta.planet}) · Locked to {todayIso}.
@@ -618,45 +738,28 @@ export function DailyHoroscopePage({
                         </h2>
                       </div>
 
-                      {illum !== null && (
-                        <MoonDiscVisual pct={illum} />
-                      )}
+                      {illum !== null && <MoonDiscVisual pct={illum} />}
                     </div>
 
                     {Object.keys(nums).length > 0 && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                        {Object.entries(nums).map(([key, val]) => {
-                          const isAngleOrAxis = /angle|opposition/i.test(key);
-                          const isElongation = /elongation/i.test(key);
-                          const isIllum = /illum|phase/i.test(key);
-                          const degInSign = extractDegreeValue(val);
-                          const angle360 = extractAngle360(val);
-                          const numVal = parseNumeric(val);
-
-                          return (
-                            <div
-                              key={key}
-                              className="rounded-xl bg-black/45 border border-white/[0.06] px-3.5 py-2.5"
-                            >
+                        {Object.entries(nums).map(([key, val]) => (
+                          <div
+                            key={key}
+                            className="rounded-xl bg-black/45 border border-white/[0.06] px-3.5 py-3 flex flex-col justify-between"
+                          >
+                            <div>
                               <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                                 {key.replace(/_/g, ' ')}
                               </div>
                               <div className="text-sm font-mono text-champagne-100 mt-0.5">
                                 {String(val)}
                               </div>
-
-                              {isAngleOrAxis && angle360 !== null ? (
-                                <OppositionAxisIndicator angleDeg={angle360} />
-                              ) : isElongation && numVal !== null ? (
-                                <ElongationArcIndicator deg={((numVal % 360) + 360) % 360} />
-                              ) : isIllum && numVal !== null ? (
-                                <IlluminationBarIndicator pct={numVal} />
-                              ) : degInSign !== null ? (
-                                <DegreeArcMarker deg={degInSign} />
-                              ) : null}
                             </div>
-                          );
-                        })}
+
+                            {renderMetricVisual(key, val)}
+                          </div>
+                        ))}
                       </div>
                     )}
 
@@ -690,10 +793,7 @@ export function DailyHoroscopePage({
         )}
       </div>
 
-      <PaywallModal
-        open={showPaywall}
-        onClose={() => setShowPaywall(false)}
-      />
+      <PaywallModal open={showPaywall} onClose={() => setShowPaywall(false)} />
     </div>
   );
 }
