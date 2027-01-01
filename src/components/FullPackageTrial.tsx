@@ -26,40 +26,24 @@ const SUBSCRIPTION_PRICE_ID = String(
     'price_1U2UjIHtzNB13yyaN1rnf69N',
 );
 
-const BLUEPRINT_TOPICS = [
+const TOPICS = [
   'Natal Sun & Core Identity',
-  'Moon Sign & Emotional Architecture',
-  'Rising Sign (Ascendant) & First Impressions',
+  'Moon Sign & Emotional Drive',
+  'Rising Sign (Ascendant)',
   'Primary Active Transits',
-  '10th House: Career & Public Direction',
-  '7th House: Partnership & Relational Patterns',
-  'Current Lunar Phase Impact',
-  'Chiron Placement & Growth Edge',
-  'Black Moon Lilith & Shadow Dynamics',
-  'Weekly & Near-Term Timing Outlook',
+  '10th House: Career & Path',
+  '7th House: Relationships',
+  'Lunar Phase Impact',
+  'Chiron & Growth Edge',
+  'Black Moon Lilith',
+  'Weekly & Near-Term Timing',
 ];
 
-const INCLUDED_PERKS = [
-  {
-    icon: FileText,
-    title: '10-Page Analytical Reading',
-    detail: 'Structured, detailed breakdown delivered to your reading link within 3 days.',
-  },
-  {
-    icon: Calendar,
-    title: 'Weekly Analytical Reports',
-    detail: 'Ongoing weekly guidance while your membership is active.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Daily Analytical Horoscopes',
-    detail: 'Daily transit and planetary focus updates for active members.',
-  },
-  {
-    icon: HeartHandshake,
-    title: 'Compatibility Readings',
-    detail: 'Explore relationship and sign dynamics across pairings and timing.',
-  },
+const PERKS = [
+  { icon: FileText, label: '10-Page Analytical Reading' },
+  { icon: Calendar, label: 'Weekly Analytical Reports' },
+  { icon: Sparkles, label: 'Daily Analytical Horoscopes' },
+  { icon: HeartHandshake, label: 'Compatibility Readings' },
 ];
 
 export function FullPackageTrial({ onNavigate, onRequireAuth }: FullPackageTrialProps) {
@@ -109,6 +93,7 @@ export function FullPackageTrial({ onNavigate, onRequireAuth }: FullPackageTrial
   return (
     <div className="relative min-h-screen bg-midnight-950 text-slate-100 overflow-x-hidden">
       <StarryBackground />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[760px] h-[320px] bg-champagne-400/[0.05] rounded-full blur-3xl pointer-events-none" />
 
       <header className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4 flex items-center justify-between">
         <button
@@ -119,167 +104,169 @@ export function FullPackageTrial({ onNavigate, onRequireAuth }: FullPackageTrial
           Astrologlimpse
         </button>
 
-        <div className="flex items-center gap-3">
-          {user ? (
-            <button
-              type="button"
-              onClick={() => go('/dashboard')}
-              className="px-4 py-2 rounded-lg border border-champagne-400/25 bg-white/[0.03] text-xs sm:text-sm text-champagne-100 hover:border-champagne-400/45 transition-colors"
-            >
-              Dashboard
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => (onRequireAuth ? onRequireAuth() : go('/dashboard'))}
-              className="px-4 py-2 rounded-lg border border-champagne-400/25 bg-white/[0.03] text-xs sm:text-sm text-champagne-100 hover:border-champagne-400/45 transition-colors"
-            >
-              Sign In
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() =>
+            user ? go('/dashboard') : onRequireAuth ? onRequireAuth() : go('/dashboard')
+          }
+          className="px-4 py-2 rounded-lg border border-champagne-400/25 bg-white/[0.03] text-xs sm:text-sm text-champagne-100 hover:border-champagne-400/45 transition-colors"
+        >
+          {user ? 'Dashboard' : 'Sign In'}
+        </button>
       </header>
 
-      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-20">
-        <section className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-champagne-400/[0.07] border border-champagne-400/20 mb-5">
+      <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-20">
+        {/* Hero */}
+        <section className="text-center max-w-2xl mx-auto mb-9">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-champagne-400/[0.08] border border-champagne-400/25 mb-4">
             <Sparkles className="w-3.5 h-3.5 text-champagne-300" />
-            <span className="text-xs uppercase tracking-[0.16em] text-champagne-200">
+            <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-champagne-200">
               10-Page Analytical Reading
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-serif font-light text-champagne-50 leading-tight mb-4">
-            Your Complete 10-Page Analytical Reading — Start for $1 Today
+          <h1 className="text-3xl sm:text-5xl font-serif font-light text-champagne-50 leading-tight mb-3">
+            Start Your 10-Page Reading for <span className="text-champagne-300">$1</span>
           </h1>
 
-          <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
-            Get a structured 10-page analytical reading delivered within 3 days, plus member access to
-            weekly reports, daily analytical horoscopes, and compatibility readings.
+          <p className="text-sm sm:text-base text-slate-300">
+            Delivered in <strong className="text-champagne-100 font-medium">3 days</strong> • Free
+            refund if late • <strong className="text-champagne-100 font-medium">$9.99/mo</strong>{' '}
+            after • Cancel anytime
           </p>
         </section>
 
-        <section className="max-w-3xl mx-auto rounded-2xl border border-champagne-400/25 bg-gradient-to-br from-midnight-800/90 to-midnight-950/95 p-6 sm:p-8 shadow-2xl mb-12">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/10">
+        {/* Main Offer Card */}
+        <section className="rounded-2xl border border-champagne-400/30 bg-gradient-to-br from-midnight-800/90 via-[#0e1529]/90 to-midnight-950/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl">
+          {/* Price Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
             <div>
-              <p className="text-xs uppercase tracking-[0.14em] text-champagne-300 mb-1">
-                Today&apos;s Offer
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50">
-                10-Page Reading + Member Access
+              <span className="text-[11px] font-mono uppercase tracking-[0.15em] text-champagne-300">
+                Full Trial Package
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-serif text-champagne-50 mt-0.5">
+                10-Page Dossier + Member Access
               </h2>
             </div>
-            <div className="sm:text-right">
-              <div className="text-3xl sm:text-4xl font-serif text-champagne-100">$1 today</div>
-              <div className="text-xs text-slate-400">
-                3-day window • then $9.99/mo • cancel anytime
-              </div>
+
+            <div className="flex items-baseline gap-2.5 sm:text-right">
+              <span className="text-4xl font-serif text-champagne-100">$1</span>
+              <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
+                3-day window • then $9.99/mo
+              </span>
             </div>
           </div>
 
-          <div className="py-6 border-b border-white/10">
-            <h3 className="text-xs uppercase tracking-[0.14em] text-slate-400 mb-3.5">
-              What Your 10-Page Analytical Reading Covers
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {BLUEPRINT_TOPICS.map((topic) => (
-                <div key={topic} className="flex items-center gap-2.5 text-sm text-slate-200">
-                  <Check className="w-4 h-4 text-champagne-300 shrink-0" />
-                  <span>{topic}</span>
+          {/* 3-Step Visual Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 py-6 border-b border-white/[0.08]">
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+              <div className="text-[11px] font-mono text-champagne-300 uppercase mb-1">
+                1. $1 Anti-Scam Check
+              </div>
+              <p className="text-xs text-slate-300">
+                Filters out bots &amp; fake cards so real members get fast delivery.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+              <div className="text-[11px] font-mono text-champagne-300 uppercase mb-1">
+                2. 3-Day Refund Guarantee
+              </div>
+              <p className="text-xs text-slate-300">
+                Reading arrives within 3 days—or you get a refund and still keep it.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+              <div className="text-[11px] font-mono text-champagne-300 uppercase mb-1">
+                3. $9.99/mo • Cancel Anytime
+              </div>
+              <p className="text-xs text-slate-300">
+                Continues at $9.99/mo after 3 days unless canceled anytime in billing.
+              </p>
+            </div>
+          </div>
+
+          {/* 10 Analytical Sections */}
+          <div className="py-6 border-b border-white/[0.08]">
+            <div className="flex items-center justify-between mb-3.5">
+              <h3 className="text-[11px] font-mono uppercase tracking-[0.15em] text-slate-400">
+                Inside the 10-Page Reading
+              </h3>
+              <span className="text-[11px] font-mono text-champagne-300/80">10 SECTIONS</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {TOPICS.map((topic, idx) => (
+                <div
+                  key={topic}
+                  className="flex items-center gap-2.5 rounded-lg bg-white/[0.02] border border-white/[0.05] px-3 py-2 text-xs sm:text-sm text-slate-200"
+                >
+                  <span className="font-mono text-[11px] text-champagne-300/80 w-5">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <Check className="w-3.5 h-3.5 text-champagne-300 shrink-0" />
+                  <span className="truncate">{topic}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="py-6 space-y-4 text-sm text-slate-300">
-            <div className="flex items-start gap-3 rounded-xl bg-white/[0.03] border border-white/[0.08] p-4">
-              <Lock className="w-4 h-4 text-champagne-300 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-champagne-100 mb-1">
-                  Why $1 upfront? (Anti-fraud &amp; scam prevention)
-                </p>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  We charge $1 upfront rather than running an unverified $0 trial to filter out
-                  automated bot/scam signups and fake cards so real members get fast delivery and
-                  stable service.
-                </p>
-              </div>
-            </div>
+          {/* Member Perks */}
+          <div className="py-6">
+            <h3 className="text-[11px] font-mono uppercase tracking-[0.15em] text-slate-400 mb-3.5">
+              Included Member Perks
+            </h3>
 
-            <div className="flex items-start gap-3 rounded-xl bg-white/[0.03] border border-white/[0.08] p-4">
-              <Clock className="w-4 h-4 text-champagne-300 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-champagne-100 mb-1">
-                  3-Day Delivery Window &amp; Late-Delivery Refund Guarantee
-                </p>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Your 10-page reading is delivered within 3 days. If delivery goes past 3 days, we
-                  refund your payment and still deliver your reading. After the 3-day window,
-                  membership renews at $9.99/month unless you cancel beforehand.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 rounded-xl bg-white/[0.03] border border-white/[0.08] p-4">
-              <ShieldCheck className="w-4 h-4 text-champagne-300 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-champagne-100 mb-1">Cancel Anytime</p>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  No long-term lock-in. Cancel anytime before your next billing date in your account
-                  settings or billing portal.
-                </p>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {PERKS.map((perk) => {
+                const Icon = perk.icon;
+                return (
+                  <div
+                    key={perk.label}
+                    className="flex items-center gap-3 rounded-xl border border-champagne-400/15 bg-champagne-400/[0.04] px-3.5 py-2.5"
+                  >
+                    <Icon className="w-4 h-4 text-champagne-300 shrink-0" />
+                    <span className="text-xs sm:text-sm text-champagne-50">{perk.label}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={handleStartCheckout}
-              disabled={loading}
-              className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-champagne-400 to-champagne-300 text-midnight-950 font-medium text-sm sm:text-base flex items-center justify-center gap-2 hover:brightness-105 transition-all disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Redirecting to checkout...</span>
-                </>
-              ) : (
-                <>
-                  <span>Start 10-Page Reading for $1</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-
-            {error && (
-              <p className="mt-3 text-center text-xs sm:text-sm text-red-400">{error}</p>
+          {/* CTA */}
+          <button
+            type="button"
+            onClick={handleStartCheckout}
+            disabled={loading}
+            className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-champagne-400 to-champagne-300 text-midnight-950 font-medium text-sm sm:text-base flex items-center justify-center gap-2 hover:brightness-105 transition-all disabled:opacity-50"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Redirecting to Stripe...</span>
+              </>
+            ) : (
+              <>
+                <span>Get My 10-Page Reading — $1 Today</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
             )}
-          </div>
-        </section>
+          </button>
 
-        <section className="max-w-4xl mx-auto">
-          <h2 className="text-xl sm:text-2xl font-serif text-champagne-50 text-center mb-6">
-            Included With Membership Access
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {INCLUDED_PERKS.map((perk) => {
-              const Icon = perk.icon;
-              return (
-                <div
-                  key={perk.title}
-                  className="rounded-xl border border-white/10 bg-white/[0.02] p-5 flex items-start gap-3.5"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-champagne-400/10 border border-champagne-400/20 flex items-center justify-center shrink-0">
-                    <Icon className="w-4 h-4 text-champagne-300" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-champagne-100 mb-1">{perk.title}</h3>
-                    <p className="text-xs text-slate-400 leading-relaxed">{perk.detail}</p>
-                  </div>
-                </div>
-              );
-            })}
+          {error && <p className="mt-3 text-center text-xs sm:text-sm text-red-400">{error}</p>}
+
+          {/* Trust Footer Badges */}
+          <div className="mt-4 pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-mono text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-champagne-300/80" /> $1 anti-fraud verification
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-champagne-300/80" /> 3-day delivery + refund if late
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-champagne-300/80" /> Cancel anytime
+            </span>
           </div>
         </section>
       </main>
