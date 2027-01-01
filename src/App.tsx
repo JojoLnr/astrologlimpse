@@ -8,6 +8,7 @@ import { DiscountPurchased } from '@/components/DiscountPurchased';
 import { Catalog } from '@/components/Catalog';
 import { TokenReadingPage } from '@/components/TokenReadingPage';
 import { DailyHoroscopePage } from '@/components/DailyHoroscopePage';
+import { FullPackageTrial } from '@/components/FullPackageTrial';
 import { Loader2 } from 'lucide-react';
 import { StarryBackground } from '@/components/StarryBackground';
 import { Analytics } from '@vercel/analytics/react';
@@ -22,6 +23,7 @@ type View =
   | 'discount'
   | 'discountPurchased'
   | 'catalog'
+  | 'fullPackageTrial'
   | 'tokenReading';
 
 function getGtag(): ((...args: unknown[]) => void) | undefined {
@@ -45,6 +47,7 @@ function getRouteFromPath(): View {
   if (path === '/compatibility') return 'compatibility';
   if (path === '/discountpurchased') return 'discountPurchased';
   if (path === '/catalog' || path === '/products') return 'catalog';
+  if (path === '/full-package-trial' || path === '/fullpackagetrial') return 'fullPackageTrial';
   return path === '/dashboard' ? 'dashboard' : 'home';
 }
 
@@ -92,7 +95,9 @@ function App() {
         ? '/'
         : v === 'discountPurchased'
           ? '/discountpurchased'
-          : `/${v}`;
+          : v === 'fullPackageTrial'
+            ? '/full-package-trial'
+            : `/${v}`;
     if (typeof window !== 'undefined' && window.history) {
       window.history.pushState(null, '', path);
     }
@@ -150,6 +155,17 @@ function App() {
         <CompatibilityExplorerPage
           onNavigateHome={() => navigate('home')}
           onNavigateDashboard={() => navigate('dashboard')}
+        />
+      )}
+      {view === 'fullPackageTrial' && (
+        <FullPackageTrial
+          onNavigate={(path) => {
+            if (typeof window !== 'undefined' && window.history) {
+              window.history.pushState(null, '', path);
+            }
+            setView(getRouteFromPath());
+            trackSPAPageView(path);
+          }}
         />
       )}
       {view === 'tokenReading' && (
