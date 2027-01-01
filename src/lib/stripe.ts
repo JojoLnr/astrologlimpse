@@ -4,10 +4,13 @@ export interface CheckoutSessionOptions {
   mode?: 'payment' | 'subscription';
   planType?: 'monthly' | 'single';
   priceType?: 'single' | 'subscription' | 'intro_monthly';
+  flow?: string;
+  chargeDollarUpfront?: boolean;
   isDiscountRoute?: boolean;
   successUrl?: string;
   cancelUrl?: string;
   readingToken?: string;
+  compatibilityId?: string;
   guestEmail?: string;
 }
 
@@ -78,8 +81,11 @@ export async function createCheckoutSession(
       mode,
       planType: options.planType,
       priceType: options.priceType,
+      flow: options.flow,
+      chargeDollarUpfront: options.chargeDollarUpfront ?? false,
       isDiscountRoute: options.isDiscountRoute ?? false,
       reading_token: options.readingToken ?? '',
+      compatibility_id: options.compatibilityId ?? '',
       guest_email: !accessToken ? options.guestEmail?.trim().toLowerCase() : undefined,
       success_url:
         options.successUrl ??
