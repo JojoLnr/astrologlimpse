@@ -15,7 +15,7 @@ import { StarryBackground } from './StarryBackground';
 import { createCheckoutSession } from '@/lib/stripe';
 import { useAuth } from '@/context/AuthContext';
 
-interface AdReadingLandingProps {
+export interface FullPackageTrialProps {
   onNavigate?: (path: string) => void;
   onRequireAuth?: () => void;
 }
@@ -62,7 +62,7 @@ const INCLUDED_PERKS = [
   },
 ];
 
-export function AdReadingLanding({ onNavigate, onRequireAuth }: AdReadingLandingProps) {
+export function FullPackageTrial({ onNavigate, onRequireAuth }: FullPackageTrialProps) {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -141,7 +141,6 @@ export function AdReadingLanding({ onNavigate, onRequireAuth }: AdReadingLanding
       </header>
 
       <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-20">
-        {/* Hero */}
         <section className="text-center max-w-3xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-champagne-400/[0.07] border border-champagne-400/20 mb-5">
             <Sparkles className="w-3.5 h-3.5 text-champagne-300" />
@@ -160,7 +159,6 @@ export function AdReadingLanding({ onNavigate, onRequireAuth }: AdReadingLanding
           </p>
         </section>
 
-        {/* Main Offer & Paywall Card */}
         <section className="max-w-3xl mx-auto rounded-2xl border border-champagne-400/25 bg-gradient-to-br from-midnight-800/90 to-midnight-950/95 p-6 sm:p-8 shadow-2xl mb-12">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/10">
             <div>
@@ -179,7 +177,6 @@ export function AdReadingLanding({ onNavigate, onRequireAuth }: AdReadingLanding
             </div>
           </div>
 
-          {/* 10-Point Breakdown */}
           <div className="py-6 border-b border-white/10">
             <h3 className="text-xs uppercase tracking-[0.14em] text-slate-400 mb-3.5">
               What Your 10-Page Analytical Reading Covers
@@ -194,7 +191,6 @@ export function AdReadingLanding({ onNavigate, onRequireAuth }: AdReadingLanding
             </div>
           </div>
 
-          {/* Anti-Fraud / $1 Explanation, Guarantee & Cancel Anytime */}
           <div className="py-6 space-y-4 text-sm text-slate-300">
             <div className="flex items-start gap-3 rounded-xl bg-white/[0.03] border border-white/[0.08] p-4">
               <Lock className="w-4 h-4 text-champagne-300 shrink-0 mt-0.5" />
@@ -236,7 +232,6 @@ export function AdReadingLanding({ onNavigate, onRequireAuth }: AdReadingLanding
             </div>
           </div>
 
-          {/* CTA */}
           <div className="pt-2">
             <button
               type="button"
@@ -263,7 +258,6 @@ export function AdReadingLanding({ onNavigate, onRequireAuth }: AdReadingLanding
           </div>
         </section>
 
-        {/* Member Perks Grid */}
         <section className="max-w-4xl mx-auto">
           <h2 className="text-xl sm:text-2xl font-serif text-champagne-50 text-center mb-6">
             Included With Membership Access
