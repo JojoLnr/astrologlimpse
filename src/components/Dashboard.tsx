@@ -16,18 +16,11 @@ import {
   Check,
   Compass,
   ArrowRight,
-  Sun,
-  Moon,
-  Layers,
-  Scale,
-  ShieldCheck,
-  FileText,
   Mail,
   Star,
   Telescope,
   Lock,
   CheckCircle2,
-  HeartHandshake,
 } from 'lucide-react';
 
 interface DashboardProps {
@@ -241,42 +234,21 @@ const READER_REVIEWS = [
   },
 ];
 
-const WHAT_YOU_GET_TODAY = [
+const TIMELINE_AND_REFUND_POINTS = [
   {
-    icon: FileText,
-    title: '72-Hour Delivery or Full Refund',
-    description:
-      'Prepared within 72 hours while we gather and calibrate your sky and timing metrics—or refunded in full if not delivered on time.',
+    title: 'Up to 72 Hours to Prepare',
+    detail:
+      'We take up to 72 hours to gather and calibrate the planetary motion, lunar cycle, and timing windows for your reading.',
   },
   {
-    icon: Sun,
-    title: 'Sign Rhythm and Daily Pace',
-    description:
-      "Plain-English breakdown of your sign's natural tempo and which days favor fast action versus patience.",
+    title: 'Full Refund If Missed',
+    detail:
+      'If your custom report is not delivered within 72 hours, you receive a full refund.',
   },
   {
-    icon: Moon,
-    title: '27.3-Day Emotional Tide and Growth Compass',
-    description:
-      'Shows when emotional sensitivity peaks versus where long-term growth is calling you forward.',
-  },
-  {
-    icon: Layers,
-    title: 'Alignment Timeline',
-    description:
-      'Tracks how key planetary alignments tighten day by day so you know when timing is strongest.',
-  },
-  {
-    icon: Scale,
-    title: 'Career and Relationship Focus',
-    description:
-      'Highlights active pressures across work, reputation, and close partnerships with practical clarity.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Boundaries and Direct Verdict',
-    description:
-      'Brings every signal together into a direct answer to your question, cautions, and one clear next step.',
+    title: 'Built Around Your Question',
+    detail:
+      'Each edition focuses on the specific situation you submitted, pairing timing windows with practical cautions and a next step.',
   },
 ];
 
@@ -768,7 +740,6 @@ export function Dashboard({
   onNavigateHome,
   onNavigateToReading,
   onNavigateDaily,
-  onNavigateCompatibility,
 }: DashboardProps) {
   const { user, profile, loading, refreshProfile, signInWithGoogle } = useAuth();
   const [selectedSign, setSelectedSign] = useState<string>('');
@@ -790,7 +761,8 @@ export function Dashboard({
   const [activeSlide, setActiveSlide] = useState(0);
   const [mobileSlideNotesOpen, setMobileSlideNotesOpen] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
-  const [mobileBundleDetailsOpen, setMobileBundleDetailsOpen] = useState(false);
+  const [bundleDetailsOpen, setBundleDetailsOpen] = useState(false);
+  const [timelineDetailsOpen, setTimelineDetailsOpen] = useState(false);
 
   const [dailyTemplate, setDailyTemplate] = useState<DailyTemplateData | null>(null);
   const [loadingDailyTemplate, setLoadingDailyTemplate] = useState(false);
@@ -1045,17 +1017,6 @@ export function Dashboard({
     bundleSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleCompatibilityClick = () => {
-    if (onNavigateCompatibility) {
-      onNavigateCompatibility();
-      return;
-    }
-    if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', '/compatibility');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }
-  };
-
   const handleBundleSubscriptionClick = async () => {
     setCheckoutError('');
     if (isFreeUser) {
@@ -1167,71 +1128,48 @@ export function Dashboard({
     (z) => z.name.toLowerCase() === selectedSign.toLowerCase(),
   );
 
-  const previewSignName =
-    dailyTemplate?.zodiac_sign ||
-    selectedSign ||
-    latestReading?.zodiac_sign ||
-    'Capricorn';
   const previewHighlights =
     dailyTemplate?.skyStrip?.highlights && dailyTemplate.skyStrip.highlights.length > 0
       ? dailyTemplate.skyStrip.highlights
       : [
           'Weekly 10-page report + daily horoscope updates',
           'Transit-based compatibility that shifts as bodies move',
-          'Reuses your saved sign and timing baseline',
+          'Reuses your saved timing baseline for ongoing editions',
         ];
-  const previewHook =
-    dailyTemplate?.skyStrip?.hook ||
-    'Includes a weekly 10-page reading, personalized daily horoscope, and transit-based compatibility readings for $9.99/month.';
   const previewTakeaway =
     dailyTemplate?.takeaway ||
-    'Keeping your sign and timing baseline on file lets ongoing weekly reports and moving transit checks run at a lower monthly rate than starting from scratch each time.';
+    'Keeping your baseline on file lets ongoing weekly reports and moving transit checks run at a lower monthly rate than starting from scratch each time.';
 
   const bundlePackageSection = (
     <section
       ref={bundleSectionRef}
       id="bundle-reading"
-      className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/90 via-[#0e1529]/90 to-slate-950/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl space-y-6"
+      className="rounded-3xl border border-champagne-400/35 bg-gradient-to-br from-slate-900/90 via-[#0e1529]/90 to-slate-950/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl space-y-5"
     >
-      <div className="space-y-2 border-b border-white/[0.08] pb-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
-              <Telescope className="w-3.5 h-3.5" />
-              $9.99/Month Bundle
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-slate-300">
-              {previewSignName}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileBundleDetailsOpen((prev) => !prev)}
-            aria-expanded={mobileBundleDetailsOpen}
-            aria-label={
-              mobileBundleDetailsOpen ? 'Collapse bundle details' : 'Expand bundle details'
-            }
-            className="sm:hidden w-8 h-8 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-champagne-200 hover:bg-white/[0.08] transition-colors"
-          >
-            <ChevronDown
-              className={`w-4 h-4 transition-transform duration-300 ease-out ${
-                mobileBundleDetailsOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
+      <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
+            <Telescope className="w-3.5 h-3.5" />
+            Ongoing Package
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+            Weekly 10-Page Report, Daily Horoscope &amp; Compatibility
+          </h2>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-          {isFreeUser
-            ? 'Weekly 10-Page Report, Daily Horoscope & Compatibility'
-            : dailyTemplate?.title || `${previewSignName} Weekly, Daily & Compatibility Brief`}
-        </h2>
-        <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
-          {isFreeUser
-            ? 'One bundle covering your weekly 10-page reading, personalized daily horoscope, and compatibility readings that shift as celestial objects move.'
-            : previewHook}
-        </p>
+        <button
+          type="button"
+          onClick={() => setBundleDetailsOpen((prev) => !prev)}
+          aria-expanded={bundleDetailsOpen}
+          aria-label={bundleDetailsOpen ? 'Collapse bundle details' : 'Expand bundle details'}
+          className="mt-1 w-9 h-9 shrink-0 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-champagne-200 hover:bg-white/[0.08] transition-colors"
+        >
+          <ChevronDown
+            className={`w-4 h-4 transition-transform duration-300 ease-out ${
+              bundleDetailsOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
       </div>
 
       {checkoutError && (
@@ -1240,16 +1178,18 @@ export function Dashboard({
 
       <div
         className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-          mobileBundleDetailsOpen
-            ? 'grid-rows-[1fr] opacity-100'
-            : 'grid-rows-[0fr] opacity-0 sm:grid-rows-[1fr] sm:opacity-100'
+          bundleDetailsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         }`}
       >
         <div className="overflow-hidden space-y-4">
+          <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
+            Includes a weekly 10-page reading, personalized daily horoscope, and compatibility readings that shift as celestial objects move.
+          </p>
+
           {!isFreeUser && loadingDailyTemplate ? (
-            <div className="py-4 flex items-center gap-2.5 text-xs font-mono text-slate-400">
+            <div className="py-2 flex items-center gap-2.5 text-xs font-mono text-slate-400">
               <Loader2 className="w-4 h-4 animate-spin text-champagne-300" />
-              Loading daily sky strip...
+              Loading sky strip...
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -1266,23 +1206,20 @@ export function Dashboard({
 
           <div className="rounded-2xl bg-champagne-400/[0.07] border border-champagne-400/20 px-4 py-3.5">
             <p className="text-xs sm:text-sm text-champagne-100 leading-relaxed">
-              <span className="font-mono uppercase text-[11px] tracking-wider text-champagne-300 mr-2">
-                Why $9.99/mo:
-              </span>
               {isFreeUser
-                ? 'Your saved sign and timing baseline let us generate weekly 10-page editions and track moving planetary transits for compatibility without rebuilding your core profile from scratch every time.'
+                ? 'Your saved timing baseline lets us generate weekly 10-page editions and track moving planetary transits for compatibility without rebuilding your core profile from scratch every time.'
                 : previewTakeaway}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+      <div className="flex justify-center pt-1">
         <button
           type="button"
           onClick={() => void handleBundleSubscriptionClick()}
           disabled={checkoutLoading}
-          className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
         >
           {checkoutLoading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -1292,18 +1229,9 @@ export function Dashboard({
           {isFreeUser
             ? checkoutLoading
               ? 'Opening Checkout...'
-              : 'Get $9.99/mo Bundle'
+              : 'Get $19.99 + $9.99/mo Bundle'
             : 'Open Daily Horoscope'}
           <ArrowRight className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={handleCompatibilityClick}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-champagne-100 font-mono text-xs uppercase tracking-wider hover:bg-white/[0.08] transition-colors"
-        >
-          <HeartHandshake className="w-4 h-4 text-champagne-300" />
-          Explore Compatibility
         </button>
       </div>
     </section>
@@ -1334,15 +1262,6 @@ export function Dashboard({
           </button>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleCompatibilityClick}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-champagne-400/10 border border-champagne-400/30 text-xs font-mono text-champagne-200 hover:bg-champagne-400/20 transition-all"
-            >
-              <HeartHandshake className="w-3.5 h-3.5 text-champagne-300" />
-              Compatibility
-            </button>
-
             {user ? (
               <button
                 type="button"
@@ -1793,35 +1712,59 @@ export function Dashboard({
               </div>
             </section>
 
-            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-6 sm:p-8 space-y-6">
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                  Edition Structure
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-                  What You Get Today
-                </h2>
-                <p className="text-sm text-slate-300 max-w-2xl">
-                  Each custom report pairs planetary motion and timing indicators with a direct reading tailored to your question.
-                </p>
+            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-6 sm:p-8 space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                    How Delivery Works
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+                    72-Hour Timeline &amp; Refund Guarantee
+                  </h2>
+                  <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
+                    Every custom report is prepared within 72 hours—or refunded in full.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setTimelineDetailsOpen((prev) => !prev)}
+                  aria-expanded={timelineDetailsOpen}
+                  aria-label={
+                    timelineDetailsOpen
+                      ? 'Collapse delivery timeline details'
+                      : 'Expand delivery timeline details'
+                  }
+                  className="mt-1 w-9 h-9 shrink-0 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-champagne-200 hover:bg-white/[0.08] transition-colors"
+                >
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-300 ease-out ${
+                      timelineDetailsOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {WHAT_YOU_GET_TODAY.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.title}
-                      className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 space-y-2"
-                    >
-                      <div className="w-9 h-9 rounded-xl bg-champagne-400/10 border border-champagne-400/25 flex items-center justify-center text-champagne-300">
-                        <Icon className="w-4 h-4" />
+              <div
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                  timelineDetailsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                    {TIMELINE_AND_REFUND_POINTS.map((point) => (
+                      <div
+                        key={point.title}
+                        className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 space-y-2"
+                      >
+                        <h3 className="text-base font-serif text-champagne-100">
+                          {point.title}
+                        </h3>
+                        <p className="text-xs text-slate-300 leading-relaxed">{point.detail}</p>
                       </div>
-                      <h3 className="text-base font-serif text-champagne-100">{item.title}</h3>
-                      <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
-                    </div>
-                  );
-                })}
+                    ))}
+                  </div>
+                </div>
               </div>
             </section>
 
