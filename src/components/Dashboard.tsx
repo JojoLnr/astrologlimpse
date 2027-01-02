@@ -87,10 +87,8 @@ interface ReportPreviewSlide {
   expectation: string;
 }
 
-const DAILY_SUBSCRIPTION_PRICE_ID = String(
-  import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
-    import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
-    'price_1U2UjIHtzNB13yyaN1rnf69N',
+const BUNDLE_SUBSCRIPTION_PRICE_ID = String(
+  import.meta.env.VITE_STRIPE_ANALYTICAL_PRICE_ID || 'price_1UtPfqHtzNB13yyas5ZWbb7c',
 );
 
 const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
@@ -99,7 +97,7 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
     title: 'Sun, Moon and Planetary Orbits',
     subtitle: 'Why some days reward quick messages while others call for patience',
     figureKind: 'planetary_orbits',
-    figureTag: 'ORBITAL SKY MAP AND DAILY SPEED',
+    figureTag: 'ORBITAL SKY MAP & PACE',
     metrics: [
       { label: 'Mercury', value: '1.46 deg/day', pct: 82, note: 'Fast talks and quick shifts' },
       { label: 'Sun', value: '1.01 deg/day', pct: 58, note: 'Core daily focus' },
@@ -109,14 +107,14 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
     insight:
       'Planets move across the sky at different speeds each day. Fast-moving bodies bring quick conversations and timely news, while slower ones govern steady relationship choices and long-term plans.',
     expectation:
-      'Your report translates your sign natural pace into plain timing advice so you know when to speak up right away versus when to let things settle.',
+      "Your report translates your sign's natural pace into plain timing advice so you know when to speak up right away versus when to let things settle.",
   },
   {
     code: '02 // EMOTIONAL WAVE & LIFE DIRECTION',
     title: '27.3-Day Emotional Tide and Growth Compass',
     subtitle: 'Separating passing mood swings from where your life is actually heading',
     figureKind: 'lunar_nodes',
-    figureTag: 'EMOTIONAL TIDE AND LIFE DIRECTION',
+    figureTag: 'EMOTIONAL TIDE & DIRECTION',
     metrics: [
       {
         label: 'Emotional Sensitivity',
@@ -147,7 +145,7 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
     title: 'How Close an Alignment Is Over Five Days',
     subtitle: 'Tracking when a key influence peaks so you catch the best window',
     figureKind: 'transit_orbs',
-    figureTag: 'DISTANCE TO EXACT ALIGNMENT',
+    figureTag: 'ALIGNMENT DISTANCE',
     metrics: [
       { label: 'Day 1', value: '5.7 deg away', pct: 32, note: 'Early buildup' },
       { label: 'Day 3', value: '4.3 deg away', pct: 64, note: 'Gaining momentum' },
@@ -163,7 +161,7 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
     title: 'Career Ambition and Relationship Balance',
     subtitle: 'Where your energy is being pulled between public goals and personal bonds',
     figureKind: 'house_axes',
-    figureTag: 'CAREER VS. PARTNERSHIP BALANCE',
+    figureTag: 'CAREER & BONDS BALANCE',
     metrics: [
       {
         label: 'Career Arena (10th)',
@@ -194,7 +192,7 @@ const REPORT_PREVIEW_SLIDES: ReportPreviewSlide[] = [
     title: 'Non-Negotiable Boundaries and Final Verdict',
     subtitle: 'Bringing every sky signal together to answer your exact question',
     figureKind: 'lilith_drift',
-    figureTag: 'FINAL SYNTHESIS FOR YOUR QUESTION',
+    figureTag: 'SYNTHESIS FOR YOUR QUESTION',
     metrics: [
       {
         label: 'Boundary Clarity',
@@ -227,34 +225,34 @@ const READER_REVIEWS = [
     author: 'Sarah M.',
     sign: 'Capricorn',
     quote:
-      'I finally understood why my career felt stalled. Seeing the exact five-day window instead of vague personality filler made it practical right away.',
+      'Seeing the timing windows instead of vague filler made it practical right away.',
   },
   {
     author: 'Marcus V.',
     sign: 'Scorpio',
     quote:
-      'The way it separated longer-term pressure from short-term emotional noise gave me a calmer read on a tough relationship crossroads.',
+      'Separating longer-term pressure from short-term noise gave me a calmer read on a tough decision.',
   },
   {
     author: 'Priya D.',
     sign: 'Libra',
     quote:
-      'Clear structure, no fluff. Having a direct answer tied to my actual question, plus the timing notes, made the report easy to return to.',
+      'Clear structure and a direct answer tied to my question without fluff.',
   },
 ];
 
 const WHAT_YOU_GET_TODAY = [
   {
     icon: FileText,
-    title: 'Personal Inquiry Cover and Calibration',
+    title: 'Prepared Within 72 Hours or Full Refund',
     description:
-      'Frames your exact question alongside your zodiac sign and five-day timing horizon.',
+      'Nothing is sent upfront. We take up to 72 hours to gather and calibrate your sky and timing metrics, and if it is not delivered within 72 hours you get a full refund.',
   },
   {
     icon: Sun,
-    title: 'Sun Sign Rhythm and Daily Pace',
+    title: 'Sign Rhythm and Daily Pace',
     description:
-      'Plain-English breakdown of your sign natural tempo and which days favor fast action versus patience.',
+      "Plain-English breakdown of your sign's natural tempo and which days favor fast action versus patience.",
   },
   {
     icon: Moon,
@@ -264,7 +262,7 @@ const WHAT_YOU_GET_TODAY = [
   },
   {
     icon: Layers,
-    title: '5-Day Alignment Timeline',
+    title: 'Alignment Timeline',
     description:
       'Tracks how key planetary alignments tighten day by day so you know when timing is strongest.',
   },
@@ -374,9 +372,9 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
   if (slide.figureKind === 'lunar_nodes') {
     return (
       <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
-        <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-          <span>{slide.figureTag}</span>
-          <span className="text-champagne-200">27.3-Day Cycle</span>
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+          <span className="truncate">{slide.figureTag}</span>
+          <span className="text-champagne-200 shrink-0">27.3-Day Cycle</span>
         </div>
 
         <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3 space-y-1.5">
@@ -424,9 +422,9 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
   if (slide.figureKind === 'transit_orbs') {
     return (
       <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
-        <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-          <span>{slide.figureTag}</span>
-          <span className="text-champagne-200">5-Day Curve</span>
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+          <span className="truncate">{slide.figureTag}</span>
+          <span className="text-champagne-200 shrink-0">5-Day Curve</span>
         </div>
 
         <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3.5 space-y-2">
@@ -483,9 +481,9 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
   if (slide.figureKind === 'house_axes') {
     return (
       <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
-        <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-          <span>{slide.figureTag}</span>
-          <span className="text-champagne-200">Axis Plot</span>
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+          <span className="truncate">{slide.figureTag}</span>
+          <span className="text-champagne-200 shrink-0">Axis Plot</span>
         </div>
 
         <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3">
@@ -549,7 +547,7 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
           </svg>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {slide.metrics.map((m) => (
             <div key={m.label} className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
               <p className="text-[10px] font-mono text-slate-400">{m.label}</p>
@@ -565,9 +563,9 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
   if (slide.figureKind === 'lilith_drift') {
     return (
       <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
-        <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-          <span>{slide.figureTag}</span>
-          <span className="text-champagne-200">Signal Balance</span>
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+          <span className="truncate">{slide.figureTag}</span>
+          <span className="text-champagne-200 shrink-0">Signal Balance</span>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -682,9 +680,9 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
 
   return (
     <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
-      <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-        <span>{slide.figureTag}</span>
-        <span className="text-champagne-200">Solar System</span>
+      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+        <span className="truncate">{slide.figureTag}</span>
+        <span className="text-champagne-200 shrink-0">Solar System</span>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -774,6 +772,9 @@ export function Dashboard({
 }: DashboardProps) {
   const { user, profile, loading, refreshProfile, signInWithGoogle } = useAuth();
   const [selectedSign, setSelectedSign] = useState<string>('');
+  const [birthDate, setBirthDate] = useState<string>('');
+  const [birthTime, setBirthTime] = useState<string>('');
+  const [birthCity, setBirthCity] = useState<string>('');
   const [personalFocus, setPersonalFocus] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedToken, setSubmittedToken] = useState<string | null>(null);
@@ -787,7 +788,8 @@ export function Dashboard({
   const [checkoutError, setCheckoutError] = useState('');
   const [authRedirecting, setAuthRedirecting] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [showFloatingRequestBtn, setShowFloatingRequestBtn] = useState(false);
+  const [mobileSlideNotesOpen, setMobileSlideNotesOpen] = useState(false);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
   const [mobileDailyDetailsOpen, setMobileDailyDetailsOpen] = useState(false);
 
   const [dailyTemplate, setDailyTemplate] = useState<DailyTemplateData | null>(null);
@@ -918,7 +920,11 @@ export function Dashboard({
   }, [isFreeUser, selectedSign, latestReading?.zodiac_sign]);
 
   const executeReadingSubmission = useCallback(
-    async (signValue: string, focusValue: string) => {
+    async (
+      signValue: string,
+      focusValue: string,
+      optionalBirth?: { birthDate?: string; birthTime?: string; birthCity?: string },
+    ) => {
       if (!user) return;
       setSubmitting(true);
       setGenError('');
@@ -928,13 +934,23 @@ export function Dashboard({
             ? crypto.randomUUID().replace(/-/g, '')
             : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
 
+        const birthMeta = [
+          optionalBirth?.birthDate ? `Birth Date: ${optionalBirth.birthDate}` : null,
+          optionalBirth?.birthTime ? `Birth Time: ${optionalBirth.birthTime}` : null,
+          optionalBirth?.birthCity ? `Birth Place: ${optionalBirth.birthCity}` : null,
+        ]
+          .filter(Boolean)
+          .join(' | ');
+
         const { data, error } = await supabase
           .from('user_readings')
           .insert({
             user_id: user.id,
             email: user.email,
             zodiac_sign: signValue,
-            personal_focus: focusValue.trim(),
+            personal_focus: birthMeta
+              ? `${focusValue.trim()} (${birthMeta})`
+              : focusValue.trim(),
             status: 'pending',
             access_token: generatedToken,
           })
@@ -963,12 +979,25 @@ export function Dashboard({
     if (!user || !profile) return;
     const pendingSign = sessionStorage.getItem('pending_reading_sign');
     const pendingFocus = sessionStorage.getItem('pending_reading_focus');
+    const pendingBirthDate = sessionStorage.getItem('pending_birth_date') || '';
+    const pendingBirthTime = sessionStorage.getItem('pending_birth_time') || '';
+    const pendingBirthCity = sessionStorage.getItem('pending_birth_city') || '';
     if (pendingSign && pendingFocus) {
       sessionStorage.removeItem('pending_reading_sign');
       sessionStorage.removeItem('pending_reading_focus');
+      sessionStorage.removeItem('pending_birth_date');
+      sessionStorage.removeItem('pending_birth_time');
+      sessionStorage.removeItem('pending_birth_city');
       setSelectedSign(pendingSign);
       setPersonalFocus(pendingFocus);
-      void executeReadingSubmission(pendingSign, pendingFocus);
+      setBirthDate(pendingBirthDate);
+      setBirthTime(pendingBirthTime);
+      setBirthCity(pendingBirthCity);
+      void executeReadingSubmission(pendingSign, pendingFocus, {
+        birthDate: pendingBirthDate,
+        birthTime: pendingBirthTime,
+        birthCity: pendingBirthCity,
+      });
     }
   }, [user, profile, executeReadingSubmission]);
 
@@ -986,25 +1015,6 @@ export function Dashboard({
         latestStatus === '' ||
         Boolean(latestReading.pdf_url)),
   );
-
-  useEffect(() => {
-    const handleScroll = () => {
-      if (readingAlreadyRequested || !requestSectionRef.current) {
-        setShowFloatingRequestBtn(false);
-        return;
-      }
-      const rect = requestSectionRef.current.getBoundingClientRect();
-      setShowFloatingRequestBtn(rect.bottom < 40);
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [readingAlreadyRequested]);
-
-  const scrollToRequestForm = () => {
-    requestSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
 
   const handleToggleAccount = () => {
     setAccountOpen((prev) => {
@@ -1049,7 +1059,7 @@ export function Dashboard({
     }
   };
 
-  const handleDailyHoroscopeClick = async () => {
+  const handleBundleSubscriptionClick = async () => {
     setCheckoutError('');
     if (isFreeUser) {
       if (!user) {
@@ -1059,9 +1069,12 @@ export function Dashboard({
 
       setCheckoutLoading(true);
       try {
-        const url = await createCheckoutSession(DAILY_SUBSCRIPTION_PRICE_ID, {
+        const url = await createCheckoutSession(BUNDLE_SUBSCRIPTION_PRICE_ID, {
           mode: 'subscription',
-          priceType: 'intro_monthly',
+          planType: 'bundle_1999_monthly' as never,
+          priceType: 'bundle_1999_monthly' as never,
+          flow: 'bundle_1999_monthly',
+          readingToken: activeToken || undefined,
         });
         window.location.href = url;
       } catch (err) {
@@ -1089,6 +1102,9 @@ export function Dashboard({
     if (savePendingRequest && selectedSign && personalFocus.trim()) {
       sessionStorage.setItem('pending_reading_sign', selectedSign);
       sessionStorage.setItem('pending_reading_focus', personalFocus.trim());
+      if (birthDate) sessionStorage.setItem('pending_birth_date', birthDate);
+      if (birthTime.trim()) sessionStorage.setItem('pending_birth_time', birthTime.trim());
+      if (birthCity.trim()) sessionStorage.setItem('pending_birth_city', birthCity.trim());
     }
     trackLeadConversion();
     const { error } = await signInWithGoogle();
@@ -1117,7 +1133,11 @@ export function Dashboard({
       return;
     }
 
-    await executeReadingSubmission(selectedSign, personalFocus);
+    await executeReadingSubmission(selectedSign, personalFocus, {
+      birthDate,
+      birthTime,
+      birthCity,
+    });
   };
 
   const scrollToSlide = (index: number) => {
@@ -1160,12 +1180,12 @@ export function Dashboard({
       ? dailyTemplate.skyStrip.highlights
       : [
           'Moon shifting across active degree',
-          'Mercury & Sun daily pacing window',
-          '5-day alignment tension tracking',
+          'Mercury and Sun daily pacing window',
+          'Alignment tension tracking',
         ];
   const previewHook =
     dailyTemplate?.skyStrip?.hook ||
-    'See how today’s planetary motion and lunar phase shift your timing.';
+    'See how daily planetary motion and lunar phase shift your timing.';
   const previewTakeaway =
     dailyTemplate?.takeaway ||
     'Track high-clarity windows early and let slower alignments settle before locking in major decisions.';
@@ -1190,7 +1210,6 @@ export function Dashboard({
                 </span>
               </div>
 
-              {/* Mobile-only dropdown arrow to expand/collapse extra daily reading content */}
               <button
                 type="button"
                 onClick={() => setMobileDailyDetailsOpen((prev) => !prev)}
@@ -1218,7 +1237,7 @@ export function Dashboard({
             </h2>
             <p className="text-sm text-slate-300 max-w-2xl">
               {isFreeUser
-                ? 'Follow day-by-day sky shifts, timing windows, and practical takeaways tailored to your rhythm.'
+                ? 'Part of the $9.99/month bundle: includes a weekly 10-page reading, personalized daily horoscope, and transit-based compatibility readings.'
                 : previewHook}
             </p>
           </div>
@@ -1227,7 +1246,6 @@ export function Dashboard({
             <p className="text-xs font-mono text-red-300">{checkoutError}</p>
           )}
 
-          {/* Hidden behind dropdown arrow on mobile (< lg); always shown on laptop/desktop (lg+) */}
           <div
             className={`${
               mobileDailyDetailsOpen ? 'block' : 'hidden'
@@ -1237,10 +1255,10 @@ export function Dashboard({
               <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-5 text-center space-y-2">
                 <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-champagne-300">
                   <Sparkles className="w-4 h-4" />
-                  <span>Included with Daily Horoscope Pass</span>
+                  <span>$9.99/Month Bundle Add-On</span>
                 </div>
                 <p className="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
-                  Unlock daily sky highlights, timing windows, and takeaways whenever you want a fresh daily check-in.
+                  Because your core sign and timing baseline are already saved from your initial report, recurring weekly 10-page editions, daily horoscopes, and live transit compatibility checks cost less than starting from scratch each time.
                 </p>
               </div>
             ) : loadingDailyTemplate ? (
@@ -1277,7 +1295,7 @@ export function Dashboard({
         <div className="flex justify-center pt-1">
           <button
             type="button"
-            onClick={() => void handleDailyHoroscopeClick()}
+            onClick={() => void handleBundleSubscriptionClick()}
             disabled={checkoutLoading}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
           >
@@ -1289,7 +1307,7 @@ export function Dashboard({
             {isFreeUser
               ? checkoutLoading
                 ? 'Opening Checkout...'
-                : 'Unlock Daily Horoscopes'
+                : 'Get $9.99/mo Bundle'
               : 'Open Daily Horoscope'}
             <ArrowRight className="w-4 h-4" />
           </button>
@@ -1316,23 +1334,23 @@ export function Dashboard({
               Pair Dynamics &amp; Best Match
             </h2>
             <p className="text-sm text-slate-300 max-w-2xl">
-              Compare any two signs or scan best matches across chemistry, communication, and long-term timing.
+              Included in the $9.99/month bundle: time-sensitive compatibility readings that shift as celestial objects move, alongside weekly 10-page reports and daily horoscopes.
             </p>
           </div>
 
           <div className="space-y-2.5">
             <div className="rounded-2xl bg-black/45 border border-champagne-400/15 px-4 py-3 text-xs font-mono text-champagne-100">
-              Chemistry &amp; attraction spark mapping
+              Weekly 10-page reading + daily horoscope included
             </div>
             <div className="rounded-2xl bg-black/45 border border-champagne-400/15 px-4 py-3 text-xs font-mono text-champagne-100">
-              Connection blind spots &amp; pacing windows
+              Reuses your saved sign and chart context for faster updates
             </div>
             <div className="rounded-2xl bg-champagne-400/[0.07] border border-champagne-400/20 px-4 py-3">
               <p className="text-xs sm:text-sm text-champagne-100 leading-relaxed">
                 <span className="font-mono uppercase text-[11px] tracking-wider text-champagne-300 mr-2">
-                  Synastry Focus:
+                  Transit Focus:
                 </span>
-                Test sign combinations interactively and see timing shifts day by day.
+                Compatibility readings update dynamically as celestial bodies move across the sky.
               </p>
             </div>
           </div>
@@ -1365,7 +1383,7 @@ export function Dashboard({
     <div className="relative min-h-screen bg-[#04060b] text-slate-100 selection:bg-champagne-400/20 overflow-x-hidden">
       <StarryBackground />
 
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
           <button
             type="button"
@@ -1453,13 +1471,13 @@ export function Dashboard({
                   <div className="space-y-2.5">
                     <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-400/15 border border-champagne-400/35 text-[11px] font-mono uppercase tracking-widest text-champagne-200">
                       <Mail className="w-3.5 h-3.5" />
-                      Reading On the Way
+                      Reading In Preparation
                     </span>
                     <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
                       Your Reading Is on the Way
                     </h1>
                     <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                      You should have received an email already, and your full report will be there soon. In the meantime, you can explore your reading page and daily reading above.
+                      Your request is logged and your full report will be delivered to your inbox within 72 hours, or you receive a full refund.
                     </p>
                   </div>
 
@@ -1474,7 +1492,7 @@ export function Dashboard({
 
                   <div className="space-y-4 pt-2 text-center">
                     <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
-                      Please allow <span className="text-champagne-200 font-medium">3 to 5 days</span> for your full report. We use that window to gather and calibrate all the planetary, lunar, and house alignment metrics necessary for your reading.
+                      Please allow up to <span className="text-champagne-200 font-medium">72 hours</span> for delivery. We use that window to gather and calibrate the planetary, lunar, and timing metrics needed for your report, or issue a full refund if missed.
                     </p>
 
                     <div className="flex flex-wrap justify-center gap-3">
@@ -1509,15 +1527,15 @@ export function Dashboard({
                     : 'Enter Your Question and Sign Up for Your Reading'}
                 </h1>
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                  Choose your zodiac sign and share what is weighing on your mind. Once submitted, we will send your full report by email and unlock your personal reading page.
+                  Select your zodiac sign and share what is weighing on your mind. Birth date, time, and place are optional if you prefer to share only your sign.
                 </p>
               </div>
 
               <form onSubmit={handleSubmitRequest} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="relative sm:col-span-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="relative">
                     <label className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2">
-                      Zodiac Sign
+                      Zodiac Sign *
                     </label>
                     <button
                       type="button"
@@ -1534,253 +1552,3 @@ export function Dashboard({
                           <span className="text-slate-400">Select sign</span>
                         )}
                       </span>
-                      <ChevronDown className="w-4 h-4 text-champagne-300" />
-                    </button>
-
-                    {signDropdownOpen && (
-                      <div className="absolute z-20 mt-1.5 w-full max-h-60 overflow-y-auto rounded-xl bg-slate-950 border border-champagne-400/25 shadow-2xl py-1">
-                        {zodiacSigns.map((sign) => (
-                          <button
-                            key={sign.name}
-                            type="button"
-                            onClick={() => {
-                              setSelectedSign(sign.name);
-                              setSignDropdownOpen(false);
-                            }}
-                            className="w-full flex items-center justify-between px-4 py-2 text-left text-sm font-serif text-slate-200 hover:bg-champagne-400/10 hover:text-champagne-100"
-                          >
-                            <span className="flex items-center gap-2.5">
-                              <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-300" />
-                              {sign.name}
-                            </span>
-                            {selectedSign === sign.name && (
-                              <Check className="w-4 h-4 text-champagne-300" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="dashboard-personal-focus"
-                      className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2"
-                    >
-                      Your Question or Situation
-                    </label>
-                    <textarea
-                      id="dashboard-personal-focus"
-                      rows={3}
-                      value={personalFocus}
-                      onChange={(e) => setPersonalFocus(e.target.value)}
-                      placeholder="Tell us what you want us to examine, such as a relationship crossroads, career decision, or turning point..."
-                      className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 transition-colors"
-                    />
-                  </div>
-                </div>
-
-                {genError && (
-                  <p className="text-xs font-mono text-red-300">{genError}</p>
-                )}
-
-                <div className="flex justify-center pt-1">
-                  <button
-                    type="submit"
-                    disabled={submitting || authRedirecting}
-                    className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
-                  >
-                    {(submitting || authRedirecting) && (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    )}
-                    {user ? 'Request My Reading' : 'Sign Up and Request Reading'}
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            <section className="space-y-5">
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                  Inside Your Report
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-                  What Your Report Looks Like and How Timing Is Read
-                </h2>
-                <p className="text-sm text-slate-300 max-w-2xl">
-                  Five pages showing how planetary motion, emotional tides, five-day timing windows, and life focus areas come together.
-                </p>
-              </div>
-
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => scrollToSlide(activeSlide - 1)}
-                  aria-label="Previous report page"
-                  className="absolute inset-y-0 left-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-l-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-r hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => scrollToSlide(activeSlide + 1)}
-                  aria-label="Next report page"
-                  className="absolute inset-y-0 right-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-r-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-l hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-
-                <div
-                  ref={carouselRef}
-                  onScroll={handleCarouselScroll}
-                  className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                >
-                  {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
-                    <article
-                      key={slide.code}
-                      className="snap-start shrink-0 w-full rounded-3xl border border-champagne-400/25 bg-gradient-to-br from-slate-900/90 via-[#0b1020]/90 to-slate-950/95 px-11 py-6 sm:px-16 sm:py-8 space-y-6"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-4">
-                        <span className="text-xs font-mono uppercase tracking-widest text-champagne-300">
-                          {slide.code}
-                        </span>
-                        <span className="text-xs font-mono text-slate-400">
-                          Page {idx + 1} of {REPORT_PREVIEW_SLIDES.length}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                        <SlideTelemetryFigure slide={slide} />
-
-                        <div className="space-y-3">
-                          <h3 className="text-2xl font-serif text-champagne-50">{slide.title}</h3>
-                          <p className="text-xs font-mono uppercase tracking-wider text-champagne-300/90">
-                            {slide.subtitle}
-                          </p>
-                          <p className="text-sm text-slate-300 leading-relaxed">{slide.insight}</p>
-                          <p className="text-sm text-champagne-100/90 leading-relaxed">
-                            {slide.expectation}
-                          </p>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-center gap-2">
-                {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.code}
-                    type="button"
-                    onClick={() => scrollToSlide(idx)}
-                    aria-label={`Go to slide ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all duration-200 ${
-                      activeSlide === idx
-                        ? 'w-7 bg-champagne-300'
-                        : 'w-2 bg-white/20 hover:bg-white/40'
-                    }`}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/55 p-6 sm:p-8 space-y-6">
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                  Reader Notes
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-                  What Readers Say
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {READER_REVIEWS.map((rev) => (
-                  <div
-                    key={rev.author}
-                    className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center gap-1 text-champagne-300">
-                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                        <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                      </div>
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                        "{rev.quote}"
-                      </p>
-                    </div>
-
-                    <div className="text-[11px] font-mono text-champagne-200/90">
-                      {rev.author} · <span className="text-slate-400">{rev.sign}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-6 sm:p-8 space-y-6">
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                  Edition Structure
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-                  What You Get Today
-                </h2>
-                <p className="text-sm text-slate-300 max-w-2xl">
-                  Each personalized five-day report pairs clear astronomical timing indicators with a direct reading tailored to what you asked.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {WHAT_YOU_GET_TODAY.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.title}
-                      className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 space-y-2"
-                    >
-                      <div className="w-9 h-9 rounded-xl bg-champagne-400/10 border border-champagne-400/25 flex items-center justify-center text-champagne-300">
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <h3 className="text-base font-serif text-champagne-100">{item.title}</h3>
-                      <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {dailyAndCompatibilitySection}
-          </>
-        )}
-
-        {user && accountOpen && (
-          <section ref={accountSectionRef} id="account-settings" className="pt-2">
-            <AccountSettings />
-          </section>
-        )}
-      </div>
-
-      {!readingAlreadyRequested && showFloatingRequestBtn && (
-        <div className="fixed bottom-5 inset-x-0 z-30 flex justify-center px-4 pointer-events-none">
-          <button
-            type="button"
-            onClick={scrollToRequestForm}
-            className="pointer-events-auto inline-flex items-center gap-2 px-6 py-3 rounded-full bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider shadow-[0_12px_36px_rgba(0,0,0,0.65)] hover:bg-champagne-300 transition-all"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Request My Reading
-          </button>
-        </div>
-      )}
-
-      <PaywallModal open={showPaywall} onClose={() => setShowPaywall(false)} />
-    </div>
-  );
-}
