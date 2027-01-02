@@ -1552,3 +1552,335 @@ export function Dashboard({
                           <span className="text-slate-400">Select sign</span>
                         )}
                       </span>
+                      <ChevronDown className="w-4 h-4 text-champagne-300" />
+                    </button>
+
+                    {signDropdownOpen && (
+                      <div className="absolute z-20 mt-1.5 w-full max-h-60 overflow-y-auto rounded-xl bg-slate-950 border border-champagne-400/25 shadow-2xl py-1">
+                        {zodiacSigns.map((sign) => (
+                          <button
+                            key={sign.name}
+                            type="button"
+                            onClick={() => {
+                              setSelectedSign(sign.name);
+                              setSignDropdownOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between px-4 py-2 text-left text-sm font-serif text-slate-200 hover:bg-champagne-400/10 hover:text-champagne-100"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-300" />
+                              {sign.name}
+                            </span>
+                            {selectedSign === sign.name && (
+                              <Check className="w-4 h-4 text-champagne-300" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="dashboard-birth-date"
+                      className="block text-[11px] font-mono uppercase tracking-widest text-slate-300 mb-2"
+                    >
+                      Birth Date (Optional)
+                    </label>
+                    <input
+                      id="dashboard-birth-date"
+                      type="date"
+                      value={birthDate}
+                      onChange={(e) => setBirthDate(e.target.value)}
+                      className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-champagne-400/50 transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="dashboard-birth-time"
+                      className="block text-[11px] font-mono uppercase tracking-widest text-slate-300 mb-2"
+                    >
+                      Birth Time (Optional)
+                    </label>
+                    <input
+                      id="dashboard-birth-time"
+                      type="time"
+                      value={birthTime}
+                      onChange={(e) => setBirthTime(e.target.value)}
+                      className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-champagne-400/50 transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="dashboard-birth-city"
+                      className="block text-[11px] font-mono uppercase tracking-widest text-slate-300 mb-2"
+                    >
+                      Birth Place (Optional)
+                    </label>
+                    <input
+                      id="dashboard-birth-city"
+                      type="text"
+                      value={birthCity}
+                      onChange={(e) => setBirthCity(e.target.value)}
+                      placeholder="City, Country"
+                      className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="dashboard-personal-focus"
+                    className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2"
+                  >
+                    Your Question or Situation *
+                  </label>
+                  <textarea
+                    id="dashboard-personal-focus"
+                    rows={3}
+                    value={personalFocus}
+                    onChange={(e) => setPersonalFocus(e.target.value)}
+                    placeholder="Tell us what you want us to examine, such as a relationship crossroads, career decision, or turning point..."
+                    className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 transition-colors"
+                  />
+                </div>
+
+                {genError && (
+                  <p className="text-xs font-mono text-red-300">{genError}</p>
+                )}
+
+                <div className="flex flex-col items-center justify-center pt-1 space-y-2.5 text-center">
+                  <button
+                    type="submit"
+                    disabled={submitting || authRedirecting}
+                    className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
+                  >
+                    {(submitting || authRedirecting) && (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    )}
+                    {user ? 'Request My Reading' : 'Sign Up and Request Reading'}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+
+                  <p className="text-xs text-slate-300">
+                    Custom reports are prepared and delivered to your inbox within 72 hours, or you receive a full refund.
+                  </p>
+                </div>
+              </form>
+            </section>
+
+            <section className="space-y-4">
+              <div className="space-y-1">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                  Report Preview
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+                  Inside the Report
+                </h2>
+                <p className="text-sm text-slate-300 max-w-2xl">
+                  See how planetary motion, emotional tides, timing windows, and life focus areas are structured.
+                </p>
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => scrollToSlide(activeSlide - 1)}
+                  aria-label="Previous report page"
+                  className="absolute inset-y-0 left-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-l-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-r hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToSlide(activeSlide + 1)}
+                  aria-label="Next report page"
+                  className="absolute inset-y-0 right-0 w-10 sm:w-14 z-20 flex items-center justify-center rounded-r-3xl text-champagne-200/45 hover:text-champagne-100 hover:bg-gradient-to-l hover:from-white/[0.06] hover:to-transparent active:bg-white/[0.08] transition-all cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+
+                <div
+                  ref={carouselRef}
+                  onScroll={handleCarouselScroll}
+                  className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
+                    <article
+                      key={slide.code}
+                      className="snap-start shrink-0 w-full rounded-3xl border border-champagne-400/25 bg-gradient-to-br from-slate-900/90 via-[#0b1020]/90 to-slate-950/95 px-9 py-6 sm:px-16 sm:py-8 space-y-5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-4">
+                        <span className="text-xs font-mono uppercase tracking-widest text-champagne-300">
+                          {slide.code}
+                        </span>
+                        <span className="text-xs font-mono text-slate-400">
+                          Page {idx + 1} of {REPORT_PREVIEW_SLIDES.length}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                        <SlideTelemetryFigure slide={slide} />
+
+                        <div className="space-y-3">
+                          <h3 className="text-xl sm:text-2xl font-serif text-champagne-50">
+                            {slide.title}
+                          </h3>
+                          <p className="text-xs font-mono uppercase tracking-wider text-champagne-300/90">
+                            {slide.subtitle}
+                          </p>
+
+                          <button
+                            type="button"
+                            onClick={() => setMobileSlideNotesOpen((prev) => !prev)}
+                            className="md:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-champagne-200 hover:bg-white/[0.08] transition-colors"
+                          >
+                            <span>{mobileSlideNotesOpen ? 'Hide Notes' : 'Read Notes'}</span>
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 transition-transform ${
+                                mobileSlideNotesOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+
+                          <div
+                            className={`${
+                              mobileSlideNotesOpen ? 'block' : 'hidden'
+                            } md:block space-y-2.5`}
+                          >
+                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                              {slide.insight}
+                            </p>
+                            <p className="text-xs sm:text-sm text-champagne-100/90 leading-relaxed">
+                              {slide.expectation}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-2">
+                {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.code}
+                    type="button"
+                    onClick={() => scrollToSlide(idx)}
+                    aria-label={`Go to slide ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all duration-200 ${
+                      activeSlide === idx
+                        ? 'w-7 bg-champagne-300'
+                        : 'w-2 bg-white/20 hover:bg-white/40'
+                    }`}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/55 p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                    Reader Notes
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-serif font-light text-champagne-50">
+                    What Readers Say
+                  </h2>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setReviewsOpen((prev) => !prev)}
+                  aria-expanded={reviewsOpen}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs font-mono text-champagne-200 hover:bg-white/[0.08] transition-colors"
+                >
+                  <span>{reviewsOpen ? 'Hide Notes' : 'Show Notes'}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      reviewsOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {reviewsOpen && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                  {READER_REVIEWS.map((rev) => (
+                    <div
+                      key={rev.author}
+                      className="rounded-2xl bg-black/40 border border-white/[0.07] p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-1 text-champagne-300">
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          &ldquo;{rev.quote}&rdquo;
+                        </p>
+                      </div>
+
+                      <div className="text-[11px] font-mono text-champagne-200/90">
+                        {rev.author} · <span className="text-slate-400">{rev.sign}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-6 sm:p-8 space-y-6">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                  Edition Structure
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+                  What You Get Today
+                </h2>
+                <p className="text-sm text-slate-300 max-w-2xl">
+                  Nothing is delivered upfront. Your report is prepared within 72 hours (or refunded in full) while we gather and calibrate all required sky and timing metrics.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {WHAT_YOU_GET_TODAY.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.title}
+                      className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 space-y-2"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-champagne-400/10 border border-champagne-400/25 flex items-center justify-center text-champagne-300">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-base font-serif text-champagne-100">{item.title}</h3>
+                      <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {dailyAndCompatibilitySection}
+          </>
+        )}
+
+        {user && accountOpen && (
+          <section ref={accountSectionRef} id="account-settings" className="pt-2">
+            <AccountSettings />
+          </section>
+        )}
+      </div>
+
+      <PaywallModal open={showPaywall} onClose={() => setShowPaywall(false)} />
+    </div>
+  );
+}
