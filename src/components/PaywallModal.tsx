@@ -24,12 +24,6 @@ const ANALYTICAL_1999_PRICE_ID = String(
   import.meta.env.VITE_STRIPE_ANALYTICAL_PRICE_ID || 'price_1UtPfqHtzNB13yyas5ZWbb7c',
 );
 
-const MONTHLY_999_PRICE_ID = String(
-  import.meta.env.VITE_STRIPE_MONTHLY_PRICE_ID ||
-    import.meta.env.VITE_STRIPE_SUBSCRIPTION_PRICE_ID ||
-    'price_1U2UjIHtzNB13yyaN1rnf69N',
-);
-
 const REPORT_SLIDES = [
   { src: preview01, alt: 'Ten-page analytical report preview' },
   { src: preview02, alt: 'Ten-page analytical report preview' },
@@ -38,7 +32,7 @@ const REPORT_SLIDES = [
 ];
 
 export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps) {
-  const [loadingPlan, setLoadingPlan] = useState<'analytical_1999' | 'monthly' | null>(null);
+  const [loadingPlan, setLoadingPlan] = useState<'analytical_1999' | 'bundle_1999_monthly' | null>(null);
   const [error, setError] = useState('');
   const [slideIdx, setSlideIdx] = useState(0);
   const [zoomedSrc, setZoomedSrc] = useState<string | null>(null);
@@ -55,20 +49,20 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
     setSlideIdx((prev) => (prev === REPORT_SLIDES.length - 1 ? 0 : prev + 1));
   };
 
-  const handleCheckout = async (plan: 'analytical_1999' | 'monthly') => {
+  const handleCheckout = async (plan: 'analytical_1999' | 'bundle_1999_monthly') => {
     setError('');
     setLoadingPlan(plan);
 
     try {
-      const isMonthly = plan === 'monthly';
+      const isBundle = plan === 'bundle_1999_monthly';
 
       const url = await createCheckoutSession(
-        isMonthly ? MONTHLY_999_PRICE_ID : ANALYTICAL_1999_PRICE_ID,
+        ANALYTICAL_1999_PRICE_ID,
         {
-          mode: isMonthly ? 'subscription' : 'payment',
-          planType: isMonthly ? 'monthly' : 'analytical_1999',
-          priceType: isMonthly ? 'subscription' : 'analytical_1999',
-          flow: isMonthly ? undefined : 'analytical_1999',
+          mode: isBundle ? 'subscription' : 'payment',
+          planType: isBundle ? ('bundle_1999_monthly' as never) : 'analytical_1999',
+          priceType: isBundle ? ('bundle_1999_monthly' as never) : 'analytical_1999',
+          flow: isBundle ? 'bundle_1999_monthly' : 'analytical_1999',
           readingToken,
           guestEmail: 'checkout@stripe.local',
         },
@@ -200,21 +194,21 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
               </div>
             </div>
 
-            {/* Optional Add-On Subscription: $9.99/month */}
+            {/* Optional Add-On Subscription Bundle: $19.99 Report + $9.99/month */}
             <div className="rounded-xl border border-white/[0.14] bg-white/[0.02] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Crown className="w-4 h-4 text-champagne-300" />
                   <span className="text-xs font-mono uppercase tracking-wider text-champagne-200">
-                    Optional Subscription
+                    Report + Subscription Bundle
                   </span>
                   <span className="text-2xl font-serif font-medium text-champagne-50">
-                    $9.99
+                    $19.99 + $9.99
                   </span>
                   <span className="text-xs text-slate-400">/month</span>
                 </div>
                 <p className="text-xs text-slate-300">
-                  Optional ongoing plan for recurring weekly reports, daily horoscopes, and transit-based compatibility readings.
+                  Includes your 10-page analytical report (72-hour delivery or full refund guarantee) plus ongoing monthly access.
                 </p>
                 <ul className="space-y-1 text-xs text-slate-200 pt-0.5">
                   <li className="flex items-center gap-2">
@@ -234,16 +228,16 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
 
               <button
                 type="button"
-                onClick={() => handleCheckout('monthly')}
+                onClick={() => handleCheckout('bundle_1999_monthly')}
                 disabled={loadingPlan !== null}
                 className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-white/[0.08] border border-champagne-400/35 text-xs font-semibold text-champagne-100 hover:bg-white/[0.14] transition-all disabled:opacity-50 flex-shrink-0"
               >
-                {loadingPlan === 'monthly' ? (
+                {loadingPlan === 'bundle_1999_monthly' ? (
                   <span className="inline-flex items-center justify-center gap-1.5">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" /> Redirecting...
                   </span>
                 ) : (
-                  'Add Subscription ($9.99/mo)'
+                  'Get Bundle ($19.99 + $9.99/mo)'
                 )}
               </button>
             </div>
