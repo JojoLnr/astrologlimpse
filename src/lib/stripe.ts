@@ -2,8 +2,8 @@ import { supabase } from './supabase';
 
 export interface CheckoutSessionOptions {
   mode?: 'payment' | 'subscription';
-  planType?: 'monthly' | 'single';
-  priceType?: 'single' | 'subscription' | 'intro_monthly';
+  planType?: 'monthly' | 'single' | 'analytical_1999' | 'analytical';
+  priceType?: 'single' | 'subscription' | 'intro_monthly' | 'analytical_1999' | 'analytical';
   flow?: string;
   chargeDollarUpfront?: boolean;
   isDiscountRoute?: boolean;
@@ -12,6 +12,14 @@ export interface CheckoutSessionOptions {
   readingToken?: string;
   compatibilityId?: string;
   guestEmail?: string;
+  // Optional compatibility metadata forwarded to stripe-checkout -> stripe-webhook
+  primarySign?: string;
+  partnerSign?: string;
+  primaryBirthDate?: string;
+  partnerBirthDate?: string;
+  focus?: string;
+  compatibilityMode?: 'pair' | 'best_match' | string;
+  dayOffset?: number | string;
 }
 
 export async function trackDailyReadingClick(source = 'dashboard'): Promise<void> {
@@ -28,7 +36,7 @@ export async function trackDailyReadingClick(source = 'dashboard'): Promise<void
       typeof window !== 'undefined' &&
       typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function'
     ) {
-      (window as unknown as { gtag: (...args: unknown[]) => void }).gtag('event', 'daily_reading_click', {
+      (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag('event', 'daily_reading_click', {
         source,
       });
     }
@@ -86,6 +94,13 @@ export async function createCheckoutSession(
       isDiscountRoute: options.isDiscountRoute ?? false,
       reading_token: options.readingToken ?? '',
       compatibility_id: options.compatibilityId ?? '',
+      primary_sign: options.primarySign ?? '',
+      partner_sign: options.partnerSign ?? '',
+      primary_birth_date: options.primaryBirthDate ?? '',
+      partner_birth_date: options.partnerBirthDate ?? '',
+      focus: options.focus ?? '',
+      compatibility_mode: options.compatibilityMode ?? '',
+      day_offset: options.dayOffset ?? '',
       guest_email: !accessToken ? options.guestEmail?.trim().toLowerCase() : undefined,
       success_url:
         options.successUrl ??
