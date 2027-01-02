@@ -31,10 +31,10 @@ const MONTHLY_999_PRICE_ID = String(
 );
 
 const REPORT_SLIDES = [
-  { src: preview01, alt: '10-page analytical report preview' },
-  { src: preview02, alt: '10-page analytical report preview' },
-  { src: preview04, alt: '10-page analytical report preview' },
-  { src: preview08, alt: '10-page analytical report preview' },
+  { src: preview01, alt: 'Ten-page analytical report preview' },
+  { src: preview02, alt: 'Ten-page analytical report preview' },
+  { src: preview04, alt: 'Ten-page analytical report preview' },
+  { src: preview08, alt: 'Ten-page analytical report preview' },
 ];
 
 export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps) {
@@ -97,31 +97,31 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
           </button>
 
           <div className="p-5 sm:p-7 pt-12 space-y-5">
-            {/* Primary Offer: $19.99 Ten-Page Analytical Reading */}
+            {/* Primary Offer: $19.99 Ten-Page Analytical Report */}
             <div className="rounded-xl border border-champagne-400/45 bg-gradient-to-b from-champagne-400/[0.14] to-transparent p-4 sm:p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <FileText className="w-4 h-4 text-champagne-300" />
                     <span className="text-xs font-mono uppercase tracking-wider text-champagne-200">
-                      The Full Report
+                      Ten-Page Analytical Report
                     </span>
                     <span className="text-3xl font-serif font-medium text-champagne-50">
                       $19.99
                     </span>
-                    <span className="text-xs font-mono text-slate-300">one-time</span>
+                    <span className="text-xs font-mono text-slate-300">one-time purchase</span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-200">
-                    The real deal: get your full <strong>10-page analytical reading</strong> with no recurring charges unless you choose to add the optional subscription below.
+                    Complete 10-page personalized analytical reading with no recurring billing unless you add the optional subscription below.
                   </p>
                   <ul className="space-y-1 text-xs text-slate-200 pt-0.5">
                     <li className="flex items-center gap-2">
                       <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
-                      Complete 10-page personalized analytical reading
+                      Full 10-page personalized analytical report
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
-                      Delivered within 7 days — one-time payment
+                      Guaranteed delivery within 72 hours, or you receive a full refund
                     </li>
                   </ul>
                 </div>
@@ -137,12 +137,12 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
                       <Loader2 className="w-3.5 h-3.5 animate-spin" /> Redirecting...
                     </span>
                   ) : (
-                    'Get 10-Page Reading — $19.99'
+                    'Purchase Report ($19.99)'
                   )}
                 </button>
               </div>
 
-              {/* Report Preview Slider inside $19.99 Offer */}
+              {/* Report Preview Slider */}
               <div className="rounded-xl border border-white/[0.1] bg-midnight-950/65 p-3 space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono">
                   <span className="uppercase tracking-wider text-slate-400">
@@ -214,7 +214,7 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
                   <span className="text-xs text-slate-400">/month</span>
                 </div>
                 <p className="text-xs text-slate-300">
-                  Optional ongoing membership if you want recurring updates alongside your report.
+                  Optional ongoing plan for recurring weekly reports, daily horoscopes, and transit-based compatibility readings.
                 </p>
                 <ul className="space-y-1 text-xs text-slate-200 pt-0.5">
                   <li className="flex items-center gap-2">
@@ -227,7 +227,7 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-champagne-300 flex-shrink-0" />
-                    Time-sensitive compatibility readings that shift with celestial object movements
+                    Time-sensitive compatibility readings updated as celestial bodies move
                   </li>
                 </ul>
               </div>
@@ -243,7 +243,7 @@ export function PaywallModal({ open, onClose, readingToken }: PaywallModalProps)
                     <Loader2 className="w-3.5 h-3.5 animate-spin" /> Redirecting...
                   </span>
                 ) : (
-                  'Add Subscription — $9.99/mo'
+                  'Add Subscription ($9.99/mo)'
                 )}
               </button>
             </div>
