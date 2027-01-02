@@ -236,21 +236,100 @@ const READER_REVIEWS = [
 
 const TIMELINE_AND_REFUND_POINTS = [
   {
-    title: 'Up to 72 Hours to Prepare',
+    title: 'Up to 72 Hours for Expert Review',
     detail:
-      'We take up to 72 hours to gather and calibrate the planetary motion, lunar cycle, and timing windows for your reading.',
+      'Once your details are submitted, our experts take up to 72 hours to gather and calibrate the sky and timing metrics for your reading.',
+  },
+  {
+    title: 'Focused on Your Situation',
+    detail:
+      'Every edition centers on the question you submitted, pairing timing windows with practical cautions and a clear next step.',
   },
   {
     title: 'Full Refund If Missed',
     detail:
-      'If your custom report is not delivered within 72 hours, you receive a full refund.',
-  },
-  {
-    title: 'Built Around Your Question',
-    detail:
-      'Each edition focuses on the specific situation you submitted, pairing timing windows with practical cautions and a next step.',
+      'If your report is not delivered within 72 hours, you receive a full refund.',
   },
 ];
+
+function SunMoon72HFigure() {
+  return (
+    <div className="flex items-center justify-center shrink-0">
+      <svg viewBox="0 0 120 120" className="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+        <defs>
+          <linearGradient id="sunHalfGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fde68a" />
+            <stop offset="100%" stopColor="#d97706" />
+          </linearGradient>
+          <linearGradient id="moonHalfGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#bae6fd" />
+            <stop offset="100%" stopColor="#1e293b" />
+          </linearGradient>
+        </defs>
+
+        <circle
+          cx="60"
+          cy="60"
+          r="52"
+          fill="none"
+          stroke="rgba(229,190,123,0.22)"
+          strokeDasharray="2 4"
+        />
+
+        {/* Left half: Sun */}
+        <path
+          d="M 60 14 A 46 46 0 0 0 60 106 Z"
+          fill="url(#sunHalfGrad)"
+          fillOpacity="0.28"
+          stroke="#f3d69d"
+          strokeWidth="1.8"
+        />
+
+        {/* Right half: Moon */}
+        <path
+          d="M 60 14 A 46 46 0 0 1 60 106 Z"
+          fill="url(#moonHalfGrad)"
+          fillOpacity="0.26"
+          stroke="#7dd3fc"
+          strokeWidth="1.8"
+        />
+
+        {/* Center divider */}
+        <line
+          x1="60"
+          y1="14"
+          x2="60"
+          y2="106"
+          stroke="rgba(255,255,255,0.22)"
+          strokeDasharray="2 2"
+        />
+
+        {/* Center 72H badge */}
+        <rect
+          x="36"
+          y="46"
+          width="48"
+          height="28"
+          rx="10"
+          fill="#070b14"
+          stroke="#e5be7b"
+          strokeWidth="1.5"
+        />
+        <text
+          x="60"
+          y="64"
+          textAnchor="middle"
+          fill="#fef3c7"
+          fontSize="12"
+          fontWeight="bold"
+          fontFamily="monospace"
+        >
+          72H
+        </text>
+      </svg>
+    </div>
+  );
+}
 
 function parseJsonObject(val: unknown): Record<string, unknown> | null {
   if (!val) return null;
@@ -329,21 +408,10 @@ function normalizeTemplateRow(row: Record<string, unknown>): DailyTemplateData {
   };
 }
 
-const trackLeadConversion = () => {
-  if (
-    typeof window !== 'undefined' &&
-    typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function'
-  ) {
-    (window as unknown as { gtag: (...args: unknown[]) => void }).gtag('event', 'conversion', {
-      send_to: 'AW-718364257/20VjCLvyo5sdEOG8xdYC',
-    });
-  }
-};
-
 function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
   if (slide.figureKind === 'lunar_nodes') {
     return (
-      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
+      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 h-full min-h-[270px] flex flex-col justify-between gap-4">
         <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <span className="truncate">{slide.figureTag}</span>
           <span className="text-champagne-200 shrink-0">27.3-Day Cycle</span>
@@ -378,12 +446,11 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {slide.metrics.map((m) => (
+        <div className="grid grid-cols-3 gap-2">
+          {slide.metrics.slice(0, 3).map((m) => (
             <div key={m.label} className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
-              <p className="text-[10px] font-mono text-slate-400">{m.label}</p>
-              <p className="text-xs font-mono text-champagne-200 mt-0.5">{m.value}</p>
-              {m.note && <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">{m.note}</p>}
+              <p className="text-[10px] font-mono text-slate-400 truncate">{m.label}</p>
+              <p className="text-xs font-mono text-champagne-200 mt-0.5 truncate">{m.value}</p>
             </div>
           ))}
         </div>
@@ -393,7 +460,7 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
 
   if (slide.figureKind === 'transit_orbs') {
     return (
-      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
+      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 h-full min-h-[270px] flex flex-col justify-between gap-4">
         <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <span className="truncate">{slide.figureTag}</span>
           <span className="text-champagne-200 shrink-0">5-Day Curve</span>
@@ -438,11 +505,10 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          {slide.metrics.map((m) => (
+          {slide.metrics.slice(0, 3).map((m) => (
             <div key={m.label} className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
-              <p className="text-[10px] font-mono text-slate-400">{m.label}</p>
-              <p className="text-xs font-mono text-champagne-200 mt-0.5">{m.value}</p>
-              {m.note && <p className="text-[10px] text-slate-400 mt-0.5">{m.note}</p>}
+              <p className="text-[10px] font-mono text-slate-400 truncate">{m.label}</p>
+              <p className="text-xs font-mono text-champagne-200 mt-0.5 truncate">{m.value}</p>
             </div>
           ))}
         </div>
@@ -452,79 +518,52 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
 
   if (slide.figureKind === 'house_axes') {
     return (
-      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
+      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 h-full min-h-[270px] flex flex-col justify-between gap-4">
         <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <span className="truncate">{slide.figureTag}</span>
           <span className="text-champagne-200 shrink-0">Axis Plot</span>
         </div>
 
-        <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3">
-          <svg viewBox="0 0 220 150" className="w-full h-36 overflow-visible">
+        <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-2.5 flex items-center justify-center">
+          <svg viewBox="0 0 220 132" className="w-full h-28 overflow-visible">
             <polygon
-              points="110,18 190,118 30,118"
+              points="110,16 186,108 34,108"
               fill="none"
               stroke="rgba(255,255,255,0.12)"
               strokeDasharray="3 3"
             />
-            <polygon
-              points="110,44 164,104 56,104"
-              fill="none"
-              stroke="rgba(255,255,255,0.08)"
-            />
-            <line x1="110" y1="18" x2="110" y2="118" stroke="rgba(255,255,255,0.08)" />
-            <line x1="30" y1="118" x2="175" y2="38" stroke="rgba(255,255,255,0.08)" />
-            <line x1="190" y1="118" x2="45" y2="38" stroke="rgba(255,255,255,0.08)" />
+            <line x1="110" y1="16" x2="110" y2="108" stroke="rgba(255,255,255,0.08)" />
+            <line x1="34" y1="108" x2="175" y2="34" stroke="rgba(255,255,255,0.08)" />
+            <line x1="186" y1="108" x2="45" y2="34" stroke="rgba(255,255,255,0.08)" />
 
             <polygon
-              points="110,44 178,111 59,101"
+              points="110,38 174,102 62,94"
               fill="rgba(229,190,123,0.22)"
               stroke="#e5be7b"
               strokeWidth="2"
             />
 
-            <circle cx="110" cy="44" r="4.5" fill="#fbbf24" />
-            <circle cx="178" cy="111" r="4.5" fill="#fde68a" />
-            <circle cx="59" cy="101" r="4.5" fill="#7dd3fc" />
+            <circle cx="110" cy="38" r="4.5" fill="#fbbf24" />
+            <circle cx="174" cy="102" r="4.5" fill="#fde68a" />
+            <circle cx="62" cy="94" r="4.5" fill="#7dd3fc" />
 
-            <text
-              x="110"
-              y="12"
-              textAnchor="middle"
-              fill="#fbbf24"
-              fontSize="8.5"
-              fontFamily="monospace"
-            >
+            <text x="110" y="10" textAnchor="middle" fill="#fbbf24" fontSize="8.5" fontFamily="monospace">
               Career (74%)
             </text>
-            <text
-              x="194"
-              y="132"
-              textAnchor="end"
-              fill="#fde68a"
-              fontSize="8.5"
-              fontFamily="monospace"
-            >
+            <text x="190" y="122" textAnchor="end" fill="#fde68a" fontSize="8.5" fontFamily="monospace">
               Bonds (88%)
             </text>
-            <text
-              x="26"
-              y="132"
-              textAnchor="start"
-              fill="#7dd3fc"
-              fontSize="8.5"
-              fontFamily="monospace"
-            >
+            <text x="30" y="122" textAnchor="start" fill="#7dd3fc" fontSize="8.5" fontFamily="monospace">
               Boundaries (64%)
             </text>
           </svg>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {slide.metrics.map((m) => (
+        <div className="grid grid-cols-3 gap-2">
+          {slide.metrics.slice(0, 3).map((m) => (
             <div key={m.label} className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
-              <p className="text-[10px] font-mono text-slate-400">{m.label}</p>
-              <p className="text-xs font-mono text-champagne-200 mt-0.5">{m.value}</p>
-              {m.note && <p className="text-[10px] text-slate-400 mt-0.5">{m.note}</p>}
+              <p className="text-[10px] font-mono text-slate-400 truncate">{m.label}</p>
+              <p className="text-xs font-mono text-champagne-200 mt-0.5 truncate">{m.value}</p>
             </div>
           ))}
         </div>
@@ -534,114 +573,72 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
 
   if (slide.figureKind === 'lilith_drift') {
     return (
-      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
+      <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 h-full min-h-[270px] flex flex-col justify-between gap-4">
         <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <span className="truncate">{slide.figureTag}</span>
           <span className="text-champagne-200 shrink-0">Signal Balance</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          <svg viewBox="0 0 160 160" className="w-36 h-36 shrink-0">
+        <div className="flex items-center gap-4 my-auto">
+          <svg viewBox="0 0 140 140" className="w-28 h-28 shrink-0">
+            <circle cx="70" cy="70" r="50" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
+            <circle cx="70" cy="70" r="36" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
+            <circle cx="70" cy="70" r="22" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
             <circle
-              cx="80"
-              cy="80"
-              r="58"
-              fill="none"
-              stroke="rgba(255,255,255,0.08)"
-              strokeWidth="10"
-            />
-            <circle
-              cx="80"
-              cy="80"
-              r="42"
-              fill="none"
-              stroke="rgba(255,255,255,0.08)"
-              strokeWidth="10"
-            />
-            <circle
-              cx="80"
-              cy="80"
-              r="26"
-              fill="none"
-              stroke="rgba(255,255,255,0.08)"
-              strokeWidth="10"
-            />
-            <circle
-              cx="80"
-              cy="80"
-              r="58"
+              cx="70"
+              cy="70"
+              r="50"
               fill="none"
               stroke="#fde68a"
-              strokeWidth="10"
-              strokeDasharray="324 365"
+              strokeWidth="9"
+              strokeDasharray="280 314"
               strokeLinecap="round"
-              transform="rotate(-90 80 80)"
+              transform="rotate(-90 70 70)"
             />
             <circle
-              cx="80"
-              cy="80"
-              r="42"
+              cx="70"
+              cy="70"
+              r="36"
               fill="none"
               stroke="#e5be7b"
-              strokeWidth="10"
-              strokeDasharray="222 264"
+              strokeWidth="9"
+              strokeDasharray="190 226"
               strokeLinecap="round"
-              transform="rotate(-90 80 80)"
+              transform="rotate(-90 70 70)"
             />
             <circle
-              cx="80"
-              cy="80"
-              r="26"
+              cx="70"
+              cy="70"
+              r="22"
               fill="none"
               stroke="#7dd3fc"
-              strokeWidth="10"
-              strokeDasharray="95 163"
+              strokeWidth="9"
+              strokeDasharray="80 138"
               strokeLinecap="round"
-              transform="rotate(-90 80 80)"
+              transform="rotate(-90 70 70)"
             />
-            <text
-              x="80"
-              y="77"
-              textAnchor="middle"
-              fill="#fef3c7"
-              fontSize="11"
-              fontFamily="monospace"
-            >
+            <text x="70" y="68" textAnchor="middle" fill="#fef3c7" fontSize="10.5" fontFamily="monospace">
               89%
             </text>
-            <text
-              x="80"
-              y="91"
-              textAnchor="middle"
-              fill="#94a3b8"
-              fontSize="7.5"
-              fontFamily="monospace"
-            >
+            <text x="70" y="81" textAnchor="middle" fill="#94a3b8" fontSize="7" fontFamily="monospace">
               CLARITY
             </text>
           </svg>
 
-          <div className="flex-1 w-full space-y-2">
-            {slide.metrics.map((m, idx) => (
+          <div className="flex-1 space-y-2">
+            {slide.metrics.slice(0, 3).map((m, idx) => (
               <div
                 key={m.label}
-                className="rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2 space-y-0.5"
+                className="flex items-center justify-between text-xs font-mono border-b border-white/[0.06] pb-1.5"
               >
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span
-                    className={
-                      idx === 0
-                        ? 'text-amber-200'
-                        : idx === 1
-                          ? 'text-sky-300'
-                          : 'text-champagne-200'
-                    }
-                  >
-                    {m.label}
-                  </span>
-                  <span className="text-champagne-100">{m.value}</span>
-                </div>
-                {m.note && <p className="text-[10px] text-slate-400">{m.note}</p>}
+                <span
+                  className={
+                    idx === 0 ? 'text-amber-200' : idx === 1 ? 'text-sky-300' : 'text-champagne-200'
+                  }
+                >
+                  {m.label}
+                </span>
+                <span className="text-champagne-100">{m.value}</span>
               </div>
             ))}
           </div>
@@ -651,83 +648,33 @@ function SlideTelemetryFigure({ slide }: { slide: ReportPreviewSlide }) {
   }
 
   return (
-    <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 space-y-4">
+    <div className="rounded-2xl bg-black/50 border border-champagne-400/20 p-5 h-full min-h-[270px] flex flex-col justify-between gap-4">
       <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
         <span className="truncate">{slide.figureTag}</span>
         <span className="text-champagne-200 shrink-0">Solar System</span>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center gap-4">
-        <svg viewBox="0 0 180 180" className="w-36 h-36 shrink-0">
-          <circle
-            cx="90"
-            cy="90"
-            r="26"
-            fill="none"
-            stroke="rgba(229,190,123,0.22)"
-            strokeDasharray="2 3"
-          />
-          <circle
-            cx="90"
-            cy="90"
-            r="44"
-            fill="none"
-            stroke="rgba(229,190,123,0.22)"
-            strokeDasharray="2 3"
-          />
-          <circle
-            cx="90"
-            cy="90"
-            r="62"
-            fill="none"
-            stroke="rgba(229,190,123,0.22)"
-            strokeDasharray="2 3"
-          />
-          <circle
-            cx="90"
-            cy="90"
-            r="80"
-            fill="none"
-            stroke="rgba(229,190,123,0.22)"
-            strokeDasharray="2 3"
-          />
-
-          <circle cx="90" cy="90" r="12" fill="#f59e0b" />
-          <circle cx="90" cy="90" r="16" fill="rgba(245,158,11,0.18)" />
-          <circle cx="104" cy="80" r="3.5" fill="#e2e8f0" />
-
-          <circle cx="116" cy="90" r="4.5" fill="#cbd5e1" />
-          <text x="122" y="87" fill="#cbd5e1" fontSize="8" fontFamily="monospace">
-            Mercury
-          </text>
-
-          <circle cx="52" cy="68" r="5.5" fill="#f3d69d" />
-          <text x="16" y="64" fill="#f3d69d" fontSize="8" fontFamily="monospace">
-            Venus
-          </text>
-
-          <circle cx="136" cy="130" r="6" fill="#38bdf8" />
-          <text x="143" y="133" fill="#7dd3fc" fontSize="8" fontFamily="monospace">
-            Earth
-          </text>
-
-          <circle cx="24" cy="134" r="5" fill="#fb7185" />
-          <text x="8" y="146" fill="#fda4af" fontSize="8" fontFamily="monospace">
-            Mars
-          </text>
+      <div className="flex items-center gap-4 my-auto">
+        <svg viewBox="0 0 160 160" className="w-28 h-28 shrink-0">
+          <circle cx="80" cy="80" r="24" fill="none" stroke="rgba(229,190,123,0.22)" strokeDasharray="2 3" />
+          <circle cx="80" cy="80" r="40" fill="none" stroke="rgba(229,190,123,0.22)" strokeDasharray="2 3" />
+          <circle cx="80" cy="80" r="56" fill="none" stroke="rgba(229,190,123,0.22)" strokeDasharray="2 3" />
+          <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(229,190,123,0.22)" strokeDasharray="2 3" />
+          <circle cx="80" cy="80" r="10" fill="#f59e0b" />
+          <circle cx="104" cy="80" r="4" fill="#cbd5e1" />
+          <circle cx="50" cy="62" r="5" fill="#f3d69d" />
+          <circle cx="122" cy="116" r="5.5" fill="#38bdf8" />
+          <circle cx="28" cy="118" r="4.5" fill="#fb7185" />
         </svg>
 
-        <div className="flex-1 w-full space-y-2">
-          {slide.metrics.map((m) => (
+        <div className="flex-1 space-y-1.5">
+          {slide.metrics.slice(0, 3).map((m) => (
             <div
               key={m.label}
-              className="flex items-center justify-between rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2"
+              className="flex items-center justify-between text-xs font-mono border-b border-white/[0.06] pb-1.5"
             >
-              <div>
-                <p className="text-xs font-mono text-champagne-100">{m.label}</p>
-                {m.note && <p className="text-[10px] text-slate-400">{m.note}</p>}
-              </div>
-              <span className="text-xs font-mono text-champagne-300">{m.value}</span>
+              <span className="text-champagne-100">{m.label}</span>
+              <span className="text-champagne-300">{m.value}</span>
             </div>
           ))}
         </div>
@@ -741,8 +688,9 @@ export function Dashboard({
   onNavigateToReading,
   onNavigateDaily,
 }: DashboardProps) {
-  const { user, profile, loading, refreshProfile, signInWithGoogle } = useAuth();
+  const { user, profile, loading, refreshProfile } = useAuth();
   const [selectedSign, setSelectedSign] = useState<string>('');
+  const [birthDetailsOpen, setBirthDetailsOpen] = useState<boolean>(false);
   const [birthDate, setBirthDate] = useState<string>('');
   const [birthTime, setBirthTime] = useState<string>('');
   const [birthCity, setBirthCity] = useState<string>('');
@@ -757,7 +705,6 @@ export function Dashboard({
   const [genError, setGenError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
-  const [authRedirecting, setAuthRedirecting] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const [mobileSlideNotesOpen, setMobileSlideNotesOpen] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
@@ -1054,24 +1001,6 @@ export function Dashboard({
     }
   };
 
-  const handleSignIn = async (savePendingRequest = false) => {
-    setGenError('');
-    setAuthRedirecting(true);
-    if (savePendingRequest && selectedSign && personalFocus.trim()) {
-      sessionStorage.setItem('pending_reading_sign', selectedSign);
-      sessionStorage.setItem('pending_reading_focus', personalFocus.trim());
-      if (birthDate) sessionStorage.setItem('pending_birth_date', birthDate);
-      if (birthTime.trim()) sessionStorage.setItem('pending_birth_time', birthTime.trim());
-      if (birthCity.trim()) sessionStorage.setItem('pending_birth_city', birthCity.trim());
-    }
-    trackLeadConversion();
-    const { error } = await signInWithGoogle();
-    if (error) {
-      setGenError(error);
-      setAuthRedirecting(false);
-    }
-  };
-
   const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setGenError('');
@@ -1087,7 +1016,12 @@ export function Dashboard({
     }
 
     if (!user) {
-      await handleSignIn(true);
+      sessionStorage.setItem('pending_reading_sign', selectedSign);
+      sessionStorage.setItem('pending_reading_focus', personalFocus.trim());
+      if (birthDate) sessionStorage.setItem('pending_birth_date', birthDate);
+      if (birthTime.trim()) sessionStorage.setItem('pending_birth_time', birthTime.trim());
+      if (birthCity.trim()) sessionStorage.setItem('pending_birth_city', birthCity.trim());
+      setShowPaywall(true);
       return;
     }
 
@@ -1128,14 +1062,6 @@ export function Dashboard({
     (z) => z.name.toLowerCase() === selectedSign.toLowerCase(),
   );
 
-  const previewHighlights =
-    dailyTemplate?.skyStrip?.highlights && dailyTemplate.skyStrip.highlights.length > 0
-      ? dailyTemplate.skyStrip.highlights
-      : [
-          'Weekly 10-page report + daily horoscope updates',
-          'Transit-based compatibility that shifts as bodies move',
-          'Reuses your saved timing baseline for ongoing editions',
-        ];
   const previewTakeaway =
     dailyTemplate?.takeaway ||
     'Keeping your baseline on file lets ongoing weekly reports and moving transit checks run at a lower monthly rate than starting from scratch each time.';
@@ -1192,25 +1118,16 @@ export function Dashboard({
               Loading sky strip...
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {previewHighlights.slice(0, 3).map((item, i) => (
-                <div
-                  key={`${item}-${i}`}
-                  className="rounded-2xl bg-black/45 border border-champagne-400/15 px-4 py-3 text-xs font-mono text-champagne-100"
-                >
-                  {item}
-                </div>
-              ))}
-            </div>
+            <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08] text-xs sm:text-sm font-mono text-champagne-100">
+              <li className="py-2.5">Weekly 10-page report + daily horoscope updates</li>
+              <li className="py-2.5">Transit-based compatibility that shifts as bodies move</li>
+              <li className="py-2.5">
+                {isFreeUser
+                  ? 'Reuses your saved timing baseline so ongoing editions cost less than rebuilding from scratch each time'
+                  : previewTakeaway}
+              </li>
+            </ul>
           )}
-
-          <div className="rounded-2xl bg-champagne-400/[0.07] border border-champagne-400/20 px-4 py-3.5">
-            <p className="text-xs sm:text-sm text-champagne-100 leading-relaxed">
-              {isFreeUser
-                ? 'Your saved timing baseline lets us generate weekly 10-page editions and track moving planetary transits for compatibility without rebuilding your core profile from scratch every time.'
-                : previewTakeaway}
-            </p>
-          </div>
         </div>
       </div>
 
@@ -1261,27 +1178,15 @@ export function Dashboard({
             Astrologlimpse
           </button>
 
-          <div className="flex items-center gap-3">
-            {user ? (
-              <button
-                type="button"
-                onClick={handleToggleAccount}
-                className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-slate-300 hover:bg-white/[0.08] transition-all"
-              >
-                {accountOpen ? 'Hide Account' : 'Account'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleSignIn(false)}
-                disabled={authRedirecting}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-champagne-400/15 border border-champagne-400/35 text-xs font-mono text-champagne-100 hover:bg-champagne-400/25 transition-all disabled:opacity-50"
-              >
-                {authRedirecting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Sign In with Google
-              </button>
-            )}
-          </div>
+          {user && (
+            <button
+              type="button"
+              onClick={handleToggleAccount}
+              className="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-slate-300 hover:bg-white/[0.08] transition-all"
+            >
+              {accountOpen ? 'Hide Account' : 'Account'}
+            </button>
+          )}
         </header>
 
         {readingAlreadyRequested ? (
@@ -1305,7 +1210,7 @@ export function Dashboard({
                   </div>
 
                   {latestReading?.personal_focus && (
-                    <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-4 space-y-1">
+                    <div className="border-l-2 border-champagne-400/50 pl-4 py-1 space-y-1">
                       <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
                         {latestReading.zodiac_sign ? `${latestReading.zodiac_sign} Request` : 'Your Request'}
                       </p>
@@ -1335,12 +1240,12 @@ export function Dashboard({
                       Your Reading Is on the Way
                     </h1>
                     <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                      Your request is logged and your full report will be delivered to your inbox within 72 hours, or you receive a full refund.
+                      Once your details are submitted, it takes up to 72 hours for our experts to get back to you—or you receive a full refund.
                     </p>
                   </div>
 
                   {latestReading?.personal_focus && (
-                    <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-4 space-y-1">
+                    <div className="border-l-2 border-champagne-400/50 pl-4 py-1 space-y-1">
                       <p className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
                         {latestReading.zodiac_sign ? `${latestReading.zodiac_sign} Request` : 'Your Request'}
                       </p>
@@ -1348,21 +1253,15 @@ export function Dashboard({
                     </div>
                   )}
 
-                  <div className="space-y-4 pt-2 text-center">
-                    <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
-                      Please allow up to <span className="text-champagne-200 font-medium">72 hours</span> for delivery. We use that window to gather and calibrate the planetary, lunar, and timing metrics needed for your report, or issue a full refund if missed.
-                    </p>
-
-                    <div className="flex flex-wrap justify-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => openReadingPage(activeToken)}
-                        className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0"
-                      >
-                        My Astrological Report
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
+                  <div className="flex flex-wrap justify-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => openReadingPage(activeToken)}
+                      className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0"
+                    >
+                      My Astrological Report
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
                   </div>
                 </>
               )}
@@ -1380,111 +1279,140 @@ export function Dashboard({
                   Personal Reading Request
                 </span>
                 <h1 className="text-3xl sm:text-4xl font-serif font-light text-champagne-50">
-                  {user
-                    ? 'Request Your Personal Reading'
-                    : 'Enter Your Question and Sign Up for Your Reading'}
+                  Enter Your Sign and Question
                 </h1>
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                  Select your zodiac sign and share what is weighing on your mind. Birth date, time, and place are optional if you prefer to share only your sign.
+                  Once all your details are given, it takes up to 72 hours for our experts to get back to you.
                 </p>
               </div>
 
               <form onSubmit={handleSubmitRequest} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="relative">
-                    <label className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2">
-                      Zodiac Sign *
-                    </label>
+                <div className="relative max-w-sm">
+                  <label className="block text-[11px] font-mono uppercase tracking-widest text-champagne-300 mb-2">
+                    Zodiac Sign *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSignDropdownOpen((o) => !o)}
+                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-black/50 border border-white/[0.1] text-sm font-serif text-champagne-50 hover:border-champagne-400/40 transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      {chosenSignObj ? (
+                        <>
+                          <ZodiacSymbol sign={chosenSignObj} className="w-4 h-4 text-champagne-300" />
+                          {chosenSignObj.name}
+                        </>
+                      ) : (
+                        <span className="text-slate-400">Select sign</span>
+                      )}
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-champagne-300" />
+                  </button>
+
+                  {signDropdownOpen && (
+                    <div className="absolute z-20 mt-1.5 w-full max-h-60 overflow-y-auto rounded-xl bg-slate-950 border border-champagne-400/25 shadow-2xl py-1">
+                      {zodiacSigns.map((sign) => (
+                        <button
+                          key={sign.name}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSign(sign.name);
+                            setSignDropdownOpen(false);
+                          }}
+                          className="w-full flex items-center justify-between px-4 py-2 text-left text-sm font-serif text-slate-200 hover:bg-champagne-400/10 hover:text-champagne-100"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-300" />
+                            {sign.name}
+                          </span>
+                          {selectedSign === sign.name && (
+                            <Check className="w-4 h-4 text-champagne-300" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-t border-white/[0.08] pt-4 space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-mono uppercase tracking-widest text-slate-300">
+                      Additional Birth Details
+                    </span>
                     <button
                       type="button"
-                      onClick={() => setSignDropdownOpen((o) => !o)}
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-black/50 border border-white/[0.1] text-sm font-serif text-champagne-50 hover:border-champagne-400/40 transition-colors"
+                      onClick={() => setBirthDetailsOpen((prev) => !prev)}
+                      aria-expanded={birthDetailsOpen}
+                      aria-label={
+                        birthDetailsOpen ? 'Collapse birth details' : 'Expand birth details'
+                      }
+                      className="w-8 h-8 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-champagne-200 hover:bg-white/[0.08] transition-colors"
                     >
-                      <span className="flex items-center gap-2.5">
-                        {chosenSignObj ? (
-                          <>
-                            <ZodiacSymbol sign={chosenSignObj} className="w-4 h-4 text-champagne-300" />
-                            {chosenSignObj.name}
-                          </>
-                        ) : (
-                          <span className="text-slate-400">Select sign</span>
-                        )}
-                      </span>
-                      <ChevronDown className="w-4 h-4 text-champagne-300" />
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-300 ease-out ${
+                          birthDetailsOpen ? 'rotate-180' : ''
+                        }`}
+                      />
                     </button>
+                  </div>
 
-                    {signDropdownOpen && (
-                      <div className="absolute z-20 mt-1.5 w-full max-h-60 overflow-y-auto rounded-xl bg-slate-950 border border-champagne-400/25 shadow-2xl py-1">
-                        {zodiacSigns.map((sign) => (
-                          <button
-                            key={sign.name}
-                            type="button"
-                            onClick={() => {
-                              setSelectedSign(sign.name);
-                              setSignDropdownOpen(false);
-                            }}
-                            className="w-full flex items-center justify-between px-4 py-2 text-left text-sm font-serif text-slate-200 hover:bg-champagne-400/10 hover:text-champagne-100"
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                      birthDetailsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-1">
+                        <div>
+                          <label
+                            htmlFor="dashboard-birth-date"
+                            className="block text-[11px] font-mono uppercase tracking-widest text-slate-400 mb-2"
                           >
-                            <span className="flex items-center gap-2.5">
-                              <ZodiacSymbol sign={sign} className="w-4 h-4 text-champagne-300" />
-                              {sign.name}
-                            </span>
-                            {selectedSign === sign.name && (
-                              <Check className="w-4 h-4 text-champagne-300" />
-                            )}
-                          </button>
-                        ))}
+                            Birth Date
+                          </label>
+                          <input
+                            id="dashboard-birth-date"
+                            type="date"
+                            value={birthDate}
+                            onChange={(e) => setBirthDate(e.target.value)}
+                            className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-champagne-400/50 transition-colors"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="dashboard-birth-time"
+                            className="block text-[11px] font-mono uppercase tracking-widest text-slate-400 mb-2"
+                          >
+                            Birth Time
+                          </label>
+                          <input
+                            id="dashboard-birth-time"
+                            type="time"
+                            value={birthTime}
+                            onChange={(e) => setBirthTime(e.target.value)}
+                            className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-champagne-400/50 transition-colors"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="dashboard-birth-city"
+                            className="block text-[11px] font-mono uppercase tracking-widest text-slate-400 mb-2"
+                          >
+                            Birth Place
+                          </label>
+                          <input
+                            id="dashboard-birth-city"
+                            type="text"
+                            value={birthCity}
+                            onChange={(e) => setBirthCity(e.target.value)}
+                            placeholder="City, Country"
+                            className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 transition-colors"
+                          />
+                        </div>
                       </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="dashboard-birth-date"
-                      className="block text-[11px] font-mono uppercase tracking-widest text-slate-300 mb-2"
-                    >
-                      Birth Date (Optional)
-                    </label>
-                    <input
-                      id="dashboard-birth-date"
-                      type="date"
-                      value={birthDate}
-                      onChange={(e) => setBirthDate(e.target.value)}
-                      className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-champagne-400/50 transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="dashboard-birth-time"
-                      className="block text-[11px] font-mono uppercase tracking-widest text-slate-300 mb-2"
-                    >
-                      Birth Time (Optional)
-                    </label>
-                    <input
-                      id="dashboard-birth-time"
-                      type="time"
-                      value={birthTime}
-                      onChange={(e) => setBirthTime(e.target.value)}
-                      className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-champagne-400/50 transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="dashboard-birth-city"
-                      className="block text-[11px] font-mono uppercase tracking-widest text-slate-300 mb-2"
-                    >
-                      Birth Place (Optional)
-                    </label>
-                    <input
-                      id="dashboard-birth-city"
-                      type="text"
-                      value={birthCity}
-                      onChange={(e) => setBirthCity(e.target.value)}
-                      placeholder="City, Country"
-                      className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-champagne-400/50 transition-colors"
-                    />
+                    </div>
                   </div>
                 </div>
 
@@ -1509,22 +1437,16 @@ export function Dashboard({
                   <p className="text-xs font-mono text-red-300">{genError}</p>
                 )}
 
-                <div className="flex flex-col items-center justify-center pt-1 space-y-2.5 text-center">
+                <div className="flex justify-center pt-1">
                   <button
                     type="submit"
-                    disabled={submitting || authRedirecting}
+                    disabled={submitting}
                     className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-champagne-400 text-slate-950 font-mono text-xs font-semibold uppercase tracking-wider transition-all duration-200 hover:-translate-y-0.5 hover:bg-champagne-300 hover:shadow-[0_10px_28px_rgba(229,190,123,0.28)] active:translate-y-0 disabled:opacity-50"
                   >
-                    {(submitting || authRedirecting) && (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    )}
-                    {user ? 'Request My Reading' : 'Sign Up and Request Reading'}
+                    {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Continue to Reading
                     <ArrowRight className="w-4 h-4" />
                   </button>
-
-                  <p className="text-xs text-slate-300">
-                    Custom reports are prepared and delivered to your inbox within 72 hours, or you receive a full refund.
-                  </p>
                 </div>
               </form>
             </section>
@@ -1569,7 +1491,7 @@ export function Dashboard({
                   {REPORT_PREVIEW_SLIDES.map((slide, idx) => (
                     <article
                       key={slide.code}
-                      className="snap-start shrink-0 w-full rounded-3xl border border-champagne-400/25 bg-gradient-to-br from-slate-900/90 via-[#0b1020]/90 to-slate-950/95 px-9 py-6 sm:px-16 sm:py-8 space-y-5"
+                      className="snap-start shrink-0 w-full min-h-[430px] rounded-3xl border border-champagne-400/25 bg-gradient-to-br from-slate-900/90 via-[#0b1020]/90 to-slate-950/95 px-9 py-6 sm:px-16 sm:py-8 flex flex-col justify-between gap-5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-4">
                         <span className="text-xs font-mono uppercase tracking-widest text-champagne-300">
@@ -1580,35 +1502,36 @@ export function Dashboard({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch my-auto">
                         <SlideTelemetryFigure slide={slide} />
 
-                        <div className="space-y-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="space-y-1.5">
+                        <div className="flex flex-col justify-between space-y-3 py-1">
+                          <div className="space-y-2">
+                            <div className="flex items-start justify-between gap-2">
                               <h3 className="text-xl sm:text-2xl font-serif text-champagne-50">
                                 {slide.title}
                               </h3>
-                              <p className="text-xs font-mono uppercase tracking-wider text-champagne-300/90">
-                                {slide.subtitle}
-                              </p>
+
+                              <button
+                                type="button"
+                                onClick={() => setMobileSlideNotesOpen((prev) => !prev)}
+                                aria-expanded={mobileSlideNotesOpen}
+                                aria-label={
+                                  mobileSlideNotesOpen ? 'Collapse notes' : 'Expand notes'
+                                }
+                                className="md:hidden w-8 h-8 shrink-0 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-champagne-200 hover:bg-white/[0.08] transition-colors"
+                              >
+                                <ChevronDown
+                                  className={`w-4 h-4 transition-transform duration-300 ease-out ${
+                                    mobileSlideNotesOpen ? 'rotate-180' : ''
+                                  }`}
+                                />
+                              </button>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => setMobileSlideNotesOpen((prev) => !prev)}
-                              aria-expanded={mobileSlideNotesOpen}
-                              aria-label={
-                                mobileSlideNotesOpen ? 'Collapse notes' : 'Expand notes'
-                              }
-                              className="md:hidden w-8 h-8 shrink-0 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-champagne-200 hover:bg-white/[0.08] transition-colors"
-                            >
-                              <ChevronDown
-                                className={`w-4 h-4 transition-transform duration-300 ease-out ${
-                                  mobileSlideNotesOpen ? 'rotate-180' : ''
-                                }`}
-                              />
-                            </button>
+                            <p className="text-xs font-mono uppercase tracking-wider text-champagne-300/90">
+                              {slide.subtitle}
+                            </p>
                           </div>
 
                           <div
@@ -1618,7 +1541,7 @@ export function Dashboard({
                                 : 'grid-rows-[0fr] opacity-0 md:grid-rows-[1fr] md:opacity-100'
                             }`}
                           >
-                            <div className="overflow-hidden space-y-2.5">
+                            <div className="overflow-hidden space-y-2.5 pt-1">
                               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                                 {slide.insight}
                               </p>
@@ -1683,25 +1606,19 @@ export function Dashboard({
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-3 border-t border-white/[0.07]">
                     {READER_REVIEWS.map((rev) => (
-                      <div
-                        key={rev.author}
-                        className="rounded-2xl bg-black/40 border border-white/[0.07] p-4 flex flex-col justify-between gap-3"
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-1 text-champagne-300">
-                            <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                            <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                            <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                            <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                            <Star className="w-3.5 h-3.5 fill-champagne-300" />
-                          </div>
-                          <p className="text-xs text-slate-300 leading-relaxed">
-                            &ldquo;{rev.quote}&rdquo;
-                          </p>
+                      <div key={rev.author} className="space-y-2">
+                        <div className="flex items-center gap-1 text-champagne-300">
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
+                          <Star className="w-3.5 h-3.5 fill-champagne-300" />
                         </div>
-
+                        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                          &ldquo;{rev.quote}&rdquo;
+                        </p>
                         <div className="text-[11px] font-mono text-champagne-200/90">
                           {rev.author} · <span className="text-slate-400">{rev.sign}</span>
                         </div>
@@ -1712,18 +1629,21 @@ export function Dashboard({
               </div>
             </section>
 
-            <section className="rounded-3xl border border-white/[0.08] bg-slate-900/60 p-6 sm:p-8 space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1.5">
-                  <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
-                    How Delivery Works
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
-                    72-Hour Timeline &amp; Refund Guarantee
-                  </h2>
-                  <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
-                    Every custom report is prepared within 72 hours—or refunded in full.
-                  </p>
+            <section className="rounded-3xl border border-champagne-400/20 bg-gradient-to-br from-slate-900/75 via-[#0d1324]/75 to-slate-950/85 p-6 sm:p-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <SunMoon72HFigure />
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-mono uppercase tracking-widest text-champagne-300">
+                      How Delivery Works
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-serif font-light text-champagne-50">
+                      72-Hour Timeline &amp; Refund Guarantee
+                    </h2>
+                    <p className="text-sm text-slate-300 max-w-xl leading-relaxed">
+                      Once your details are submitted, it takes up to 72 hours for our experts to get back to you.
+                    </p>
+                  </div>
                 </div>
 
                 <button
@@ -1735,7 +1655,7 @@ export function Dashboard({
                       ? 'Collapse delivery timeline details'
                       : 'Expand delivery timeline details'
                   }
-                  className="mt-1 w-9 h-9 shrink-0 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-champagne-200 hover:bg-white/[0.08] transition-colors"
+                  className="self-end sm:self-center w-9 h-9 shrink-0 rounded-full bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-champagne-200 hover:bg-white/[0.08] transition-colors"
                 >
                   <ChevronDown
                     className={`w-4 h-4 transition-transform duration-300 ease-out ${
@@ -1751,16 +1671,15 @@ export function Dashboard({
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-white/[0.08]">
                     {TIMELINE_AND_REFUND_POINTS.map((point) => (
-                      <div
-                        key={point.title}
-                        className="rounded-2xl bg-black/40 border border-white/[0.07] p-5 space-y-2"
-                      >
+                      <div key={point.title} className="space-y-1.5">
                         <h3 className="text-base font-serif text-champagne-100">
                           {point.title}
                         </h3>
-                        <p className="text-xs text-slate-300 leading-relaxed">{point.detail}</p>
+                        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                          {point.detail}
+                        </p>
                       </div>
                     ))}
                   </div>
