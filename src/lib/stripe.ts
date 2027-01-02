@@ -32,14 +32,10 @@ export async function trackDailyReadingClick(source = 'dashboard'): Promise<void
       source,
     });
 
-    if (
-      typeof window !== 'undefined' &&
-      typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function'
-    ) {
-      (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag('event', 'daily_reading_click', {
-        source,
-      });
-    }
+    const gtagFn = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+    gtagFn?.('event', 'daily_reading_click', {
+      source,
+    });
   } catch {
     // Do not block navigation or modal open if analytics logging fails
   }
